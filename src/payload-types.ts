@@ -73,6 +73,7 @@ export interface Config {
     matters: Matter;
     sources: Source;
     deadlines: Deadline;
+    authorities: Authority;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -86,6 +87,7 @@ export interface Config {
     matters: MattersSelect<false> | MattersSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
     deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
+    authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -259,6 +261,23 @@ export interface Deadline {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authorities".
+ */
+export interface Authority {
+  id: number;
+  /**
+   * The citation exactly as it should appear when cited.
+   */
+  citation: string;
+  kind: 'legislation' | 'decision' | 'guideline' | 'other';
+  title?: string | null;
+  url?: string | null;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -304,6 +323,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'deadlines';
         value: number | Deadline;
+      } | null)
+    | ({
+        relationTo: 'authorities';
+        value: number | Authority;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -441,6 +464,19 @@ export interface DeadlinesSelect<T extends boolean = true> {
   setOn?: T;
   dueOn?: T;
   metBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authorities_select".
+ */
+export interface AuthoritiesSelect<T extends boolean = true> {
+  citation?: T;
+  kind?: T;
+  title?: T;
+  url?: T;
+  note?: T;
   updatedAt?: T;
   createdAt?: T;
 }
