@@ -71,8 +71,11 @@ describe('deleting', () => {
     ).rejects.toThrow(/not allowed/i)
   })
 
-  it('keeps the records of a case that is deleted for good', async () => {
-    const doomed = await payload.create({ collection: 'cases', data: { name: 'Doomed case' } })
+  it('keeps the records of a case set to keep everything', async () => {
+    const doomed = await payload.create({
+      collection: 'cases',
+      data: { name: 'Doomed case', whenDeleted: 'keep' },
+    })
     const { id } = await payload.create({
       collection: 'matters',
       data: {
@@ -85,6 +88,6 @@ describe('deleting', () => {
     })
     await payload.delete({ collection: 'cases', id: doomed.id })
     const kept = await payload.findByID({ collection: 'matters', depth: 0, id })
-    expect(kept.reference).toBe('DEL-0003')
+    expect(kept.deletedAt ?? null).toBeNull()
   })
 })
