@@ -6,9 +6,11 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
 import { GetPlatformProxyOptions } from 'wrangler'
+import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
 import { r2Storage } from '@payloadcms/storage-r2'
 
+import { isOwner } from './access/owner'
 import { Authorities } from './collections/Authorities'
 import { Bodies } from './collections/Bodies'
 import { Cases } from './collections/Cases'
@@ -17,6 +19,8 @@ import { Matters } from './collections/Matters'
 import { Media } from './collections/Media'
 import { Sources } from './collections/Sources'
 import { Users } from './collections/Users'
+import { historyTool } from './connector/history'
+import { recordTypes } from './connector/recordTypes'
 import type { Config } from './payload-types'
 
 const filename = fileURLToPath(import.meta.url)
@@ -89,7 +93,18 @@ export default buildConfig({
       tenantField: { name: 'case', label: 'Case' },
       tenantsArrayField: { arrayFieldName: 'cases', arrayTenantFieldName: 'case' },
       tenantsSlug: 'cases',
-      userHasAccessToAllTenants: (user) => Boolean(user.allCases),
+      userHasAccessToAllTenants: isOwner,
+    }),
+    // The connector: an AI assistant reads and writes records through the same
+    // validation and access rules as the admin screen. It can never delete.
+    mcpPlugin({
+      collections: Object.fromEntries(
+        recordTypes.map((type) => [
+          type,
+          { enabled: { create: true, delete: false, find: true, update: true } },
+        ]),
+      ),
+      mcp: { tools: [historyTool] },
     }),
     r2Storage({
       bucket: cloudflare.env.R2,

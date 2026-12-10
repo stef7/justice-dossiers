@@ -1,6 +1,8 @@
 import type { CollectionConfig, FieldAccess } from 'payload'
 
-const seesAllCases: FieldAccess = ({ req }) => Boolean(req.user?.allCases)
+import { isOwner } from '../access/owner'
+
+const seesAllCases: FieldAccess = ({ req }) => isOwner(req.user)
 
 export const Users: CollectionConfig = {
   slug: 'users',
