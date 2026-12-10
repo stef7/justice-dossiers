@@ -194,6 +194,10 @@ export interface Case {
   id: number;
   name: string;
   summary?: string | null;
+  /**
+   * What happens when this case is deleted for good. Files shared with other cases always stay.
+   */
+  whenDeleted?: ('trash-own' | 'keep') | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -617,6 +621,7 @@ export interface MediaSelect<T extends boolean = true> {
 export interface CasesSelect<T extends boolean = true> {
   name?: T;
   summary?: T;
+  whenDeleted?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
