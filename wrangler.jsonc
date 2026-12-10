@@ -3,6 +3,8 @@
   "main": ".open-next/worker.js",
   "name": "dossiers",
   "compatibility_date": "2025-08-15",
+  // No per-version preview URLs: each would be a public address outside Cloudflare Access.
+  "preview_urls": false,
   "compatibility_flags": [
     // Enable Node.js API
     // see https://developers.cloudflare.com/workers/configuration/compatibility-flags/#nodejs-compatibility-flag

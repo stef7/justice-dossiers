@@ -26,6 +26,22 @@ Built on [Payload](https://payloadcms.com) and deployed to Cloudflare Workers, D
 
 First run: copy `.env.example` to `.env` and set `PAYLOAD_SECRET` (`openssl rand -hex 32`).
 
+## Deploying
+
+Every push to `main` deploys to Cloudflare once the checks pass. The database and file bucket
+are found by name, and created on the first deploy, so no resource ID is stored anywhere.
+
+The deploy needs three repository secrets (Settings, Secrets and variables, Actions):
+
+| Secret                  | What it is                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | An API token with Account permissions: Workers Scripts, D1 and Workers R2 Storage, all Edit |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account to deploy to                                                         |
+| `PAYLOAD_SECRET`        | A long random string (`openssl rand -hex 32`)                                               |
+
+Put Cloudflare Access in front of the app before its first visit: the first account created
+becomes the owner.
+
 ## Git hooks
 
 [Lefthook](https://lefthook.dev) formats and lints staged files on commit, and runs the type
