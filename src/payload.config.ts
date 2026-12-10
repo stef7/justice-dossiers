@@ -8,8 +8,13 @@ import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
 import { GetPlatformProxyOptions } from 'wrangler'
 import { r2Storage } from '@payloadcms/storage-r2'
 
-import { Users } from './collections/Users'
+import { Authorities } from './collections/Authorities'
+import { Bodies } from './collections/Bodies'
+import { Deadlines } from './collections/Deadlines'
+import { Matters } from './collections/Matters'
 import { Media } from './collections/Media'
+import { Sources } from './collections/Sources'
+import { Users } from './collections/Users'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -63,7 +68,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media],
+  collections: [Users, Media, Bodies, Matters, Sources, Deadlines, Authorities],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   // A private dossier sends no usage data to anyone.

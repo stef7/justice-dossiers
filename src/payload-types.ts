@@ -69,6 +69,11 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    bodies: Body;
+    matters: Matter;
+    sources: Source;
+    deadlines: Deadline;
+    authorities: Authority;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -78,6 +83,11 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    bodies: BodiesSelect<false> | BodiesSelect<true>;
+    matters: MattersSelect<false> | MattersSelect<true>;
+    sources: SourcesSelect<false> | SourcesSelect<true>;
+    deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
+    authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -163,6 +173,111 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bodies".
+ */
+export interface Body {
+  id: number;
+  name: string;
+  kind: 'agency' | 'regulator' | 'tribunal' | 'publisher' | 'other';
+  shortName?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matters".
+ */
+export interface Matter {
+  id: number;
+  /**
+   * The body's own reference for this matter, exactly as it writes it.
+   */
+  reference: string;
+  title: string;
+  kind: 'request' | 'review' | 'complaint' | 'submission' | 'correspondence' | 'other';
+  body: number | Body;
+  /**
+   * The matter this one arises from, such as the request under review.
+   */
+  parent?: (number | null) | Matter;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sources".
+ */
+export interface Source {
+  id: number;
+  title: string;
+  matter: number | Matter;
+  /**
+   * When it was sent, received or made.
+   */
+  occurredAt: string;
+  direction: 'sent' | 'received' | 'internal';
+  channel: 'email' | 'web-form' | 'portal' | 'phone' | 'post' | 'in-person' | 'publication';
+  /**
+   * Who it was sent to or received from, if not the body of the matter.
+   */
+  counterpart?: (number | null) | Body;
+  file?: (number | null) | Media;
+  /**
+   * SHA-256 of the original file, as 64 lowercase hex characters.
+   */
+  sha256?: string | null;
+  /**
+   * The full text, exactly as written.
+   */
+  text?: string | null;
+  url?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "deadlines".
+ */
+export interface Deadline {
+  id: number;
+  summary: string;
+  matter: number | Matter;
+  /**
+   * Who has to act: you, or the body.
+   */
+  owedBy: 'me' | 'body';
+  /**
+   * The source that set this deadline.
+   */
+  setBy: number | Source;
+  setOn: string;
+  dueOn: string;
+  /**
+   * The source that met it. Empty means it is still outstanding.
+   */
+  metBy?: (number | null) | Source;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authorities".
+ */
+export interface Authority {
+  id: number;
+  /**
+   * The citation exactly as it should appear when cited.
+   */
+  citation: string;
+  kind: 'legislation' | 'decision' | 'guideline' | 'other';
+  title?: string | null;
+  url?: string | null;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -192,6 +307,26 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'bodies';
+        value: number | Body;
+      } | null)
+    | ({
+        relationTo: 'matters';
+        value: number | Matter;
+      } | null)
+    | ({
+        relationTo: 'sources';
+        value: number | Source;
+      } | null)
+    | ({
+        relationTo: 'deadlines';
+        value: number | Deadline;
+      } | null)
+    | ({
+        relationTo: 'authorities';
+        value: number | Authority;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -274,6 +409,76 @@ export interface MediaSelect<T extends boolean = true> {
   filesize?: T;
   width?: T;
   height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bodies_select".
+ */
+export interface BodiesSelect<T extends boolean = true> {
+  name?: T;
+  kind?: T;
+  shortName?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matters_select".
+ */
+export interface MattersSelect<T extends boolean = true> {
+  reference?: T;
+  title?: T;
+  kind?: T;
+  body?: T;
+  parent?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sources_select".
+ */
+export interface SourcesSelect<T extends boolean = true> {
+  title?: T;
+  matter?: T;
+  occurredAt?: T;
+  direction?: T;
+  channel?: T;
+  counterpart?: T;
+  file?: T;
+  sha256?: T;
+  text?: T;
+  url?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "deadlines_select".
+ */
+export interface DeadlinesSelect<T extends boolean = true> {
+  summary?: T;
+  matter?: T;
+  owedBy?: T;
+  setBy?: T;
+  setOn?: T;
+  dueOn?: T;
+  metBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authorities_select".
+ */
+export interface AuthoritiesSelect<T extends boolean = true> {
+  citation?: T;
+  kind?: T;
+  title?: T;
+  url?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
