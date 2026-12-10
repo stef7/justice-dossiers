@@ -72,6 +72,7 @@ export interface Config {
     bodies: Body;
     matters: Matter;
     sources: Source;
+    deadlines: Deadline;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,6 +85,7 @@ export interface Config {
     bodies: BodiesSelect<false> | BodiesSelect<true>;
     matters: MattersSelect<false> | MattersSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
+    deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -232,6 +234,31 @@ export interface Source {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "deadlines".
+ */
+export interface Deadline {
+  id: number;
+  summary: string;
+  matter: number | Matter;
+  /**
+   * Who has to act: you, or the body.
+   */
+  owedBy: 'me' | 'body';
+  /**
+   * The source that set this deadline.
+   */
+  setBy: number | Source;
+  setOn: string;
+  dueOn: string;
+  /**
+   * The source that met it. Empty means it is still outstanding.
+   */
+  metBy?: (number | null) | Source;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -273,6 +300,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'sources';
         value: number | Source;
+      } | null)
+    | ({
+        relationTo: 'deadlines';
+        value: number | Deadline;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -395,6 +426,21 @@ export interface SourcesSelect<T extends boolean = true> {
   sha256?: T;
   text?: T;
   url?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "deadlines_select".
+ */
+export interface DeadlinesSelect<T extends boolean = true> {
+  summary?: T;
+  matter?: T;
+  owedBy?: T;
+  setBy?: T;
+  setOn?: T;
+  dueOn?: T;
+  metBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
