@@ -73,6 +73,9 @@ const cloudflare =
     : await getCloudflareContext({ async: true })
 
 export default buildConfig({
+  // Workers hash passwords with at most 100,000 PBKDF2 rounds. Payload's default
+  // of 600,000 makes creating any account fail there.
+  auth: { passwordHashIterations: 100000 },
   admin: {
     user: Users.slug,
     importMap: {

@@ -10,6 +10,10 @@ describe('users', () => {
     payload = await testPayload()
   })
 
+  it('hashes passwords with a round count that Workers support', () => {
+    expect(payload.config.auth.passwordHashIterations).toBe(100000)
+  })
+
   it('makes the first account the owner, and no one after', async () => {
     const existing = await payload.count({ collection: 'users' })
     const first = await payload.create({
