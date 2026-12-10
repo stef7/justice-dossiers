@@ -5,11 +5,13 @@ import { testPayload } from './helpers/payload'
 
 let payload: Payload
 let matterId: number
+let caseId: number
 const hash = 'a'.repeat(64)
 
 const valid = () => ({
   title: 'Example email',
   matter: matterId,
+  case: caseId,
   occurredAt: '2020-01-02T03:04:00.000Z',
   direction: 'received' as const,
   channel: 'email' as const,
@@ -22,9 +24,16 @@ describe('sources', () => {
       collection: 'bodies',
       data: { name: 'Sources Test Agency', kind: 'agency' },
     })
+    caseId = (await payload.create({ collection: 'cases', data: { name: 'Sources test case' } })).id
     const matter = await payload.create({
       collection: 'matters',
-      data: { reference: 'SRC-0001', title: 'Example', kind: 'request', body: body.id },
+      data: {
+        reference: 'SRC-0001',
+        title: 'Example',
+        kind: 'request',
+        body: body.id,
+        case: caseId,
+      },
     })
     matterId = matter.id
   })

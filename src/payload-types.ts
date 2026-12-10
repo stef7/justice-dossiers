@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    cases: Case;
     bodies: Body;
     matters: Matter;
     sources: Source;
@@ -83,6 +84,7 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    cases: CasesSelect<false> | CasesSelect<true>;
     bodies: BodiesSelect<false> | BodiesSelect<true>;
     matters: MattersSelect<false> | MattersSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
@@ -133,6 +135,16 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  /**
+   * Can see and edit every case, and decide who else can.
+   */
+  allCases?: boolean | null;
+  cases?:
+    | {
+        case: number | Case;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -152,6 +164,17 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cases".
+ */
+export interface Case {
+  id: number;
+  name: string;
+  summary?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -189,6 +212,7 @@ export interface Body {
  */
 export interface Matter {
   id: number;
+  case?: (number | null) | Case;
   /**
    * The body's own reference for this matter, exactly as it writes it.
    */
@@ -209,6 +233,7 @@ export interface Matter {
  */
 export interface Source {
   id: number;
+  case?: (number | null) | Case;
   title: string;
   matter: number | Matter;
   /**
@@ -240,6 +265,7 @@ export interface Source {
  */
 export interface Deadline {
   id: number;
+  case?: (number | null) | Case;
   summary: string;
   matter: number | Matter;
   /**
@@ -309,6 +335,10 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'cases';
+        value: number | Case;
+      } | null)
+    | ({
         relationTo: 'bodies';
         value: number | Body;
       } | null)
@@ -375,6 +405,13 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  allCases?: T;
+  cases?:
+    | T
+    | {
+        case?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -412,6 +449,16 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cases_select".
+ */
+export interface CasesSelect<T extends boolean = true> {
+  name?: T;
+  summary?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "bodies_select".
  */
 export interface BodiesSelect<T extends boolean = true> {
@@ -426,6 +473,7 @@ export interface BodiesSelect<T extends boolean = true> {
  * via the `definition` "matters_select".
  */
 export interface MattersSelect<T extends boolean = true> {
+  case?: T;
   reference?: T;
   title?: T;
   kind?: T;
@@ -439,6 +487,7 @@ export interface MattersSelect<T extends boolean = true> {
  * via the `definition` "sources_select".
  */
 export interface SourcesSelect<T extends boolean = true> {
+  case?: T;
   title?: T;
   matter?: T;
   occurredAt?: T;
@@ -457,6 +506,7 @@ export interface SourcesSelect<T extends boolean = true> {
  * via the `definition` "deadlines_select".
  */
 export interface DeadlinesSelect<T extends boolean = true> {
+  case?: T;
   summary?: T;
   matter?: T;
   owedBy?: T;

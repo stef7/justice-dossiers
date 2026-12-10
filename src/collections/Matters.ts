@@ -6,7 +6,7 @@ import { keepAllVersions } from './history'
 /** One proceeding with one body: a request, a review, a complaint, a submission. */
 export const Matters: CollectionConfig = {
   slug: 'matters',
-  access: signedInOnly,
+  access: signedInOnly(),
   admin: { defaultColumns: ['reference', 'title', 'kind', 'body'], useAsTitle: 'reference' },
   fields: [
     {
