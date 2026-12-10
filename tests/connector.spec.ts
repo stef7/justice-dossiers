@@ -67,6 +67,7 @@ describe('connector', () => {
     const result = await call('tools/list', {})
     const names: string[] = result.body.result.tools.map((t: { name: string }) => t.name)
     expect(names).toEqual(expect.arrayContaining(['findBodies', 'createBodies', 'updateBodies']))
+    expect(names).toContain('findHistory')
     expect(names.filter((name) => /delete/i.test(name))).toEqual([])
   })
 
@@ -88,5 +89,17 @@ describe('connector', () => {
       where: { name: { equals: 'Connector Test Club' } },
     })
     expect(found.totalDocs).toBe(0)
+  })
+
+  it('returns the history of a record', async () => {
+    const body = await payload.create({
+      collection: 'bodies',
+      data: { kind: 'regulator', name: 'Connector History Regulator' },
+    })
+    await payload.update({ collection: 'bodies', data: { shortName: 'CHR' }, id: body.id })
+    const result = await tool('findHistory', { id: body.id, type: 'bodies' })
+    const history = JSON.parse(text(result))
+    expect(history.total).toBe(2)
+    expect(history.versions[0].version.shortName).toBe('CHR')
   })
 })

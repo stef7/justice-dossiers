@@ -427,6 +427,12 @@ export interface PayloadMcpApiKey {
      */
     update?: boolean | null;
   };
+  'payload-mcp-tool'?: {
+    /**
+     * List every saved version of one record, newest first. Use it to see what a record said before it was changed.
+     */
+    findHistory?: boolean | null;
+  };
   updatedAt: string;
   createdAt: string;
   enableAPIKey?: boolean | null;
@@ -726,6 +732,11 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         find?: T;
         create?: T;
         update?: T;
+      };
+  'payload-mcp-tool'?:
+    | T
+    | {
+        findHistory?: T;
       };
   updatedAt?: T;
   createdAt?: T;

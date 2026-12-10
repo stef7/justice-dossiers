@@ -19,6 +19,7 @@ import { Matters } from './collections/Matters'
 import { Media } from './collections/Media'
 import { Sources } from './collections/Sources'
 import { Users } from './collections/Users'
+import { historyTool } from './connector/history'
 import { recordTypes } from './connector/recordTypes'
 import type { Config } from './payload-types'
 
@@ -103,6 +104,7 @@ export default buildConfig({
           { enabled: { create: true, delete: false, find: true, update: true } },
         ]),
       ),
+      mcp: { tools: [historyTool] },
     }),
     r2Storage({
       bucket: cloudflare.env.R2,
