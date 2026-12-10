@@ -43,6 +43,10 @@ const isCLI = process.argv.some((value) => {
 })
 const isProduction = process.env.NODE_ENV === 'production'
 
+// Payload signs logins and keys with this secret. An empty one would make them forgeable.
+const secret = process.env.PAYLOAD_SECRET
+if (!secret) throw new Error('PAYLOAD_SECRET is not set. See .env.example.')
+
 const createLog =
   (level: string, fn: typeof console.log) => (objOrMsg: object | string, msg?: string) => {
     if (typeof objOrMsg === 'string') {
@@ -77,7 +81,7 @@ export default buildConfig({
   },
   collections: [Users, Media, Cases, Bodies, Matters, Sources, Deadlines, Authorities],
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET || '',
+  secret,
   // A private dossier sends no usage data to anyone.
   telemetry: false,
   typescript: {
