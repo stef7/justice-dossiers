@@ -1,10 +1,12 @@
 import type { CollectionConfig } from 'payload'
 
+import { signedIn } from '../access/signedIn'
+
 export const Media: CollectionConfig = {
   slug: 'media',
   access: {
     // Private by default: only a signed-in user can read files.
-    read: ({ req }) => Boolean(req.user),
+    read: signedIn,
   },
   fields: [
     {
