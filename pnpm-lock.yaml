@@ -41,6 +41,9 @@ importers:
       graphql:
         specifier: ^16.8.1
         version: 16.15.0
+      jose:
+        specifier: 6.3.1
+        version: 6.3.1
       next:
         specifier: 16.4.6
         version: 16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4)
