@@ -87,6 +87,8 @@ function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
     ({ getPlatformProxy }) =>
       getPlatformProxy({
         environment: process.env.CLOUDFLARE_ENV,
+        // Tests get their own throwaway local database, separate from `pnpm dev` data.
+        persist: process.env.VITEST ? { path: '.wrangler/test-state' } : undefined,
         remoteBindings: isProduction,
       } satisfies GetPlatformProxyOptions),
   )
