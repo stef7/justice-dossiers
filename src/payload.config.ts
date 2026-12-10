@@ -11,6 +11,7 @@ import { r2Storage } from '@payloadcms/storage-r2'
 import { Bodies } from './collections/Bodies'
 import { Matters } from './collections/Matters'
 import { Media } from './collections/Media'
+import { Sources } from './collections/Sources'
 import { Users } from './collections/Users'
 
 const filename = fileURLToPath(import.meta.url)
@@ -65,7 +66,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Bodies, Matters],
+  collections: [Users, Media, Bodies, Matters, Sources],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   // A private dossier sends no usage data to anyone.

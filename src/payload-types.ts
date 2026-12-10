@@ -71,6 +71,7 @@ export interface Config {
     media: Media;
     bodies: Body;
     matters: Matter;
+    sources: Source;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -82,6 +83,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     bodies: BodiesSelect<false> | BodiesSelect<true>;
     matters: MattersSelect<false> | MattersSelect<true>;
+    sources: SourcesSelect<false> | SourcesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -199,6 +201,37 @@ export interface Matter {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sources".
+ */
+export interface Source {
+  id: number;
+  title: string;
+  matter: number | Matter;
+  /**
+   * When it was sent, received or made.
+   */
+  occurredAt: string;
+  direction: 'sent' | 'received' | 'internal';
+  channel: 'email' | 'web-form' | 'portal' | 'phone' | 'post' | 'in-person' | 'publication';
+  /**
+   * Who it was sent to or received from, if not the body of the matter.
+   */
+  counterpart?: (number | null) | Body;
+  file?: (number | null) | Media;
+  /**
+   * SHA-256 of the original file, as 64 lowercase hex characters.
+   */
+  sha256?: string | null;
+  /**
+   * The full text, exactly as written.
+   */
+  text?: string | null;
+  url?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -236,6 +269,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'matters';
         value: number | Matter;
+      } | null)
+    | ({
+        relationTo: 'sources';
+        value: number | Source;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -340,6 +377,24 @@ export interface MattersSelect<T extends boolean = true> {
   kind?: T;
   body?: T;
   parent?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sources_select".
+ */
+export interface SourcesSelect<T extends boolean = true> {
+  title?: T;
+  matter?: T;
+  occurredAt?: T;
+  direction?: T;
+  channel?: T;
+  counterpart?: T;
+  file?: T;
+  sha256?: T;
+  text?: T;
+  url?: T;
   updatedAt?: T;
   createdAt?: T;
 }
