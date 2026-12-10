@@ -204,6 +204,7 @@ export interface Case {
  */
 export interface Media {
   id: number;
+  case?: (number | Case)[] | null;
   alt: string;
   _objectKey?: string | null;
   updatedAt: string;
@@ -595,6 +596,7 @@ export interface UsersSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  case?: T;
   alt?: T;
   _objectKey?: T;
   updatedAt?: T;

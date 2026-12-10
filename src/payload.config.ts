@@ -91,7 +91,14 @@ export default buildConfig({
     multiTenantPlugin<Config>({
       // Deleting a case for good must not silently delete everything in it.
       cleanupAfterTenantDelete: false,
-      collections: { deadlines: {}, matters: {}, sources: {} },
+      collections: {
+        deadlines: {},
+        matters: {},
+        // A file can be used by several cases, such as an Act as it stood on a
+        // given date, so it is uploaded once and belongs to one or more cases.
+        media: { tenantFieldOverrides: { hasMany: true, label: 'Cases' } },
+        sources: {},
+      },
       tenantField: { name: 'case', label: 'Case' },
       tenantsArrayField: { arrayFieldName: 'cases', arrayTenantFieldName: 'case' },
       tenantsSlug: 'cases',
