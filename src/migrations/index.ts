@@ -3,6 +3,7 @@ import * as migration_20261210_111734_records from './20261210_111734_records';
 import * as migration_20261210_113332_cases from './20261210_113332_cases';
 import * as migration_20261210_114956_connector from './20261210_114956_connector';
 import * as migration_20261210_125058_review_fixes from './20261210_125058_review_fixes';
+import * as migration_20261210_131643_case_deletion from './20261210_131643_case_deletion';
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20261210_125058_review_fixes.up,
     down: migration_20261210_125058_review_fixes.down,
-    name: '20261210_125058_review_fixes'
+    name: '20261210_125058_review_fixes',
+  },
+  {
+    up: migration_20261210_131643_case_deletion.up,
+    down: migration_20261210_131643_case_deletion.down,
+    name: '20261210_131643_case_deletion'
   },
 ];
