@@ -89,6 +89,8 @@ export default buildConfig({
     // Matters, sources and deadlines each belong to one case. Bodies and
     // authorities are shared, so each is recorded once for every case.
     multiTenantPlugin<Config>({
+      // Deleting a case for good must not silently delete everything in it.
+      cleanupAfterTenantDelete: false,
       collections: { deadlines: {}, matters: {}, sources: {} },
       tenantField: { name: 'case', label: 'Case' },
       tenantsArrayField: { arrayFieldName: 'cases', arrayTenantFieldName: 'case' },
