@@ -26,5 +26,6 @@ export const Authorities: CollectionConfig = {
     { name: 'url', type: 'text' },
     { name: 'note', type: 'textarea' },
   ],
+  trash: true,
   versions: keepAllVersions,
 }

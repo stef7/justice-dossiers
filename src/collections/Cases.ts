@@ -12,5 +12,6 @@ export const Cases: CollectionConfig = {
     { name: 'name', type: 'text', required: true, unique: true },
     { name: 'summary', type: 'textarea' },
   ],
+  trash: true,
   versions: keepAllVersions,
 }

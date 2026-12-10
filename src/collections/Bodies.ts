@@ -18,5 +18,6 @@ export const Bodies: CollectionConfig = {
     },
     { name: 'shortName', type: 'text' },
   ],
+  trash: true,
   versions: keepAllVersions,
 }

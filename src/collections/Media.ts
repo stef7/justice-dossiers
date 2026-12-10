@@ -15,6 +15,7 @@ export const Media: CollectionConfig = {
       required: true,
     },
   ],
+  trash: true,
   upload: {
     // These are not supported on Workers yet due to lack of sharp
     crop: false,
