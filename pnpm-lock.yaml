@@ -17,6 +17,9 @@ importers:
       '@payloadcms/next':
         specifier: 3.95.0
         version: 3.95.0(@types/react@19.2.14)(graphql@16.15.0)(monaco-editor@0.58.0)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(typescript@5.7.3)
+      '@payloadcms/plugin-multi-tenant':
+        specifier: 3.95.0
+        version: 3.95.0(@payloadcms/ui@3.95.0(@types/react@19.2.14)(monaco-editor@0.58.0)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(typescript@5.7.3))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))
       '@payloadcms/richtext-lexical':
         specifier: 3.95.0
         version: 3.95.0(@faceless-ui/modal@3.0.0(react-dom@19.2.9(react@19.2.9))(react@19.2.9))(@faceless-ui/scroll-info@2.0.0(react-dom@19.2.9(react@19.2.9))(react@19.2.9))(@payloadcms/next@3.95.0(@types/react@19.2.14)(graphql@16.15.0)(monaco-editor@0.58.0)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(typescript@5.7.3))(@types/react@19.2.14)(monaco-editor@0.58.0)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(typescript@5.7.3)(yjs@13.6.33)
@@ -2187,6 +2190,12 @@ packages:
       payload: 3.95.0
       react: ~19.0.9 || ~19.1.10 || ~19.2.9 || ^19.3.1
       react-dom: ~19.0.9 || ~19.1.10 || ~19.2.9 || ^19.3.1
+
+  '@payloadcms/plugin-multi-tenant@3.95.0':
+    resolution: {integrity: sha512-CDINPnwt+fQHJrX26t1q8Nl8QVe3/Bm4IkVtEAUuiNI/YyWsRv3caz3n7Cjl15vQViOg+ILoaY1Nq3+p5dxUAQ==}
+    peerDependencies:
+      '@payloadcms/ui': 3.95.0
+      payload: 3.95.0
 
   '@payloadcms/richtext-lexical@3.95.0':
     resolution: {integrity: sha512-qUaKvziQ0EcNT4mMemNyUTy+fnVWWijSr3h/I6stxBVV4P2iKnXIiUHewrlz8H4BG4UziYY5fKJOPtmlvwh0fg==}
@@ -6895,6 +6904,11 @@ snapshots:
       - next
       - supports-color
       - typescript
+
+  '@payloadcms/plugin-multi-tenant@3.95.0(@payloadcms/ui@3.95.0(@types/react@19.2.14)(monaco-editor@0.58.0)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(typescript@5.7.3))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))':
+    dependencies:
+      '@payloadcms/ui': 3.95.0(@types/react@19.2.14)(monaco-editor@0.58.0)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(typescript@5.7.3)
+      payload: 3.95.0(graphql@16.15.0)(typescript@5.7.3)
 
   '@payloadcms/richtext-lexical@3.95.0(@faceless-ui/modal@3.0.0(react-dom@19.2.9(react@19.2.9))(react@19.2.9))(@faceless-ui/scroll-info@2.0.0(react-dom@19.2.9(react@19.2.9))(react@19.2.9))(@payloadcms/next@3.95.0(@types/react@19.2.14)(graphql@16.15.0)(monaco-editor@0.58.0)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(typescript@5.7.3))(@types/react@19.2.14)(monaco-editor@0.58.0)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(typescript@5.7.3)(yjs@13.6.33)':
     dependencies:

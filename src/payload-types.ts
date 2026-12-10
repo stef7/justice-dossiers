@@ -139,6 +139,12 @@ export interface User {
    * Can see and edit every case, and decide who else can.
    */
   allCases?: boolean | null;
+  cases?:
+    | {
+        case: number | Case;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -161,6 +167,17 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cases".
+ */
+export interface Case {
+  id: number;
+  name: string;
+  summary?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
@@ -176,17 +193,6 @@ export interface Media {
   filesize?: number | null;
   width?: number | null;
   height?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cases".
- */
-export interface Case {
-  id: number;
-  name: string;
-  summary?: string | null;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -206,6 +212,7 @@ export interface Body {
  */
 export interface Matter {
   id: number;
+  case?: (number | null) | Case;
   /**
    * The body's own reference for this matter, exactly as it writes it.
    */
@@ -226,6 +233,7 @@ export interface Matter {
  */
 export interface Source {
   id: number;
+  case?: (number | null) | Case;
   title: string;
   matter: number | Matter;
   /**
@@ -257,6 +265,7 @@ export interface Source {
  */
 export interface Deadline {
   id: number;
+  case?: (number | null) | Case;
   summary: string;
   matter: number | Matter;
   /**
@@ -397,6 +406,12 @@ export interface PayloadMigration {
  */
 export interface UsersSelect<T extends boolean = true> {
   allCases?: T;
+  cases?:
+    | T
+    | {
+        case?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -458,6 +473,7 @@ export interface BodiesSelect<T extends boolean = true> {
  * via the `definition` "matters_select".
  */
 export interface MattersSelect<T extends boolean = true> {
+  case?: T;
   reference?: T;
   title?: T;
   kind?: T;
@@ -471,6 +487,7 @@ export interface MattersSelect<T extends boolean = true> {
  * via the `definition` "sources_select".
  */
 export interface SourcesSelect<T extends boolean = true> {
+  case?: T;
   title?: T;
   matter?: T;
   occurredAt?: T;
@@ -489,6 +506,7 @@ export interface SourcesSelect<T extends boolean = true> {
  * via the `definition` "deadlines_select".
  */
 export interface DeadlinesSelect<T extends boolean = true> {
+  case?: T;
   summary?: T;
   matter?: T;
   owedBy?: T;

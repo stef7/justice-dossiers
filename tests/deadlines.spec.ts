@@ -6,6 +6,7 @@ import { testPayload } from './helpers/payload'
 let payload: Payload
 let matterId: number
 let sourceId: number
+let caseId: number
 
 describe('deadlines', () => {
   beforeAll(async () => {
@@ -14,15 +15,24 @@ describe('deadlines', () => {
       collection: 'bodies',
       data: { name: 'Deadlines Test Agency', kind: 'agency' },
     })
+    caseId = (await payload.create({ collection: 'cases', data: { name: 'Deadlines test case' } }))
+      .id
     const matter = await payload.create({
       collection: 'matters',
-      data: { reference: 'DL-0001', title: 'Example', kind: 'request', body: body.id },
+      data: {
+        reference: 'DL-0001',
+        title: 'Example',
+        kind: 'request',
+        body: body.id,
+        case: caseId,
+      },
     })
     const source = await payload.create({
       collection: 'sources',
       data: {
         title: 'Example notice',
         matter: matter.id,
+        case: caseId,
         occurredAt: '2020-01-02T00:00:00.000Z',
         direction: 'received',
         channel: 'email',
@@ -38,6 +48,7 @@ describe('deadlines', () => {
       data: {
         summary: 'Respond to notice',
         matter: matterId,
+        case: caseId,
         owedBy: 'me',
         setBy: sourceId,
         setOn: '2020-01-02T00:00:00.000Z',
@@ -61,6 +72,7 @@ describe('deadlines', () => {
         data: {
           summary: 'Impossible',
           matter: matterId,
+          case: caseId,
           owedBy: 'body',
           setBy: sourceId,
           setOn: '2020-02-01T00:00:00.000Z',
@@ -78,6 +90,7 @@ describe('deadlines', () => {
         data: {
           summary: 'Unsourced',
           matter: matterId,
+          case: caseId,
           owedBy: 'me',
           setOn: '2020-01-02T00:00:00.000Z',
           dueOn: '2020-01-30T00:00:00.000Z',

@@ -6,6 +6,7 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
 import { GetPlatformProxyOptions } from 'wrangler'
+import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
 import { r2Storage } from '@payloadcms/storage-r2'
 
 import { Authorities } from './collections/Authorities'
@@ -16,6 +17,7 @@ import { Matters } from './collections/Matters'
 import { Media } from './collections/Media'
 import { Sources } from './collections/Sources'
 import { Users } from './collections/Users'
+import type { Config } from './payload-types'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -80,6 +82,15 @@ export default buildConfig({
   db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
   logger: isProduction ? cloudflareLogger : undefined,
   plugins: [
+    // Matters, sources and deadlines each belong to one case. Bodies and
+    // authorities are shared, so each is recorded once for every case.
+    multiTenantPlugin<Config>({
+      collections: { deadlines: {}, matters: {}, sources: {} },
+      tenantField: { name: 'case', label: 'Case' },
+      tenantsArrayField: { arrayFieldName: 'cases', arrayTenantFieldName: 'case' },
+      tenantsSlug: 'cases',
+      userHasAccessToAllTenants: (user) => Boolean(user.allCases),
+    }),
     r2Storage({
       bucket: cloudflare.env.R2,
       collections: { media: true },

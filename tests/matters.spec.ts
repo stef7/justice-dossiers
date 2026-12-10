@@ -5,6 +5,7 @@ import { testPayload } from './helpers/payload'
 
 let payload: Payload
 let bodyId: number
+let caseId: number
 
 describe('matters', () => {
   beforeAll(async () => {
@@ -14,12 +15,19 @@ describe('matters', () => {
       data: { name: 'Matters Test Agency', kind: 'agency' },
     })
     bodyId = body.id
+    caseId = (await payload.create({ collection: 'cases', data: { name: 'Matters test case' } })).id
   })
 
   it('accepts a valid matter, and one that arises from it', async () => {
     const request = await payload.create({
       collection: 'matters',
-      data: { reference: 'REQ-0001', title: 'Example request', kind: 'request', body: bodyId },
+      data: {
+        reference: 'REQ-0001',
+        title: 'Example request',
+        kind: 'request',
+        body: bodyId,
+        case: caseId,
+      },
     })
     const review = await payload.create({
       collection: 'matters',
@@ -28,6 +36,7 @@ describe('matters', () => {
         title: 'Review of example request',
         kind: 'review',
         body: bodyId,
+        case: caseId,
         parent: request.id,
       },
     })
@@ -39,7 +48,7 @@ describe('matters', () => {
       // @ts-expect-error body is required: the type checker refuses this too
       payload.create({
         collection: 'matters',
-        data: { reference: 'REQ-0002', title: 'No body', kind: 'request' },
+        data: { reference: 'REQ-0002', title: 'No body', kind: 'request', case: caseId },
       }),
     ).rejects.toThrow(/body/i)
   })
@@ -48,7 +57,13 @@ describe('matters', () => {
     await expect(
       payload.create({
         collection: 'matters',
-        data: { reference: 'REQ-0003', title: 'Bad link', kind: 'request', body: 999_999 },
+        data: {
+          reference: 'REQ-0003',
+          title: 'Bad link',
+          kind: 'request',
+          body: 999_999,
+          case: caseId,
+        },
       }),
     ).rejects.toThrow(/body/i)
   })
@@ -57,7 +72,13 @@ describe('matters', () => {
     await expect(
       payload.create({
         collection: 'matters',
-        data: { reference: 'REQ-0001', title: 'Duplicate', kind: 'request', body: bodyId },
+        data: {
+          reference: 'REQ-0001',
+          title: 'Duplicate',
+          kind: 'request',
+          body: bodyId,
+          case: caseId,
+        },
       }),
     ).rejects.toThrow(/reference/i)
   })
