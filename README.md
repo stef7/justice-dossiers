@@ -43,6 +43,19 @@ The deploy needs these repository secrets (Settings, Secrets and variables, Acti
 Put Cloudflare Access in front of the app before its first visit: the first account created
 becomes the owner.
 
+## Connecting an assistant
+
+The connector lives at `/api/mcp`. It accepts either of two sign-ins:
+
+- **Cloudflare Access sign-in (for claude.ai and other OAuth clients).** Turn on managed OAuth
+  for the app's Access application, and set two Worker secrets: `ACCESS_TEAM_DOMAIN` (the team
+  domain, e.g. `team.cloudflareaccess.com`) and `ACCESS_AUD` (the application's AUD tag). The
+  connector then acts as the account whose email Access signed in. That account still needs a
+  connector key (API Keys in the admin), which sets what the connector may do; the key itself is
+  never pasted anywhere.
+- **A connector key** sent as `Authorization: Bearer <key>`, for clients that can send headers.
+  Behind Access, such a client also needs an Access service token.
+
 ## Git hooks
 
 [Lefthook](https://lefthook.dev) formats and lints staged files on commit, and runs the type

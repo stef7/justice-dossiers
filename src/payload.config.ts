@@ -19,6 +19,7 @@ import { Matters } from './collections/Matters'
 import { Media } from './collections/Media'
 import { Sources } from './collections/Sources'
 import { Users } from './collections/Users'
+import { accessAuth } from './connector/accessAuth'
 import { historyTool } from './connector/history'
 import { recordTypes } from './connector/recordTypes'
 import type { Config } from './payload-types'
@@ -121,6 +122,7 @@ export default buildConfig({
         ]),
       ),
       mcp: { tools: [historyTool] },
+      overrideAuth: accessAuth(),
     }),
     r2Storage({
       bucket: cloudflare.env.R2,
