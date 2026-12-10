@@ -1,0 +1,24 @@
+# Git hooks. Installed automatically by `pnpm install`.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: identity
+      run: sh scripts/claude-git.sh check
+    - name: format
+      glob: '*.{ts,tsx,js,mjs,json,jsonc,md,yml,css}'
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    - name: lint
+      glob: '*.{ts,tsx,js,mjs}'
+      run: pnpm exec oxlint {staged_files}
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: no-main
+      run: sh scripts/claude-git.sh pre-push
+      use_stdin: true
+    - name: typecheck
+      run: pnpm run typecheck
+    - name: test
+      run: pnpm run test
