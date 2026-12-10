@@ -1,7 +1,25 @@
 # Project notes for coding agents
 
-- Never push to `main` and never merge a pull request. Push a branch and open a pull request; the owner merges. Force-pushing your own branches is allowed. `.claude/settings.json` enforces this.
-- Commits from Claude sessions: `stef7` is the author and `Claude` is the committer (`sh scripts/claude-git.sh set`). Name your full model in the trailer, e.g. `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Never push to `main` and never merge a pull request. Push a branch and open a pull request; the owner merges. Force-pushing your own branches is allowed. `.claude/settings.json` and a pre-push hook enforce this.
+- Commits from Claude sessions: `stef7` is the author and `Claude` is the committer (`sh scripts/claude-git.sh set`). Name your full model in the trailer, e.g. `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. A commit hook refuses any other identity.
 - Few, small pull requests made of thin commits: a small foundation first, then one small pull request per piece of work. Each commit is one discrete change, in a logical order, so each can be reviewed in turn. Its message says what changed and why.
 - Keep the repository generic. Never commit a deployed address (a `workers.dev` subdomain or any other hostname), an account or resource ID, or any real name, reference or record, whether in code, config, tests, examples, commit messages or pull requests. Use placeholders such as `example.com`. Real content lives only in the database.
+- Run `pnpm check` before committing. It must pass.
+- Lint and format with Oxlint and Oxfmt, not ESLint or Prettier.
+- Type check with `pnpm typecheck` (TypeScript 7). `typescript` 5.x stays installed for Next.js and Payload.
+- Never loosen access rules: every collection is private unless a task says otherwise.
+- Keep version history on for every collection that holds case data, with `maxPerDoc: 0` (keep all).
+- The app name lives only in `package.json` and `wrangler.jsonc`. Do not write the repository name anywhere.
+- Generated files, never hand-edited: `src/payload-types.ts`, `cloudflare-env.d.ts`, `src/migrations/`, `src/app/(payload)/`.
+- After changing a collection: `pnpm generate:types`, then `pnpm payload migrate:create`.
 - Use Australian spelling in prose.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
