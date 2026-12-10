@@ -135,6 +135,10 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  /**
+   * Can see and edit every case, and decide who else can.
+   */
+  allCases?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -392,6 +396,7 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  allCases?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
