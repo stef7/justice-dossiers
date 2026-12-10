@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     media: Media;
     bodies: Body;
+    matters: Matter;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -80,6 +81,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     bodies: BodiesSelect<false> | BodiesSelect<true>;
+    matters: MattersSelect<false> | MattersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -177,6 +179,26 @@ export interface Body {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matters".
+ */
+export interface Matter {
+  id: number;
+  /**
+   * The body's own reference for this matter, exactly as it writes it.
+   */
+  reference: string;
+  title: string;
+  kind: 'request' | 'review' | 'complaint' | 'submission' | 'correspondence' | 'other';
+  body: number | Body;
+  /**
+   * The matter this one arises from, such as the request under review.
+   */
+  parent?: (number | null) | Matter;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -210,6 +232,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'bodies';
         value: number | Body;
+      } | null)
+    | ({
+        relationTo: 'matters';
+        value: number | Matter;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -301,6 +327,19 @@ export interface BodiesSelect<T extends boolean = true> {
   name?: T;
   kind?: T;
   shortName?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "matters_select".
+ */
+export interface MattersSelect<T extends boolean = true> {
+  reference?: T;
+  title?: T;
+  kind?: T;
+  body?: T;
+  parent?: T;
   updatedAt?: T;
   createdAt?: T;
 }

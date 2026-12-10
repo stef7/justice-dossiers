@@ -9,6 +9,7 @@ import { GetPlatformProxyOptions } from 'wrangler'
 import { r2Storage } from '@payloadcms/storage-r2'
 
 import { Bodies } from './collections/Bodies'
+import { Matters } from './collections/Matters'
 import { Media } from './collections/Media'
 import { Users } from './collections/Users'
 
@@ -64,7 +65,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Bodies],
+  collections: [Users, Media, Bodies, Matters],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   // A private dossier sends no usage data to anyone.
