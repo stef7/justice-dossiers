@@ -6,7 +6,7 @@ import { keepAllVersions } from './history'
 /** Something owed by a date, set by one source and met by another. */
 export const Deadlines: CollectionConfig = {
   slug: 'deadlines',
-  access: signedInOnly,
+  access: signedInOnly(),
   admin: {
     defaultColumns: ['summary', 'matter', 'owedBy', 'dueOn', 'metBy'],
     useAsTitle: 'summary',

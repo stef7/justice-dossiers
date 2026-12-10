@@ -6,7 +6,7 @@ import { keepAllVersions } from './history'
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
   slug: 'sources',
-  access: signedInOnly,
+  access: signedInOnly(),
   admin: {
     defaultColumns: ['title', 'matter', 'occurredAt', 'direction', 'channel'],
     useAsTitle: 'title',
