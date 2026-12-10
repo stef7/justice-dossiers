@@ -43,6 +43,10 @@ const isCLI = process.argv.some((value) => {
 })
 const isProduction = process.env.NODE_ENV === 'production'
 
+// Payload signs logins and keys with this secret. An empty one would make them forgeable.
+const secret = process.env.PAYLOAD_SECRET
+if (!secret) throw new Error('PAYLOAD_SECRET is not set. See .env.example.')
+
 const createLog =
   (level: string, fn: typeof console.log) => (objOrMsg: object | string, msg?: string) => {
     if (typeof objOrMsg === 'string') {
@@ -77,7 +81,7 @@ export default buildConfig({
   },
   collections: [Users, Media, Cases, Bodies, Matters, Sources, Deadlines, Authorities],
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET || '',
+  secret,
   // A private dossier sends no usage data to anyone.
   telemetry: false,
   typescript: {
@@ -89,7 +93,16 @@ export default buildConfig({
     // Matters, sources and deadlines each belong to one case. Bodies and
     // authorities are shared, so each is recorded once for every case.
     multiTenantPlugin<Config>({
-      collections: { deadlines: {}, matters: {}, sources: {} },
+      // Deleting a case for good must not silently delete everything in it.
+      cleanupAfterTenantDelete: false,
+      collections: {
+        deadlines: {},
+        matters: {},
+        // A file can be used by several cases, such as an Act as it stood on a
+        // given date, so it is uploaded once and belongs to one or more cases.
+        media: { tenantFieldOverrides: { hasMany: true, label: 'Cases' } },
+        sources: {},
+      },
       tenantField: { name: 'case', label: 'Case' },
       tenantsArrayField: { arrayFieldName: 'cases', arrayTenantFieldName: 'case' },
       tenantsSlug: 'cases',

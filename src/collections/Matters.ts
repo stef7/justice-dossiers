@@ -31,5 +31,6 @@ export const Matters: CollectionConfig = {
       relationTo: 'matters',
     },
   ],
+  trash: true,
   versions: keepAllVersions,
 }

@@ -49,5 +49,6 @@ export const Deadlines: CollectionConfig = {
       relationTo: 'sources',
     },
   ],
+  trash: true,
   versions: keepAllVersions,
 }

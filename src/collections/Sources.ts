@@ -57,5 +57,6 @@ export const Sources: CollectionConfig = {
     },
     { name: 'url', type: 'text' },
   ],
+  trash: true,
   versions: keepAllVersions,
 }

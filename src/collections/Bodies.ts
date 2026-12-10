@@ -6,7 +6,7 @@ import { keepAllVersions } from './history'
 /** An organisation a matter is with: an agency, a regulator, a tribunal, a publisher. */
 export const Bodies: CollectionConfig = {
   slug: 'bodies',
-  access: signedInOnly(),
+  access: signedInOnly({ shared: true }),
   admin: { useAsTitle: 'name' },
   fields: [
     { name: 'name', type: 'text', required: true, unique: true },
@@ -18,5 +18,6 @@ export const Bodies: CollectionConfig = {
     },
     { name: 'shortName', type: 'text' },
   ],
+  trash: true,
   versions: keepAllVersions,
 }

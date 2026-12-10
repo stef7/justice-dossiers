@@ -38,4 +38,19 @@ describe('users', () => {
     })
     expect(updated.allCases).toBe(false)
   })
+
+  it('refuses an account created by someone who is not an owner', async () => {
+    const user = await payload.create({
+      collection: 'users',
+      data: { email: 'not-owner@example.com', password: 'a-long-test-password' },
+    })
+    await expect(
+      payload.create({
+        collection: 'users',
+        data: { email: 'made-by-not-owner@example.com', password: 'a-long-test-password' },
+        overrideAccess: false,
+        user: { ...user, collection: 'users' },
+      }),
+    ).rejects.toThrow(/not allowed/i)
+  })
 })

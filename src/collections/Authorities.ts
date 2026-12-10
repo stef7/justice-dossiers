@@ -6,7 +6,7 @@ import { keepAllVersions } from './history'
 /** A law, decision or guideline that can be cited. Recorded once, cited from anywhere. */
 export const Authorities: CollectionConfig = {
   slug: 'authorities',
-  access: signedInOnly(),
+  access: signedInOnly({ shared: true }),
   admin: { defaultColumns: ['citation', 'kind', 'title'], useAsTitle: 'citation' },
   fields: [
     {
@@ -26,5 +26,6 @@ export const Authorities: CollectionConfig = {
     { name: 'url', type: 'text' },
     { name: 'note', type: 'textarea' },
   ],
+  trash: true,
   versions: keepAllVersions,
 }

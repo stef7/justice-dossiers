@@ -1,11 +1,15 @@
 import type { CollectionConfig, FieldAccess } from 'payload'
 
 import { isOwner } from '../access/owner'
+import { ownerOnly } from '../access/signedIn'
 
 const seesAllCases: FieldAccess = ({ req }) => isOwner(req.user)
 
 export const Users: CollectionConfig = {
   slug: 'users',
+  // Only an owner creates accounts. The very first account is created through
+  // Payload's first-user screen, which bypasses this rule.
+  access: { create: ownerOnly },
   admin: {
     useAsTitle: 'email',
   },

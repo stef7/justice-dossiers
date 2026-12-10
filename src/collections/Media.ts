@@ -1,13 +1,11 @@
 import type { CollectionConfig } from 'payload'
 
-import { signedIn } from '../access/signedIn'
+import { signedInOnly } from '../access/signedIn'
 
 export const Media: CollectionConfig = {
   slug: 'media',
-  access: {
-    // Private by default: only a signed-in user can read files.
-    read: signedIn,
-  },
+  // Private by default. Which cases a file belongs to is added by the case plugin.
+  access: signedInOnly(),
   fields: [
     {
       name: 'alt',
@@ -15,6 +13,7 @@ export const Media: CollectionConfig = {
       required: true,
     },
   ],
+  trash: true,
   upload: {
     // These are not supported on Workers yet due to lack of sharp
     crop: false,
