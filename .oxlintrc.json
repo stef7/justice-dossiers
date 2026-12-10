@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "nextjs", "import", "unicorn", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": [
+      "warn",
+      {
+        "allow": ["dotenv/config", "**/*.css", "**/*.scss"]
+      }
+    ]
+  },
+  "ignorePatterns": [
+    ".next",
+    ".open-next",
+    "cloudflare-env.d.ts",
+    "src/payload-types.ts",
+    "src/migrations",
+    "src/app/(payload)"
+  ]
+}
