@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { signedInOnly } from '../access/signedIn'
+import { citations } from './citations'
 import { keepAllVersions } from './history'
 
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
@@ -56,6 +57,7 @@ export const Sources: CollectionConfig = {
       admin: { description: 'The full text, exactly as written.' },
     },
     { name: 'url', type: 'text' },
+    citations,
   ],
   trash: true,
   versions: keepAllVersions,
