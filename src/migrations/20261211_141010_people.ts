@@ -1,6 +1,8 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-d1-sqlite'
+import { keepLinkedRows } from '../db/keepLinkedRows'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  const restoreLinkedRows = await keepLinkedRows(db, ['sources', '_sources_v'])
   await db.run(sql`CREATE TABLE \`people\` (
   	\`id\` integer PRIMARY KEY NOT NULL,
   	\`name\` text NOT NULL,
@@ -216,9 +218,11 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.run(sql`ALTER TABLE \`payload_mcp_api_keys\` ADD \`people_update\` integer DEFAULT false;`)
   await db.run(sql`ALTER TABLE \`payload_locked_documents_rels\` ADD \`people_id\` integer REFERENCES people(id);`)
   await db.run(sql`CREATE INDEX \`payload_locked_documents_rels_people_id_idx\` ON \`payload_locked_documents_rels\` (\`people_id\`);`)
+  await restoreLinkedRows()
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+  const restoreLinkedRows = await keepLinkedRows(db, ['payload_locked_documents_rels'])
   await db.run(sql`DROP TABLE \`people\`;`)
   await db.run(sql`DROP TABLE \`people_texts\`;`)
   await db.run(sql`DROP TABLE \`people_rels\`;`)
@@ -280,4 +284,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   await db.run(sql`ALTER TABLE \`payload_mcp_api_keys\` DROP COLUMN \`people_find\`;`)
   await db.run(sql`ALTER TABLE \`payload_mcp_api_keys\` DROP COLUMN \`people_create\`;`)
   await db.run(sql`ALTER TABLE \`payload_mcp_api_keys\` DROP COLUMN \`people_update\`;`)
+  await restoreLinkedRows()
 }
