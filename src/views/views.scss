@@ -1,0 +1,116 @@
+.dossier-view {
+  padding-bottom: var(--base);
+
+  h1 {
+    margin-bottom: calc(var(--base) / 2);
+  }
+
+  h2 {
+    margin: calc(var(--base) * 1.5) 0 calc(var(--base) / 2);
+  }
+
+  table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  // Same column widths in every group, so the tables line up.
+  .dossier-view__deadlines th {
+    &:nth-child(1) {
+      width: 11rem;
+    }
+    &:nth-child(2) {
+      width: 10rem;
+    }
+    &:nth-child(4) {
+      width: 8rem;
+    }
+    &:nth-child(5) {
+      width: 9rem;
+    }
+    &:nth-child(6) {
+      width: 14rem;
+    }
+  }
+
+  .dossier-view__timeline th {
+    &:nth-child(1) {
+      width: 12rem;
+    }
+    &:nth-child(3) {
+      width: 9rem;
+    }
+  }
+
+  th,
+  td {
+    border-bottom: 1px solid var(--theme-elevation-100);
+    padding: calc(var(--base) / 3) calc(var(--base) / 2) calc(var(--base) / 3) 0;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    color: var(--theme-elevation-600);
+    font-weight: normal;
+  }
+
+  .dossier-view__muted {
+    color: var(--theme-elevation-600);
+  }
+
+  .dossier-view__nowrap {
+    white-space: nowrap;
+  }
+
+  .dossier-view__status {
+    border-radius: var(--style-radius-s);
+    padding: 0 calc(var(--base) / 4);
+    white-space: nowrap;
+  }
+
+  .dossier-view__status--overdue {
+    background: var(--theme-error-100);
+    color: var(--theme-error-800);
+  }
+
+  .dossier-view__status--outstanding {
+    background: var(--theme-warning-100);
+    color: var(--theme-warning-800);
+  }
+
+  .dossier-view__status--met {
+    background: var(--theme-success-100);
+    color: var(--theme-success-800);
+  }
+
+  .dossier-view__today td {
+    border-bottom: 2px solid var(--theme-elevation-800);
+    font-weight: 600;
+  }
+
+  .dossier-view__filters {
+    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--base) / 2);
+    margin-bottom: var(--base);
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: calc(var(--base) / 6);
+    }
+
+    select {
+      min-width: 14rem;
+      padding: calc(var(--base) / 4);
+    }
+
+    button {
+      cursor: pointer;
+      padding: calc(var(--base) / 4) calc(var(--base) / 2);
+    }
+  }
+}

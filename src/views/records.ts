@@ -1,0 +1,165 @@
+import type { Payload, PayloadRequest, Where } from 'payload'
+
+import type { Case, Deadline, Matter, Source } from '../payload-types'
+import { melbourneDay } from './dates'
+
+/** Who is looking. Every query runs with their access, so they only see their own cases. */
+export type Viewer = { payload: Payload; user: PayloadRequest['user'] }
+
+const asViewer = ({ user }: Viewer) => ({ depth: 1, overrideAccess: false, user }) as const
+
+type MatterRef = Pick<Matter, 'id' | 'reference' | 'title'>
+type CaseRef = Pick<Case, 'id' | 'name'>
+
+const matterRef = (value: unknown): MatterRef | undefined =>
+  typeof value === 'object' && value ? (value as MatterRef) : undefined
+const caseRef = (value: unknown): CaseRef | undefined =>
+  typeof value === 'object' && value ? (value as CaseRef) : undefined
+
+export type DeadlineStatus = 'met' | 'overdue' | 'outstanding'
+
+/** A deadline is outstanding until a source meets it, and overdue once its day has passed. */
+export const deadlineStatus = (
+  deadline: Pick<Deadline, 'dueOn' | 'metBy'>,
+  today: string,
+): DeadlineStatus =>
+  deadline.metBy ? 'met' : melbourneDay(deadline.dueOn) < today ? 'overdue' : 'outstanding'
+
+export type OutstandingDeadline = {
+  case?: CaseRef
+  dueDay: string
+  id: number
+  matter?: MatterRef
+  owedBy: Deadline['owedBy']
+  summary: string
+}
+
+/** Every deadline not yet met, in every case the viewer can see, soonest first. */
+export const outstandingDeadlines = async (viewer: Viewer): Promise<OutstandingDeadline[]> => {
+  const { docs } = await viewer.payload.find({
+    ...asViewer(viewer),
+    collection: 'deadlines',
+    pagination: false,
+    populate: { cases: { name: true }, matters: { reference: true, title: true } },
+    select: { case: true, dueOn: true, matter: true, owedBy: true, summary: true },
+    sort: 'dueOn',
+    where: { metBy: { exists: false } },
+  })
+  return docs.map((doc) => ({
+    case: caseRef(doc.case),
+    dueDay: melbourneDay(doc.dueOn),
+    id: doc.id,
+    matter: matterRef(doc.matter),
+    owedBy: doc.owedBy,
+    summary: doc.summary,
+  }))
+}
+
+/** The cases the viewer can see, by name. */
+export const visibleCases = async (viewer: Viewer): Promise<CaseRef[]> => {
+  const { docs } = await viewer.payload.find({
+    ...asViewer(viewer),
+    collection: 'cases',
+    depth: 0,
+    pagination: false,
+    select: { name: true },
+    sort: 'name',
+  })
+  return docs
+}
+
+/** The matters in one case, by reference. */
+export const caseMatters = async (viewer: Viewer, caseId: number): Promise<MatterRef[]> => {
+  const { docs } = await viewer.payload.find({
+    ...asViewer(viewer),
+    collection: 'matters',
+    depth: 0,
+    pagination: false,
+    select: { reference: true, title: true },
+    sort: 'reference',
+    where: { case: { equals: caseId } },
+  })
+  return docs
+}
+
+export type TimelineEntry =
+  | {
+      at: string
+      channel: Source['channel']
+      direction: Source['direction']
+      id: number
+      kind: 'source'
+      matter?: MatterRef
+      title: string
+    }
+  | {
+      at: string
+      id: number
+      kind: 'deadline'
+      matter?: MatterRef
+      owedBy: Deadline['owedBy']
+      status: DeadlineStatus
+      summary: string
+    }
+
+/**
+ * One case's sources, and its deadlines on the day they fall due, in date order. With a matter,
+ * only that matter's. Nothing is returned for a case the viewer cannot see.
+ */
+export const caseTimeline = async (
+  viewer: Viewer,
+  { caseId, matterId, today }: { caseId: number; matterId?: number; today: string },
+): Promise<TimelineEntry[]> => {
+  const where: Where = {
+    and: [
+      { case: { equals: caseId } },
+      ...(matterId === undefined ? [] : ([{ matter: { equals: matterId } }] as Where[])),
+    ],
+  }
+  const populate = { matters: { reference: true, title: true } } as const
+  const [sources, deadlines] = await Promise.all([
+    viewer.payload.find({
+      ...asViewer(viewer),
+      collection: 'sources',
+      pagination: false,
+      populate,
+      select: { channel: true, direction: true, matter: true, occurredAt: true, title: true },
+      where,
+    }),
+    viewer.payload.find({
+      ...asViewer(viewer),
+      collection: 'deadlines',
+      pagination: false,
+      populate,
+      select: { dueOn: true, matter: true, metBy: true, owedBy: true, summary: true },
+      where,
+    }),
+  ])
+  const entries: TimelineEntry[] = [
+    ...sources.docs.map((doc) => ({
+      at: doc.occurredAt,
+      channel: doc.channel,
+      direction: doc.direction,
+      id: doc.id,
+      kind: 'source' as const,
+      matter: matterRef(doc.matter),
+      title: doc.title,
+    })),
+    ...deadlines.docs.map((doc) => ({
+      at: doc.dueOn,
+      id: doc.id,
+      kind: 'deadline' as const,
+      matter: matterRef(doc.matter),
+      owedBy: doc.owedBy,
+      status: deadlineStatus(doc, today),
+      summary: doc.summary,
+    })),
+  ]
+  // Oldest first. On the same moment, what happened comes before what fell due.
+  // oxlint-disable-next-line unicorn/no-array-sort -- sorts a fresh local array; toSorted is not in the ES2022 types
+  return entries.sort(
+    (a, b) =>
+      Date.parse(a.at) - Date.parse(b.at) ||
+      Number(a.kind === 'deadline') - Number(b.kind === 'deadline'),
+  )
+}
