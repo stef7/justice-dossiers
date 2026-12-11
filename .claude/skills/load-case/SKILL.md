@@ -34,7 +34,9 @@ Three stages, each ending with the owner:
 1. **Read the current schema.** For each collection note: required fields, unique fields, select
    options, relationships and what they point to, validation rules, hooks that fill values in
    (such as `sha256`), and whether it belongs to one case, several cases, or is shared.
-2. **Check the inventory itself.** Every key is unique and every link resolves to a key that
+2. **Check the inventory itself.** Run `python3 -I .claude/skills/load-case/check_inventory.py <folder>`
+   first: it finds broken links, duplicate keys and values the app would refuse, reading the
+   select options from the current schema. Then check by hand what it can't. Every key is unique and every link resolves to a key that
    exists. Dates parse and carry an offset (or are date-only with `time_known: false`). Each
    deadline's `due_on` is on or after its `set_on`. No two records share a value that the app
    requires to be unique (matter `reference`, body `name`, authority `citation`, case `name`,
