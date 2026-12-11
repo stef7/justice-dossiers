@@ -210,6 +210,10 @@ export interface Media {
   id: number;
   case?: (number | Case)[] | null;
   alt: string;
+  /**
+   * SHA-256 of the file, worked out by the app when the file is uploaded.
+   */
+  sha256?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -602,6 +606,7 @@ export interface UsersSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   case?: T;
   alt?: T;
+  sha256?: T;
   _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
@@ -18,6 +20,14 @@ const file = (name: string) => ({
   name: `${name}.txt`,
   size: name.length,
 })
+
+/** The messages of a refused save, one per field. */
+const refusal = (promise: Promise<unknown>) =>
+  promise.then(
+    () => [] as string[],
+    (error: { data?: { errors?: { message: string }[] } }) =>
+      error.data?.errors?.map(({ message }) => message) ?? [],
+  )
 
 const collaborator = async (email: string, caseId: number): Promise<AsUser> => {
   const user = await payload.create({
@@ -77,5 +87,61 @@ describe('files', () => {
         ...inA,
       }),
     ).rejects.toThrow(/case/i)
+  })
+  it('works out the SHA-256 of an uploaded file', async () => {
+    const media = await payload.create({
+      collection: 'media',
+      data: { alt: 'Hashed', case: [caseA] },
+      file: file('hash-me'),
+    })
+    expect(media.sha256).toBe(createHash('sha256').update('hash-me').digest('hex'))
+  })
+
+  it('ignores a hash typed in by hand', async () => {
+    const media = await payload.create({
+      collection: 'media',
+      data: { alt: 'Typed hash', case: [caseA], sha256: 'f'.repeat(64) },
+      file: file('typed-hash'),
+    })
+    expect(media.sha256).toBe(createHash('sha256').update('typed-hash').digest('hex'))
+
+    const updated = await payload.update({
+      collection: 'media',
+      id: media.id,
+      data: { alt: 'Renamed', sha256: 'f'.repeat(64) },
+    })
+    expect(updated.sha256).toBe(media.sha256)
+  })
+
+  it('refuses the same file twice, even under another name or in the trash', async () => {
+    const first = await payload.create({
+      collection: 'media',
+      data: { alt: 'First copy', case: [caseA] },
+      file: file('twice'),
+    })
+    expect(
+      await refusal(
+        payload.create({
+          collection: 'media',
+          data: { alt: 'Second copy', case: [caseB] },
+          file: { ...file('twice'), name: 'other-name.txt' },
+        }),
+      ),
+    ).toEqual([expect.stringMatching(/already uploaded/i)])
+
+    await payload.update({
+      collection: 'media',
+      id: first.id,
+      data: { deletedAt: new Date().toISOString() },
+    })
+    expect(
+      await refusal(
+        payload.create({
+          collection: 'media',
+          data: { alt: 'Third copy', case: [caseA] },
+          file: { ...file('twice'), name: 'third-name.txt' },
+        }),
+      ),
+    ).toEqual([expect.stringMatching(/already uploaded/i)])
   })
 })

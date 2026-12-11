@@ -4,6 +4,7 @@ import * as migration_20261210_113332_cases from './20261210_113332_cases';
 import * as migration_20261210_114956_connector from './20261210_114956_connector';
 import * as migration_20261210_125058_review_fixes from './20261210_125058_review_fixes';
 import * as migration_20261210_131643_case_deletion from './20261210_131643_case_deletion';
+import * as migration_20261211_082537_media_sha256 from './20261211_082537_media_sha256';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261210_131643_case_deletion.up,
     down: migration_20261210_131643_case_deletion.down,
-    name: '20261210_131643_case_deletion'
+    name: '20261210_131643_case_deletion',
+  },
+  {
+    up: migration_20261211_082537_media_sha256.up,
+    down: migration_20261211_082537_media_sha256.down,
+    name: '20261211_082537_media_sha256'
   },
 ];
