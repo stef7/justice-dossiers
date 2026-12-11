@@ -253,6 +253,37 @@ export interface Matter {
    * The matter this one arises from, such as the request under review.
    */
   parent?: (number | null) | Matter;
+  /**
+   * Each authority this cites, with the paragraph or section if it names one.
+   */
+  citations?:
+    | {
+        authority: number | Authority;
+        /**
+         * Such as "para 17" or "s 11A(5)".
+         */
+        pinpoint?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authorities".
+ */
+export interface Authority {
+  id: number;
+  /**
+   * The citation exactly as it should appear when cited.
+   */
+  citation: string;
+  kind: 'legislation' | 'decision' | 'guideline' | 'other';
+  title?: string | null;
+  url?: string | null;
+  note?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -286,6 +317,19 @@ export interface Source {
    */
   text?: string | null;
   url?: string | null;
+  /**
+   * Each authority this cites, with the paragraph or section if it names one.
+   */
+  citations?:
+    | {
+        authority: number | Authority;
+        /**
+         * Such as "para 17" or "s 11A(5)".
+         */
+        pinpoint?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -313,24 +357,6 @@ export interface Deadline {
    * The source that met it. Empty means it is still outstanding.
    */
   metBy?: (number | null) | Source;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "authorities".
- */
-export interface Authority {
-  id: number;
-  /**
-   * The citation exactly as it should appear when cited.
-   */
-  citation: string;
-  kind: 'legislation' | 'decision' | 'guideline' | 'other';
-  title?: string | null;
-  url?: string | null;
-  note?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -649,6 +675,13 @@ export interface MattersSelect<T extends boolean = true> {
   kind?: T;
   body?: T;
   parent?: T;
+  citations?:
+    | T
+    | {
+        authority?: T;
+        pinpoint?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -669,6 +702,13 @@ export interface SourcesSelect<T extends boolean = true> {
   sha256?: T;
   text?: T;
   url?: T;
+  citations?:
+    | T
+    | {
+        authority?: T;
+        pinpoint?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
