@@ -500,7 +500,7 @@ export interface PayloadMcpApiKey {
      */
     findHistory?: boolean | null;
     /**
-     * Store a small file (at most 1048576 bytes) sent as base64, so a source can link to it. The same file cannot be stored twice: if it is already stored, find it with findMedia by sha256 instead. Give sha256 whenever you can work it out, so a copy that is not exact is refused. Larger files are uploaded by a person in the admin screen.
+     * Store a small file (at most 1048576 bytes) so a source can link to it: send a text file (such as .txt, .eml, .csv or .md) as contentText, stored as UTF-8 exactly as given, and anything else as contentBase64. The same file cannot be stored twice: if it is already stored, find it with findMedia by sha256 instead. Give sha256 whenever you can work it out, so a copy that is not exact is refused. For larger files, use requestUpload.
      */
     attachFile?: boolean | null;
     /**
