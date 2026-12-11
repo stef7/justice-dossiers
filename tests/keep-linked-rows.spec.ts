@@ -1,0 +1,70 @@
+import { sql } from '@payloadcms/db-d1-sqlite'
+import type { Payload } from 'payload'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import { keepLinkedRows } from '@/db/keepLinkedRows'
+
+import { testPayload } from './helpers/payload'
+
+let payload: Payload
+const run = (query: string) => payload.db.drizzle.run(sql.raw(query))
+const all = async (query: string) =>
+  (await payload.db.drizzle.all(sql.raw(query))) as Record<string, unknown>[]
+
+describe('keeping linked rows through a table rebuild', () => {
+  beforeAll(async () => {
+    payload = await testPayload()
+    // A parent, a child of each kind of link, and a grandchild under the cascading child.
+    await run('CREATE TABLE zz_parent (id integer PRIMARY KEY NOT NULL, name text)')
+    await run(
+      'CREATE TABLE zz_cascade (id integer PRIMARY KEY NOT NULL, parent_id integer NOT NULL REFERENCES zz_parent(id) ON DELETE cascade)',
+    )
+    await run(
+      'CREATE TABLE zz_grandchild (id integer PRIMARY KEY NOT NULL, cascade_id integer NOT NULL REFERENCES zz_cascade(id) ON DELETE cascade)',
+    )
+    await run(
+      'CREATE TABLE zz_optional (id integer PRIMARY KEY NOT NULL, parent_id integer REFERENCES zz_parent(id) ON DELETE set null)',
+    )
+    await run(
+      'CREATE TABLE zz_required (id integer PRIMARY KEY NOT NULL, parent_id integer NOT NULL REFERENCES zz_parent(id) ON DELETE set null)',
+    )
+    await run(
+      'CREATE TABLE zz_blocking (id integer PRIMARY KEY NOT NULL, parent_id integer REFERENCES zz_parent(id) ON DELETE no action)',
+    )
+    await run(`INSERT INTO zz_parent VALUES (1, 'one'), (2, 'two')`)
+    await run('INSERT INTO zz_cascade VALUES (10, 1), (11, 2)')
+    await run('INSERT INTO zz_grandchild VALUES (20, 10)')
+    await run('INSERT INTO zz_optional VALUES (30, 1), (31, NULL)')
+    await run('INSERT INTO zz_required VALUES (40, 2)')
+    await run('INSERT INTO zz_blocking VALUES (50, 1)')
+  })
+
+  it('restores every linked row after the parent is dropped and rebuilt', async () => {
+    const restore = await keepLinkedRows(payload.db.drizzle, ['zz_parent'])
+    // What a generated migration does: copy, drop, rename, here adding a column.
+    await run(
+      'CREATE TABLE __new_zz_parent (id integer PRIMARY KEY NOT NULL, name text, extra text)',
+    )
+    await run('INSERT INTO __new_zz_parent (id, name) SELECT id, name FROM zz_parent')
+    await run('DROP TABLE zz_parent')
+    await run('ALTER TABLE __new_zz_parent RENAME TO zz_parent')
+    await restore()
+
+    expect(await all('SELECT id, parent_id FROM zz_cascade ORDER BY id')).toEqual([
+      { id: 10, parent_id: 1 },
+      { id: 11, parent_id: 2 },
+    ])
+    expect(await all('SELECT id, cascade_id FROM zz_grandchild')).toEqual([
+      { id: 20, cascade_id: 10 },
+    ])
+    expect(await all('SELECT id, parent_id FROM zz_optional ORDER BY id')).toEqual([
+      { id: 30, parent_id: 1 },
+      { id: 31, parent_id: null },
+    ])
+    expect(await all('SELECT id, parent_id FROM zz_required')).toEqual([{ id: 40, parent_id: 2 }])
+    expect(await all('SELECT id, parent_id FROM zz_blocking')).toEqual([{ id: 50, parent_id: 1 }])
+    expect(
+      await all(`SELECT name FROM sqlite_master WHERE name LIKE '\\_\\_keep%' ESCAPE '\\'`),
+    ).toEqual([])
+  })
+})
