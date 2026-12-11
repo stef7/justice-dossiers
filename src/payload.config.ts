@@ -78,6 +78,13 @@ export default buildConfig({
   // of 600,000 makes creating any account fail there.
   auth: { passwordHashIterations: 100000 },
   admin: {
+    components: {
+      // The screens made for reading a case, beside the record types.
+      beforeNavLinks: ['/views/NavLinks#NavLinks'],
+      views: {
+        deadlines: { Component: '/views/DeadlinesView#DeadlinesView', path: '/deadlines' },
+      },
+    },
     user: Users.slug,
     importMap: {
       baseDir: path.resolve(dirname),

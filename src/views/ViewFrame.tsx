@@ -1,0 +1,46 @@
+import type { AdminViewServerProps } from 'payload'
+import type { ReactNode } from 'react'
+
+import { DefaultTemplate } from '@payloadcms/next/templates'
+import { Gutter } from '@payloadcms/ui'
+import { redirect } from 'next/navigation'
+
+import type { Viewer } from './records'
+import './views.scss'
+
+/** The admin screen's frame around one of these views, for signed-in people only. */
+export const ViewFrame = ({
+  children,
+  props: { initPageResult, params, searchParams },
+  title,
+}: {
+  children: ReactNode
+  props: AdminViewServerProps
+  title: string
+}) => (
+  <DefaultTemplate
+    i18n={initPageResult.req.i18n}
+    locale={initPageResult.locale}
+    params={params}
+    payload={initPageResult.req.payload}
+    permissions={initPageResult.permissions}
+    searchParams={searchParams}
+    user={initPageResult.req.user ?? undefined}
+    visibleEntities={initPageResult.visibleEntities}
+  >
+    <Gutter className="dossier-view">
+      <h1>{title}</h1>
+      {children}
+    </Gutter>
+  </DefaultTemplate>
+)
+
+/** The person looking, or off to sign in when nobody is. */
+export const viewerOf = ({ initPageResult: { req } }: AdminViewServerProps): Viewer => {
+  if (req.user?.collection !== 'users') redirect(req.payload.config.routes.admin)
+  return { payload: req.payload, user: req.user }
+}
+
+/** A path inside the admin screen. */
+export const adminPath = ({ payload }: Viewer, path: string) =>
+  `${payload.config.routes.admin}${path}`

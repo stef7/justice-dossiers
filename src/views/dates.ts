@@ -35,6 +35,9 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-AU', {
 /** A day, such as "Thu, 30 Jan 2020". */
 export const formatDate = (value: Date | string): string => dateFormat.format(new Date(value))
 
+/** A calendar day from `melbourneDay`, such as "Thu, 30 Jan 2020". Noon UTC is that day in Melbourne. */
+export const formatDay = (day: string): string => formatDate(`${day}T12:00:00Z`)
+
 /** A day and time, such as "2 Jan 2020, 11:00 am". */
 export const formatDateTime = (value: Date | string): string =>
   dateTimeFormat.format(new Date(value))
