@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 
-// Nothing is public yet: the root goes straight to the private admin screen.
+// Nothing is public: the root opens the private deadlines screen, which asks for sign-in first.
 export default function HomePage() {
-  redirect('/admin')
+  redirect('/admin/deadlines')
 }
