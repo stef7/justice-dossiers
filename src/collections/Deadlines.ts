@@ -8,6 +8,7 @@ import type {
 
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
+import { refuseProtectedWords } from '../guards/pseudonym'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { matterField } from './matterField'
@@ -98,6 +99,7 @@ export const Deadlines: CollectionConfig = {
       },
     },
   ],
+  hooks: { beforeChange: [refuseProtectedWords] },
   trash: true,
   versions: keepAllVersions,
 }
