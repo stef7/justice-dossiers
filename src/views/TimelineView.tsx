@@ -3,7 +3,7 @@ import type { AdminViewServerProps } from 'payload'
 import Link from 'next/link'
 import { Fragment } from 'react'
 
-import { formatDate, formatDateTime, formatDay, melbourneDay } from './dates'
+import { formatDate, formatDay, formatWhen, melbourneDay } from './dates'
 import { caseMatters, caseTimeline, type TimelineEntry, type Viewer, visibleCases } from './records'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 
@@ -17,10 +17,12 @@ const directionLabel = {
 const channelLabel = {
   email: 'by email',
   'in-person': 'in person',
+  message: 'by message',
   phone: 'by phone',
   portal: 'through a portal',
   post: 'by post',
   publication: 'in a publication',
+  'right-to-know': 'through Right to Know',
   'web-form': 'through a web form',
 } as const
 const statusLabel = { met: 'met', outstanding: 'outstanding', overdue: 'overdue' } as const
@@ -34,11 +36,13 @@ const idParam = (value: string | string[] | undefined): number | undefined => {
 const EntryRow = ({ entry, viewer }: { entry: TimelineEntry; viewer: Viewer }) =>
   entry.kind === 'source' ? (
     <tr>
-      <td className="dossier-view__nowrap">{formatDateTime(entry.at)}</td>
+      <td className="dossier-view__nowrap">
+        {formatWhen({ at: entry.at, by: entry.by, precision: entry.precision })}
+      </td>
       <td>
         <Link href={adminPath(viewer, `/collections/sources/${entry.id}`)}>{entry.title}</Link>
         <div className="dossier-view__muted">
-          {directionLabel[entry.direction]} {channelLabel[entry.channel]}
+          {directionLabel[entry.direction]} {entry.channel ? channelLabel[entry.channel] : null}
         </div>
       </td>
       <td title={entry.matter?.title}>{entry.matter?.reference}</td>
@@ -82,8 +86,8 @@ export const TimelineView = async (props: AdminViewServerProps) => {
   const matters = await caseMatters(viewer, current.id)
   const matter = matters.find((m) => m.id === idParam(query.matter))
   const entries = await caseTimeline(viewer, { caseId: current.id, matterId: matter?.id, today })
-  // Where today falls: before the first entry dated after it.
-  const todayAt = entries.findIndex((entry) => melbourneDay(entry.at) > today)
+  // Where today falls: before the first entry dated after it. Undated entries come last.
+  const todayAt = entries.findIndex((entry) => !entry.at || melbourneDay(entry.at) > today)
 
   return (
     <ViewFrame props={props} title="Timeline">
