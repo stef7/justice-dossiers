@@ -43,11 +43,12 @@ Three stages, each ending with the owner:
    the pseudonym.
 3. **Check against the app.** For every record that has a unique value, look it up with the
    connector's `find`, passing `trash: true`: a record in the trash still holds its unique value.
+   Look up a matter with no reference by its title, body and case.
    Mark each as new, already there (same values), or already there with different values.
 4. **Sort every inventory item into one of four groups:**
    - **Fits**: maps field for field onto a record type.
    - **Fits with a convention**: fits only if a rule is agreed first, such as how to write a
-     reference for a matter the body never numbered, or how to store a time that isn't known.
+     home for sources not tied to any proceeding.
    - **Doesn't fit**: no proper place. Name the record type or field it would need.
    - **Loses information**: fits, but something is dropped, such as a finding, an observation
      or a free note.
@@ -87,7 +88,8 @@ For each batch:
 2. **Show the owner the plan and wait for an OK.** An OK covers that batch only. If anything in
    it changes after the OK, show the change and ask again.
 3. **Write**, in plan order:
-   - Look up before every create (by its unique value, with `trash: true`). If it is already
+   - Look up before every create (by its unique value, with `trash: true`; a matter with no
+     reference by title, body and case). If it is already
      there, link to it instead of creating it, and note that in the log.
    - Always set `case` on records that belong to a case, to the case the owner named. Never let
      it default.

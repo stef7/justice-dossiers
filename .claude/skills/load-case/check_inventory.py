@@ -59,7 +59,6 @@ TERMS = {
 
 # Values the app always requires: (section, field)
 REQUIRED = [
-    ('matters', 'reference'),
     ('matters', 'title'),
     ('matters', 'kind'),
     ('matters', 'body'),

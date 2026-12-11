@@ -8,7 +8,7 @@ and this file needs updating.
 | Write                                                                                                                     | Why it is hard to undo                                                                                                   | Check before writing                                                                                                           |
 | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | A record's `case`                                                                                                         | Moving a record to another case leaves its links pointing across cases, and can show it to people who see only that case | The case is the one the owner named, on every record in the batch                                                              |
-| A matter `reference`                                                                                                      | Unique across every case, trash included. A wrong one blocks the right one                                               | Copied exactly from the body's own document, or follows the agreed convention for self-made references                         |
+| A matter `reference`                                                                                                      | Unique across every case, trash included. A wrong one blocks the right one                                               | Copied exactly from the body's own document. Left empty if the body gave none: the app then shows "Matter #" and its id        |
 | A body `name` or authority `citation`                                                                                     | Shared by every case and unique. Every later case links to it, so a rename or merge touches them all                     | Search first, trash included. Use the full official name, or the citation exactly as it should be cited                        |
 | A new term                                                                                                                | Terms are shared by every case and unique within their list. A loose term invites near-duplicates                        | Reuse an existing term wherever one fits. A new term needs the owner's OK, listed in the plan                                  |
 | A file                                                                                                                    | One stored file per hash, trash included. Several sources can share it                                                   | The hash is worked out from the file itself. Link the existing file rather than uploading again                                |
@@ -35,9 +35,11 @@ maps under "Old fields".
 | Only part of where a fact came in | A `via` entry: a fact typed, a file uploaded or a development reported in a chat | `provenanceMethod` (e.g. `told in chat`) and `provenanceLink` (the chat link); the date goes to the load log |
 | Free notes                        | A v1 inventory's `notes`                                                         | The load log, never the app                                                                                  |
 
-## Conventions to agree before the first batch
+## Working defaults
 
-- How a self-made matter reference is written (proposed: `SELF-<case>-<key>`).
+Use these unless the owner says otherwise, and show in each load plan where they are used, so
+the owner can change them in context.
+
 - A "Background" matter per case for sources not tied to any proceeding (the app needs a matter).
 - A `p-me` person in each case, for what the owner sent and for deadlines the owner owes.
 - What a source's `title` says (for example: what it is, who from or to, the date).
