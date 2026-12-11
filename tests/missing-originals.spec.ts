@@ -1,7 +1,7 @@
 import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { missingOriginals } from '@/views/records'
+import { missingOriginals, sourcesWithOriginals } from '@/views/records'
 
 import { testPayload } from './helpers/payload'
 
@@ -57,6 +57,16 @@ describe('missing originals', () => {
         size: 24,
       },
     })
+    const recording = await payload.create({
+      collection: 'media',
+      data: { alt: 'Meeting recording', case: [mine] },
+      file: {
+        data: Buffer.from('missing-originals-recording'),
+        mimetype: 'audio/mpeg',
+        name: 'meeting.mp3',
+        size: 27,
+      },
+    })
 
     const source = (
       title: string,
@@ -81,6 +91,10 @@ describe('missing originals', () => {
     await source('Early email', myMatter, mine, '2021-01-01T00:00:00.000Z')
     await source('Has its file', myMatter, mine, '2021-02-01T00:00:00.000Z', { file: stored.id })
     await source('A phone call', myMatter, mine, '2021-02-02T00:00:00.000Z', { channel: 'phone' })
+    await source('A recorded meeting', myMatter, mine, '2021-02-03T00:00:00.000Z', {
+      channel: 'in-person',
+      file: recording.id,
+    })
     await source('In another case', theirMatter, theirs, '2021-01-15T00:00:00.000Z')
     const trashed = await source('In the trash', myMatter, mine, '2021-01-20T00:00:00.000Z')
     await payload.update({
@@ -99,6 +113,7 @@ describe('missing originals', () => {
         'Later letter',
         'Has its file',
         'A phone call',
+        'A recorded meeting',
         'In the trash',
       ].includes(t),
     )
@@ -109,5 +124,10 @@ describe('missing originals', () => {
     const list = await titles(collaborator)
     expect(list).toContain('Early email')
     expect(list).not.toContain('In another case')
+  })
+
+  it('counts sources that should have an original, and recorded calls or meetings', async () => {
+    // The email, the letter, the one with its file and the recorded meeting; not the bare call.
+    expect(await sourcesWithOriginals(asUser(collaborator))).toBe(4)
   })
 })

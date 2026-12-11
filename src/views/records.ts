@@ -164,8 +164,24 @@ export const caseTimeline = async (
   )
 }
 
-/** Channels with no document to keep: a call or a meeting is recorded only as a source's text. */
+/**
+ * Channels where an original is optional: a call or a meeting often has only notes, but a
+ * recording can still be attached to its source, and then counts as a stored original.
+ */
 const channelsWithoutOriginals: Source['channel'][] = ['phone', 'in-person']
+
+/** How many of the viewer's sources have, or should have, an original: calls and meetings count once a recording is attached. */
+export const sourcesWithOriginals = async (viewer: Viewer): Promise<number> =>
+  (
+    await viewer.payload.count({
+      collection: 'sources',
+      overrideAccess: false,
+      user: viewer.user,
+      where: {
+        or: [{ channel: { not_in: channelsWithoutOriginals } }, { file: { exists: true } }],
+      },
+    })
+  ).totalDocs
 
 export type MissingOriginal = {
   case?: CaseRef
@@ -178,7 +194,7 @@ export type MissingOriginal = {
 
 /**
  * Every source whose original document is not stored yet, in every case the viewer can see,
- * oldest first. Calls and meetings are left out, as they have no document.
+ * oldest first. Calls and meetings are left out, as an original for them is optional.
  */
 export const missingOriginals = async (viewer: Viewer): Promise<MissingOriginal[]> => {
   const { docs } = await viewer.payload.find({

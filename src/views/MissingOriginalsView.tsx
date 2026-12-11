@@ -2,9 +2,38 @@ import type { AdminViewServerProps } from 'payload'
 
 import Link from 'next/link'
 
+import type { Source } from '../payload-types'
 import { formatDate } from './dates'
-import { missingOriginals } from './records'
+import { missingOriginals, sourcesWithOriginals } from './records'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
+
+const channelLabel: Record<Source['channel'], string> = {
+  email: 'Email',
+  'in-person': 'In person',
+  phone: 'Phone',
+  portal: 'Portal',
+  post: 'Post',
+  publication: 'Publication',
+  'web-form': 'Web form',
+}
+
+/** How far along the uploading is, as a sentence and a bar. */
+const Progress = ({ missing, total }: { missing: number; total: number }) => {
+  const stored = total - missing
+  return (
+    <div className="dossier-view__progress">
+      <p>
+        <strong>
+          {stored} of {total}
+        </strong>{' '}
+        originals stored. {missing} to go.
+      </p>
+      <progress max={total} value={stored}>
+        {stored} of {total}
+      </progress>
+    </div>
+  )
+}
 
 /**
  * Every source whose original is not stored yet: a to-do list of files to upload, and a measure
@@ -12,55 +41,65 @@ import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
  */
 export const MissingOriginalsView = async (props: AdminViewServerProps) => {
   const viewer = viewerOf(props)
-  const sources = await missingOriginals(viewer)
+  const [sources, total] = await Promise.all([
+    missingOriginals(viewer),
+    sourcesWithOriginals(viewer),
+  ])
   return (
     <ViewFrame props={props} title="Missing originals">
       <p className="dossier-view__muted">
-        Sources whose original document is not stored yet, in every case you can see, oldest first.
-        Calls and meetings are left out, as they have no document. Open a source and upload its file
-        to take it off this list.
+        Sources in your cases with no stored original, oldest first. Calls and meetings aren't
+        listed, as many have only notes. A recording you attach to one counts as its original.
       </p>
       {sources.length === 0 ? (
-        <p>Every source has its original.</p>
+        <p>{total ? `All ${total} originals are stored.` : 'No sources yet.'}</p>
       ) : (
         <>
-          <h2>Still to upload ({sources.length})</h2>
+          <Progress missing={sources.length} total={total} />
           <table className="dossier-view__missing">
             <thead>
               <tr>
                 <th>When</th>
                 <th>Source</th>
                 <th>Channel</th>
-                <th>Matter</th>
                 <th>Case</th>
+                <th>
+                  <span className="dossier-view__visually-hidden">Action</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {sources.map((source) => (
-                <tr key={source.id}>
-                  <td className="dossier-view__nowrap">{formatDate(source.occurredAt)}</td>
-                  <td>
-                    <Link href={adminPath(viewer, `/collections/sources/${source.id}`)}>
-                      {source.title}
-                    </Link>
-                  </td>
-                  <td>{source.channel}</td>
-                  <td>
-                    {source.matter && source.case ? (
-                      <Link
-                        href={adminPath(
-                          viewer,
-                          `/timeline?case=${source.case.id}&matter=${source.matter.id}`,
-                        )}
-                        title={source.matter.title}
-                      >
-                        {source.matter.reference}
+              {sources.map((source) => {
+                const sourcePath = adminPath(viewer, `/collections/sources/${source.id}`)
+                return (
+                  <tr key={source.id}>
+                    <td className="dossier-view__nowrap">{formatDate(source.occurredAt)}</td>
+                    <td>
+                      <Link href={sourcePath}>{source.title}</Link>
+                      {source.matter && source.case ? (
+                        <div className="dossier-view__muted">
+                          <Link
+                            href={adminPath(
+                              viewer,
+                              `/timeline?case=${source.case.id}&matter=${source.matter.id}`,
+                            )}
+                          >
+                            {source.matter.reference}
+                          </Link>{' '}
+                          {source.matter.title}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td>{channelLabel[source.channel]}</td>
+                    <td>{source.case?.name}</td>
+                    <td>
+                      <Link className="dossier-view__action" href={sourcePath}>
+                        Add file
                       </Link>
-                    ) : null}
-                  </td>
-                  <td>{source.case?.name}</td>
-                </tr>
-              ))}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </>
