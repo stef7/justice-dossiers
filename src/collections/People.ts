@@ -4,6 +4,7 @@ import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { refuseProtectedWords } from '../guards/pseudonym'
 import { keepAllVersions } from './history'
+import { peekCell } from '../peek/cell'
 
 /**
  * A named person who sends, receives or is copied into sources. People belong to
@@ -41,7 +42,7 @@ export const People: CollectionConfig = {
       admin: { description: 'Job title as shown in the documents.' },
       maxLength: 120,
     },
-    { name: 'body', type: 'relationship', relationTo: 'bodies' },
+    { name: 'body', type: 'relationship', admin: { components: peekCell }, relationTo: 'bodies' },
   ],
   hooks: { beforeChange: [refuseProtectedWords] },
   trash: true,

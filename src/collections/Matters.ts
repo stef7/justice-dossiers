@@ -9,6 +9,7 @@ import type { CheckIn } from './checkIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { termField } from './Terms'
+import { peekCell } from '../peek/cell'
 
 /** One proceeding with one body: a request, a review, a complaint, a submission. */
 export const Matters: CollectionConfig = {
@@ -44,11 +45,20 @@ export const Matters: CollectionConfig = {
       options: ['request', 'review', 'complaint', 'submission', 'correspondence', 'other'],
       required: true,
     },
-    { name: 'body', type: 'relationship', relationTo: 'bodies', required: true },
+    {
+      name: 'body',
+      type: 'relationship',
+      admin: { components: peekCell },
+      relationTo: 'bodies',
+      required: true,
+    },
     {
       name: 'parent',
       type: 'relationship',
-      admin: { description: 'The matter this one arises from, such as the request under review.' },
+      admin: {
+        components: peekCell,
+        description: 'The matter this one arises from, such as the request under review.',
+      },
       relationTo: 'matters',
     },
     {

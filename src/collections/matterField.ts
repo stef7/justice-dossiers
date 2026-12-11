@@ -1,4 +1,5 @@
 import type { RelationshipField, Validate } from 'payload'
+import { peekCell } from '../peek/cell'
 
 import type { Deadline, Source } from '../payload-types'
 import type { CheckIn } from './checkIn'
@@ -30,7 +31,10 @@ const inSameCase: CheckIn<Deadline | Source, Validate> = async (value, { req, si
 export const matterField: RelationshipField = {
   name: 'matter',
   type: 'relationship',
-  admin: { description: 'Usually one. Add more only when it belongs to each equally.' },
+  admin: {
+    components: peekCell,
+    description: 'Usually one. Add more only when it belongs to each equally.',
+  },
   hasMany: true,
   relationTo: 'matters',
   required: true,
