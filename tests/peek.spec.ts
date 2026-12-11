@@ -1,7 +1,10 @@
 import type { Payload } from 'payload'
 
 import type { User } from '@/payload-types'
+import { REST_GET } from '@payloadcms/next/routes'
 import { beforeAll, describe, expect, it } from 'vitest'
+
+import config from '@/payload.config'
 
 import { peek } from '@/peek/peek'
 import type { PeekRef } from '@/peek/shape'
@@ -48,44 +51,43 @@ const user = (email: string, cases: { case: number; core?: boolean }[]) =>
 const refsIn = (facts: { label: string }[], label: string): PeekRef[] =>
   (facts.find((fact) => fact.label === label) as { refs?: PeekRef[] } | undefined)?.refs ?? []
 
-describe('peeks at linked records', () => {
-  beforeAll(async () => {
-    payload = await testPayload()
-    caseId = (await payload.create({ collection: 'cases', data: { name: 'Peek case' } })).id
-    otherCase = (await payload.create({ collection: 'cases', data: { name: 'Peek other case' } }))
-      .id
-    bodyId = (
-      await payload.create({
-        collection: 'bodies',
-        data: { name: 'Peek Test Agency', kind: 'agency', shortName: 'PTA' },
-      })
-    ).id
-    matterId = (
-      await payload.create({
-        collection: 'matters',
-        data: {
-          reference: 'PEEK-0001',
-          title: 'A peek request',
-          kind: 'request',
-          status: 'open',
-          body: bodyId,
-          case: caseId,
-        },
-      })
-    ).id
-    open = (
-      await source('Peek open', {
-        summary: 'Our summary.',
-        text: 'The original words, which a peek never sends.',
-        from: { relationTo: 'bodies', value: bodyId },
-      })
-    ).id
-    secret = (await source('Peek secret', { audience: 'core' })).id
-    core = await user('peek-core@example.com', [{ case: caseId, core: true }])
-    plain = await user('peek-plain@example.com', [{ case: caseId }])
-    outsider = await user('peek-outsider@example.com', [{ case: otherCase }])
-  })
+beforeAll(async () => {
+  payload = await testPayload()
+  caseId = (await payload.create({ collection: 'cases', data: { name: 'Peek case' } })).id
+  otherCase = (await payload.create({ collection: 'cases', data: { name: 'Peek other case' } })).id
+  bodyId = (
+    await payload.create({
+      collection: 'bodies',
+      data: { name: 'Peek Test Agency', kind: 'agency', shortName: 'PTA' },
+    })
+  ).id
+  matterId = (
+    await payload.create({
+      collection: 'matters',
+      data: {
+        reference: 'PEEK-0001',
+        title: 'A peek request',
+        kind: 'request',
+        status: 'open',
+        body: bodyId,
+        case: caseId,
+      },
+    })
+  ).id
+  open = (
+    await source('Peek open', {
+      summary: 'Our summary.',
+      text: 'The original words, which a peek never sends.',
+      from: { relationTo: 'bodies', value: bodyId },
+    })
+  ).id
+  secret = (await source('Peek secret', { audience: 'core' })).id
+  core = await user('peek-core@example.com', [{ case: caseId, core: true }])
+  plain = await user('peek-plain@example.com', [{ case: caseId }])
+  outsider = await user('peek-outsider@example.com', [{ case: otherCase }])
+})
 
+describe('peeks at linked records', () => {
   it('shows a matter with its kind, status and body, each body a reference to peek at', async () => {
     const seen = await peek(viewer(plain), 'matters', matterId)
     expect(seen?.ref).toEqual({
@@ -104,7 +106,7 @@ describe('peeks at linked records', () => {
   it('opens a peek on every record a peek refers to', async () => {
     const seen = await peek(viewer(plain), 'sources', open)
     const refs = seen!.facts.flatMap((fact) => ('refs' in fact ? fact.refs : []))
-    expect(refs.map((ref) => ref.type).toSorted()).toEqual(['bodies', 'matters'])
+    expect(refs.map((ref) => ref.type).sort()).toEqual(['bodies', 'matters'])
     for (const ref of refs) {
       expect((await peek(viewer(plain), ref.type, ref.id))?.ref).toEqual(ref)
     }
@@ -182,5 +184,46 @@ describe('peeks at linked records', () => {
     const sent = JSON.stringify(seen)
     expect(sent).not.toContain('Peek Protected')
     expect(sent).not.toContain('protected')
+  })
+})
+
+describe('the peek address', () => {
+  const get = REST_GET(config)
+  const ask = (path: string, token?: string) =>
+    get(
+      new Request(`http://localhost/api/peek/${path}`, {
+        headers: token ? { Authorization: `JWT ${token}` } : {},
+      }),
+      { params: Promise.resolve({ slug: ['peek', ...path.split('/')] }) },
+    )
+
+  it('answers a signed-in viewer with the peek, and keeps it out of shared caches', async () => {
+    const { token } = await payload.login({
+      collection: 'users',
+      data: { email: 'peek-plain@example.com', password: 'a-long-test-password' },
+    })
+    const response = await ask(`matters/${matterId}`, token)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(((await response.json()) as { ref: { label: string } }).ref.label).toBe(
+      'PEEK-0001 · A peek request',
+    )
+  })
+
+  it('answers anything hidden, missing or asked for without signing in with the same 404', async () => {
+    const { token } = await payload.login({
+      collection: 'users',
+      data: { email: 'peek-plain@example.com', password: 'a-long-test-password' },
+    })
+    for (const [path, auth] of [
+      [`sources/${secret}`, token],
+      ['sources/999999', token],
+      ['users/1', token],
+      [`matters/${matterId}`, undefined],
+    ] as const) {
+      const response = await ask(path, auth)
+      expect(response.status).toBe(404)
+      expect(await response.json()).toEqual({ error: 'Not found.' })
+    }
   })
 })

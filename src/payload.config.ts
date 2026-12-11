@@ -27,6 +27,7 @@ import { historyTool } from './connector/history'
 import { recordTypes } from './connector/recordTypes'
 import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
+import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
 
 /** Only an owner may set this field. */
@@ -116,8 +117,12 @@ export default buildConfig({
     Terms,
   ],
   editor: lexicalEditor(),
-  // Lets an assistant upload a file with a link from the connector's requestUpload tool.
-  endpoints: [uploadEndpoint],
+  endpoints: [
+    // The short card shown when someone points at a reference to a record.
+    peekEndpoint,
+    // Lets an assistant upload a file with a link from the connector's requestUpload tool.
+    uploadEndpoint,
+  ],
   secret,
   // A private dossier sends no usage data to anyone.
   telemetry: false,
