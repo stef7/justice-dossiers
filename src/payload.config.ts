@@ -24,6 +24,7 @@ import { attachFileTool } from './connector/attachFile'
 import { historyTool } from './connector/history'
 import { recordTypes } from './connector/recordTypes'
 import type { Config } from './payload-types'
+import { uploadEndpoint } from './uploads/endpoint'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -94,6 +95,8 @@ export default buildConfig({
   },
   collections: [Users, Media, Cases, Bodies, Matters, Sources, Deadlines, Authorities],
   editor: lexicalEditor(),
+  // Lets an assistant upload a file with a link from the connector's requestUpload tool.
+  endpoints: [uploadEndpoint],
   secret,
   // A private dossier sends no usage data to anyone.
   telemetry: false,
