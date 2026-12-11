@@ -24,6 +24,17 @@ const matterRef = (value: unknown, prefer?: number): MatterRef | undefined => {
 const caseRef = (value: unknown): CaseRef | undefined =>
   typeof value === 'object' && value ? (value as CaseRef) : undefined
 
+/** Who owes a deadline, by name: a person in the case or a body. */
+export type PartyRef = { kind: 'body' | 'person'; name: string }
+
+const partyRef = (value: Deadline['owedBy'] | null | undefined): PartyRef | undefined =>
+  value && typeof value.value === 'object'
+    ? { kind: value.relationTo === 'people' ? 'person' : 'body', name: value.value.name }
+    : undefined
+
+/** Deadline queries show who owes each one by name. */
+const owedByPopulate = { bodies: { name: true }, people: { name: true } } as const
+
 export type DeadlineStatus = 'met' | 'overdue' | 'outstanding'
 
 /** A deadline is outstanding until a source meets it, and overdue once its day has passed. */
@@ -38,7 +49,7 @@ export type OutstandingDeadline = {
   dueDay: string
   id: number
   matter?: MatterRef
-  owedBy: Deadline['owedBy']
+  owedBy?: PartyRef
   summary: string
 }
 
@@ -48,7 +59,11 @@ export const outstandingDeadlines = async (viewer: Viewer): Promise<OutstandingD
     ...asViewer(viewer),
     collection: 'deadlines',
     pagination: false,
-    populate: { cases: { name: true }, matters: { reference: true, title: true } },
+    populate: {
+      cases: { name: true },
+      matters: { reference: true, title: true },
+      ...owedByPopulate,
+    },
     select: { case: true, dueOn: true, matter: true, owedBy: true, summary: true },
     sort: 'dueOn',
     where: { metBy: { exists: false } },
@@ -58,7 +73,7 @@ export const outstandingDeadlines = async (viewer: Viewer): Promise<OutstandingD
     dueDay: melbourneDay(doc.dueOn),
     id: doc.id,
     matter: matterRef(doc.matter),
-    owedBy: doc.owedBy,
+    owedBy: partyRef(doc.owedBy),
     summary: doc.summary,
   }))
 }
@@ -107,7 +122,7 @@ export type TimelineEntry =
       id: number
       kind: 'deadline'
       matter?: MatterRef
-      owedBy: Deadline['owedBy']
+      owedBy?: PartyRef
       status: DeadlineStatus
       summary: string
     }
@@ -148,7 +163,7 @@ export const caseTimeline = async (
       ...asViewer(viewer),
       collection: 'deadlines',
       pagination: false,
-      populate,
+      populate: { ...populate, ...owedByPopulate },
       select: { dueOn: true, matter: true, metBy: true, owedBy: true, summary: true },
       where,
     }),
@@ -170,7 +185,7 @@ export const caseTimeline = async (
       id: doc.id,
       kind: 'deadline' as const,
       matter: matterRef(doc.matter, matterId),
-      owedBy: doc.owedBy,
+      owedBy: partyRef(doc.owedBy),
       status: deadlineStatus(doc, today),
       summary: doc.summary,
     })),

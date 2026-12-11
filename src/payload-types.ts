@@ -245,7 +245,7 @@ export interface Media {
 export interface Body {
   id: number;
   name: string;
-  kind: 'agency' | 'regulator' | 'tribunal' | 'publisher' | 'other';
+  kind: 'agency' | 'regulator' | 'tribunal' | 'publisher' | 'charity' | 'related-entity' | 'other';
   shortName?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -262,6 +262,10 @@ export interface Matter {
    * The body's own reference for this matter, exactly as it writes it.
    */
   reference: string;
+  /**
+   * Other references for the same matter, such as a second body's number, another spelling, or the self-made one it had before.
+   */
+  otherReferences?: string[] | null;
   title: string;
   kind: 'request' | 'review' | 'complaint' | 'submission' | 'correspondence' | 'other';
   body: number | Body;
@@ -269,6 +273,18 @@ export interface Matter {
    * The matter this one arises from, such as the request under review.
    */
   parent?: (number | null) | Matter;
+  /**
+   * Where the matter stands now.
+   */
+  status?: ('open' | 'waiting-on-them' | 'waiting-on-me' | 'closed' | 'dropped' | 'unknown') | null;
+  /**
+   * How it ended. The section it rests on goes in citations.
+   */
+  outcome?: (number | null) | Term;
+  /**
+   * When the outcome was given.
+   */
+  outcomeOn?: string | null;
   /**
    * Each authority this cites, with the paragraph or section if it names one.
    */
@@ -282,6 +298,22 @@ export interface Matter {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "terms".
+ */
+export interface Term {
+  id: number;
+  name: string;
+  list: 'source-kind' | 'fidelity' | 'provenance-method' | 'date-basis' | 'matter-outcome';
+  /**
+   * One line on when to use this term.
+   */
+  meaning?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -487,22 +519,6 @@ export interface Source {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "terms".
- */
-export interface Term {
-  id: number;
-  name: string;
-  list: 'source-kind' | 'fidelity' | 'provenance-method' | 'date-basis' | 'matter-outcome';
-  /**
-   * One line on when to use this term.
-   */
-  meaning?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "people".
  */
 export interface Person {
@@ -538,19 +554,47 @@ export interface Deadline {
    */
   matter: (number | Matter)[];
   /**
-   * Who has to act: you, or the body.
+   * Who has to act: a person in this case (you are one too), or a body.
    */
-  owedBy: 'me' | 'body';
+  owedBy:
+    | {
+        relationTo: 'people';
+        value: number | Person;
+      }
+    | {
+        relationTo: 'bodies';
+        value: number | Body;
+      };
   /**
-   * The source that set this deadline.
+   * The source that set this deadline. Leave empty when a rule sets it.
    */
-  setBy: number | Source;
-  setOn: string;
+  setBy?: (number | null) | Source;
+  /**
+   * When it was set. Required with a source.
+   */
+  setOn?: string | null;
+  /**
+   * Ticked when the due date was worked out from a rule, not stated.
+   */
+  derived?: boolean | null;
   dueOn: string;
   /**
    * The source that met it. Empty means it is still outstanding.
    */
   metBy?: (number | null) | Source;
+  /**
+   * The rule that sets the deadline, such as "s 15(5)", and any other authority it cites.
+   */
+  citations?:
+    | {
+        authority: number | Authority;
+        /**
+         * Such as "para 17" or "s 11A(5)".
+         */
+        pinpoint?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -920,10 +964,14 @@ export interface BodiesSelect<T extends boolean = true> {
 export interface MattersSelect<T extends boolean = true> {
   case?: T;
   reference?: T;
+  otherReferences?: T;
   title?: T;
   kind?: T;
   body?: T;
   parent?: T;
+  status?: T;
+  outcome?: T;
+  outcomeOn?: T;
   citations?:
     | T
     | {
@@ -1003,8 +1051,16 @@ export interface DeadlinesSelect<T extends boolean = true> {
   owedBy?: T;
   setBy?: T;
   setOn?: T;
+  derived?: T;
   dueOn?: T;
   metBy?: T;
+  citations?:
+    | T
+    | {
+        authority?: T;
+        pinpoint?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
