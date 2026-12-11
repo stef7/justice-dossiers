@@ -3,6 +3,7 @@ import { select } from 'payload/shared'
 
 import type { Source } from '../payload-types'
 
+import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
@@ -15,12 +16,13 @@ import { partyField } from './parties'
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
   slug: 'sources',
-  access: signedInOnly(),
+  access: signedInOnly({ audience: true }),
   admin: {
     defaultColumns: ['title', 'matter', 'occurredAt', 'direction', 'from'],
     useAsTitle: 'title',
   },
   fields: [
+    audienceField,
     { name: 'title', type: 'text', required: true },
     termField(
       'kind',

@@ -1,5 +1,6 @@
 import type { CollectionConfig, DateFieldValidation } from 'payload'
 
+import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
@@ -8,9 +9,10 @@ import { termField } from './Terms'
 /** One proceeding with one body: a request, a review, a complaint, a submission. */
 export const Matters: CollectionConfig = {
   slug: 'matters',
-  access: signedInOnly(),
+  access: signedInOnly({ audience: true }),
   admin: { defaultColumns: ['reference', 'title', 'kind', 'body'], useAsTitle: 'reference' },
   fields: [
+    audienceField,
     {
       name: 'reference',
       type: 'text',

@@ -175,6 +175,10 @@ export interface User {
   cases?:
     | {
         case: number | Case;
+        /**
+         * Can see records marked core in this case.
+         */
+        core?: boolean | null;
         id?: string | null;
       }[]
     | null;
@@ -221,6 +225,10 @@ export interface Case {
 export interface Media {
   id: number;
   case?: (number | Case)[] | null;
+  /**
+   * Core: only people ticked as the case's core group can see this record.
+   */
+  audience?: ('everyone' | 'core') | null;
   alt: string;
   /**
    * SHA-256 of the file, worked out by the app when the file is uploaded.
@@ -258,6 +266,10 @@ export interface Body {
 export interface Matter {
   id: number;
   case?: (number | null) | Case;
+  /**
+   * Core: only people ticked as the case's core group can see this record.
+   */
+  audience?: ('everyone' | 'core') | null;
   /**
    * The body's own reference for this matter, exactly as it writes it.
    */
@@ -353,6 +365,10 @@ export interface Authority {
 export interface Source {
   id: number;
   case?: (number | null) | Case;
+  /**
+   * Core: only people ticked as the case's core group can see this record.
+   */
+  audience?: ('everyone' | 'core') | null;
   title: string;
   /**
    * What it is: an email, a decision, a draft, a note made at the time.
@@ -525,6 +541,10 @@ export interface Person {
   id: number;
   case?: (number | Case)[] | null;
   /**
+   * Core: only people ticked as the case's core group can see this record.
+   */
+  audience?: ('everyone' | 'core') | null;
+  /**
    * As the person signs or is named in the documents. Someone known only by role is a body, not a person.
    */
   name: string;
@@ -548,6 +568,10 @@ export interface Person {
 export interface Deadline {
   id: number;
   case?: (number | null) | Case;
+  /**
+   * Core: only people ticked as the case's core group can see this record.
+   */
+  audience?: ('everyone' | 'core') | null;
   summary: string;
   /**
    * Usually one. Add more only when it belongs to each equally.
@@ -893,6 +917,7 @@ export interface UsersSelect<T extends boolean = true> {
     | T
     | {
         case?: T;
+        core?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -919,6 +944,7 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   case?: T;
+  audience?: T;
   alt?: T;
   sha256?: T;
   _objectKey?: T;
@@ -963,6 +989,7 @@ export interface BodiesSelect<T extends boolean = true> {
  */
 export interface MattersSelect<T extends boolean = true> {
   case?: T;
+  audience?: T;
   reference?: T;
   otherReferences?: T;
   title?: T;
@@ -989,6 +1016,7 @@ export interface MattersSelect<T extends boolean = true> {
  */
 export interface PeopleSelect<T extends boolean = true> {
   case?: T;
+  audience?: T;
   name?: T;
   aliases?: T;
   role?: T;
@@ -1003,6 +1031,7 @@ export interface PeopleSelect<T extends boolean = true> {
  */
 export interface SourcesSelect<T extends boolean = true> {
   case?: T;
+  audience?: T;
   title?: T;
   kind?: T;
   summary?: T;
@@ -1046,6 +1075,7 @@ export interface SourcesSelect<T extends boolean = true> {
  */
 export interface DeadlinesSelect<T extends boolean = true> {
   case?: T;
+  audience?: T;
   summary?: T;
   matter?: T;
   owedBy?: T;
