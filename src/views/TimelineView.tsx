@@ -4,7 +4,14 @@ import Link from 'next/link'
 import { Fragment } from 'react'
 
 import { formatDate, formatDay, formatWhen, melbourneDay } from './dates'
-import { caseMatters, caseTimeline, type TimelineEntry, type Viewer, visibleCases } from './records'
+import {
+  caseMatters,
+  caseTimeline,
+  matterLabel,
+  type TimelineEntry,
+  type Viewer,
+  visibleCases,
+} from './records'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 
 const directionLabel = {
@@ -45,7 +52,7 @@ const EntryRow = ({ entry, viewer }: { entry: TimelineEntry; viewer: Viewer }) =
           {directionLabel[entry.direction]} {entry.channel ? channelLabel[entry.channel] : null}
         </div>
       </td>
-      <td title={entry.matter?.title}>{entry.matter?.reference}</td>
+      <td title={entry.matter?.title}>{entry.matter ? matterLabel(entry.matter) : null}</td>
     </tr>
   ) : (
     <tr>
@@ -60,7 +67,7 @@ const EntryRow = ({ entry, viewer }: { entry: TimelineEntry; viewer: Viewer }) =
           {entry.owedBy ? `${entry.owedBy.name} acts` : null}
         </div>
       </td>
-      <td title={entry.matter?.title}>{entry.matter?.reference}</td>
+      <td title={entry.matter?.title}>{entry.matter ? matterLabel(entry.matter) : null}</td>
     </tr>
   )
 
@@ -108,7 +115,7 @@ export const TimelineView = async (props: AdminViewServerProps) => {
             <option value="">All matters</option>
             {matters.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.reference}: {m.title}
+                {matterLabel(m)}: {m.title}
               </option>
             ))}
           </select>

@@ -3,7 +3,7 @@ import type { AdminViewServerProps } from 'payload'
 import Link from 'next/link'
 
 import { daysBetween, describeDue, formatDay, melbourneDay } from './dates'
-import { type OutstandingDeadline, outstandingDeadlines, type Viewer } from './records'
+import { matterLabel, type OutstandingDeadline, outstandingDeadlines, type Viewer } from './records'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 
 /** Deadlines due within this many days are listed as coming up. */
@@ -57,7 +57,7 @@ const DeadlineTable = ({
                   )}
                   title={deadline.matter.title}
                 >
-                  {deadline.matter.reference}
+                  {matterLabel(deadline.matter)}
                 </Link>
               ) : null}
             </td>
