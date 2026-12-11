@@ -1,24 +1,11 @@
 import type { MCPAccessSettings } from '@payloadcms/plugin-mcp'
-import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from 'jose'
 import { type PayloadRequest, UnauthorizedError } from 'payload'
 
+import { type AccessOptions, accessEmail, accessFromEnv, verifyAccess } from '../auth/access'
+
+export type { AccessOptions }
+
 type GetDefault = (overrideApiKey?: null | string) => Promise<MCPAccessSettings>
-
-export type AccessOptions = { audience: string; issuer: string; keys: JWTVerifyGetKey }
-
-let remoteKeys: { issuer: string; keys: JWTVerifyGetKey } | undefined
-
-/** Cloudflare Access settings from the environment, or nothing when they are not set. */
-const fromEnv = (): AccessOptions | undefined => {
-  const team = process.env.ACCESS_TEAM_DOMAIN
-  const audience = process.env.ACCESS_AUD
-  if (!team || !audience) return undefined
-  const issuer = `https://${team}`
-  if (remoteKeys?.issuer !== issuer) {
-    remoteKeys = { issuer, keys: createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`)) }
-  }
-  return { audience, issuer, keys: remoteKeys.keys }
-}
 
 /**
  * Lets an assistant connect through Cloudflare Access's own sign-in, with no key to paste.
@@ -29,19 +16,13 @@ const fromEnv = (): AccessOptions | undefined => {
  * it falls back to an ordinary connector key.
  */
 export const accessAuth =
-  (options: () => AccessOptions | undefined = fromEnv) =>
+  (options: () => AccessOptions | undefined = accessFromEnv) =>
   async (req: PayloadRequest, getDefault: GetDefault) => {
-    const assertion = req.headers.get('cf-access-jwt-assertion')
-    const access = options()
-    if (!assertion || !access) return getDefault()
-
-    const { payload: claims } = await jwtVerify(assertion, access.keys, {
-      audience: access.audience,
-      issuer: access.issuer,
-    }).catch(() => {
-      throw new UnauthorizedError()
-    })
-    if (typeof claims.email !== 'string') return getDefault()
+    const claims = await verifyAccess(req.headers, options())
+    if (claims === undefined) return getDefault()
+    if (claims === null) throw new UnauthorizedError()
+    const email = accessEmail(claims)
+    if (!email) return getDefault()
 
     const { docs } = await req.payload.find({
       collection: 'payload-mcp-api-keys',
@@ -49,7 +30,7 @@ export const accessAuth =
       limit: 1,
       pagination: false,
       where: {
-        and: [{ 'user.email': { equals: claims.email } }, { enableAPIKey: { equals: true } }],
+        and: [{ 'user.email': { equals: email } }, { enableAPIKey: { equals: true } }],
       },
     })
     const settings = docs[0]
