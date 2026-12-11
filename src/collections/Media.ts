@@ -47,6 +47,7 @@ export const Media: CollectionConfig = {
     {
       name: 'alt',
       type: 'text',
+      maxLength: 250,
       required: true,
     },
     {

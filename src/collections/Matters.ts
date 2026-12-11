@@ -17,6 +17,7 @@ export const Matters: CollectionConfig = {
     {
       name: 'reference',
       type: 'text',
+      maxLength: 40,
       admin: {
         description:
           "The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none: the matter then shows as Matter #, then its number in this app, such as Matter #42.",
@@ -33,7 +34,7 @@ export const Matters: CollectionConfig = {
       hasMany: true,
       maxLength: 60,
     },
-    { name: 'title', type: 'text', required: true },
+    { name: 'title', type: 'text', maxLength: 120, required: true },
     {
       name: 'kind',
       type: 'select',

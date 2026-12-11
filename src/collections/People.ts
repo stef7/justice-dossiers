@@ -19,6 +19,7 @@ export const People: CollectionConfig = {
     {
       name: 'name',
       type: 'text',
+      maxLength: 60,
       admin: {
         description:
           'As the person signs or is named in the documents. Someone known only by role is a body, not a person.',
@@ -28,6 +29,7 @@ export const People: CollectionConfig = {
     {
       name: 'aliases',
       type: 'text',
+      maxLength: 60,
       admin: {
         description: 'Other spellings or forms of the name, such as a transcript misspelling.',
       },

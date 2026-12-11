@@ -40,7 +40,7 @@ export const Deadlines: CollectionConfig = {
   },
   fields: [
     audienceField,
-    { name: 'summary', type: 'text', required: true },
+    { name: 'summary', type: 'text', maxLength: 150, required: true },
     matterField,
     {
       ...owedBy,
