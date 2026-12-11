@@ -68,6 +68,9 @@
       "unrs-resolver",
       "lefthook",
       "workerd"
-    ]
+    ],
+    "patchedDependencies": {
+      "@payloadcms/plugin-mcp@3.95.0": "patches/@payloadcms__plugin-mcp@3.95.0.patch"
+    }
   }
 }
