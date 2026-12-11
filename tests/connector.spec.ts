@@ -71,6 +71,22 @@ describe('connector', () => {
     expect(names.filter((name) => /delete/i.test(name))).toEqual([])
   })
 
+  it('marks finding tools read-only and creating or updating tools as writes', async () => {
+    const result = await call('tools/list', {})
+    const hints = Object.fromEntries(
+      result.body.result.tools.map((t: { annotations?: object; name: string }) => [
+        t.name,
+        t.annotations,
+      ]),
+    )
+    for (const name of ['findBodies', 'findHistory']) {
+      expect(hints[name]).toMatchObject({ destructiveHint: false, readOnlyHint: true })
+    }
+    for (const name of ['createBodies', 'updateBodies']) {
+      expect(hints[name]).toMatchObject({ destructiveHint: false, readOnlyHint: false })
+    }
+  })
+
   it('creates a valid record', async () => {
     const result = await tool('createBodies', { kind: 'agency', name: 'Connector Test Agency' })
     expect(text(result)).toMatch(/Connector Test Agency/)

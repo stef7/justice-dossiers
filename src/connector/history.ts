@@ -25,6 +25,12 @@ export const findHistory = async ({ id, limit = 20, type }: Args, req: PayloadRe
 
 export const historyTool = {
   name: 'findHistory',
+  annotations: {
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+    readOnlyHint: true,
+  },
   description:
     'List every saved version of one record, newest first. Use it to see what a record said before it was changed.',
   handler: async (args: Record<string, unknown>, req: PayloadRequest) => ({
