@@ -1,60 +1,50 @@
 import type { MCPAccessSettings } from '@payloadcms/plugin-mcp'
-import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from 'jose'
-import { type PayloadRequest, UnauthorizedError } from 'payload'
+import { APIError, type PayloadRequest, UnauthorizedError } from 'payload'
+
+import { type AccessOptions, accessEmail, accessFromEnv, verifyAccess } from '../auth/access'
+
+export type { AccessOptions }
 
 type GetDefault = (overrideApiKey?: null | string) => Promise<MCPAccessSettings>
 
-export type AccessOptions = { audience: string; issuer: string; keys: JWTVerifyGetKey }
-
-let remoteKeys: { issuer: string; keys: JWTVerifyGetKey } | undefined
-
-/** Cloudflare Access settings from the environment, or nothing when they are not set. */
-const fromEnv = (): AccessOptions | undefined => {
-  const team = process.env.ACCESS_TEAM_DOMAIN
-  const audience = process.env.ACCESS_AUD
-  if (!team || !audience) return undefined
-  const issuer = `https://${team}`
-  if (remoteKeys?.issuer !== issuer) {
-    remoteKeys = { issuer, keys: createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`)) }
-  }
-  return { audience, issuer, keys: remoteKeys.keys }
-}
+/** The header a connector carries its key in. claude.ai's connector settings offer it by name. */
+export const keyHeader = 'x-api-key'
 
 /**
- * Lets an assistant connect through Cloudflare Access's own sign-in, with no key to paste.
+ * Signed in, but not allowed. A 403 rather than a 401, because a 401 tells an OAuth client such as
+ * claude.ai to sign in again, which cannot help and would loop.
+ */
+const refuse = (message: string) => new APIError(message, 403, null, true)
+
+/**
+ * Decides who a connector acts as, and what it may do.
  *
- * Access signs every request it lets through with a token naming the person. When that token
- * checks out, the connector acts as that person's account, with the permissions set on the
- * account's connector key. Without the token (or for a service token, which names no person),
- * it falls back to an ordinary connector key.
+ * Behind Cloudflare Access, a request carries Access's signed token. For claude.ai that names the
+ * person who signed in through Access's OAuth; for a service token it names no person. The
+ * connector's key, sent in the `x-api-key` header, picks the key record whose permissions apply,
+ * so each connector can be given its own key. When Access names a person, the key must be one of
+ * theirs: a key alone, or someone else's key, gets nobody in.
+ *
+ * Without Access (development and tests) the key alone decides, as `x-api-key` or
+ * `Authorization: Bearer`.
  */
 export const accessAuth =
-  (options: () => AccessOptions | undefined = fromEnv) =>
+  (options: () => AccessOptions | undefined = accessFromEnv) =>
   async (req: PayloadRequest, getDefault: GetDefault) => {
-    const assertion = req.headers.get('cf-access-jwt-assertion')
-    const access = options()
-    if (!assertion || !access) return getDefault()
+    const key = req.headers.get(keyHeader)?.trim() || null
+    const claims = await verifyAccess(req.headers, options())
+    if (claims === undefined) return getDefault(key)
+    if (claims === null) throw new UnauthorizedError()
 
-    const { payload: claims } = await jwtVerify(assertion, access.keys, {
-      audience: access.audience,
-      issuer: access.issuer,
-    }).catch(() => {
-      throw new UnauthorizedError()
+    if (!key) throw refuse(`Add the connector's key in an "${keyHeader}" header.`)
+    const settings = await getDefault(key).catch(() => {
+      throw refuse(`The key in "${keyHeader}" is not a current connector key.`)
     })
-    if (typeof claims.email !== 'string') return getDefault()
 
-    const { docs } = await req.payload.find({
-      collection: 'payload-mcp-api-keys',
-      depth: 1,
-      limit: 1,
-      pagination: false,
-      where: {
-        and: [{ 'user.email': { equals: claims.email } }, { enableAPIKey: { equals: true } }],
-      },
-    })
-    const settings = docs[0]
-    const user = settings?.user
-    if (!settings || !user || typeof user !== 'object') throw new UnauthorizedError()
-    Object.assign(user, { _strategy: 'cloudflare-access', collection: 'users' })
-    return settings as unknown as MCPAccessSettings
+    const email = accessEmail(claims)
+    const owner = settings.user as unknown as { email?: string } | undefined
+    if (email && owner?.email?.toLowerCase() !== email) {
+      throw refuse(`The key in "${keyHeader}" belongs to another account.`)
+    }
+    return settings
   }
