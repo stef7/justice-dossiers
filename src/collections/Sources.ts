@@ -4,6 +4,7 @@ import { signedInOnly } from '../access/signedIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { hashFromFile } from './sourceHash'
+import { termField } from './Terms'
 
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
@@ -15,6 +16,17 @@ export const Sources: CollectionConfig = {
   },
   fields: [
     { name: 'title', type: 'text', required: true },
+    termField(
+      'kind',
+      'source-kind',
+      'What it is: an email, a decision, a draft, a note made at the time.',
+    ),
+    {
+      name: 'summary',
+      type: 'text',
+      admin: { description: 'One line on what it says or asks. 300 characters at most.' },
+      maxLength: 300,
+    },
     { name: 'matter', type: 'relationship', relationTo: 'matters', required: true },
     {
       name: 'occurredAt',
@@ -61,6 +73,19 @@ export const Sources: CollectionConfig = {
       admin: { description: 'The full text, exactly as written.' },
     },
     { name: 'url', type: 'text' },
+    termField(
+      'fidelity',
+      'fidelity',
+      'How far the stored copy can be trusted to match the original.',
+    ),
+    termField('provenanceMethod', 'provenance-method', 'How this copy was obtained.'),
+    {
+      name: 'provenanceLink',
+      type: 'text',
+      admin: { description: 'Where the copy came from: a web address or chat link.' },
+      validate: (value: null | string | undefined) =>
+        !value || /^https?:\/\/\S+$/.test(value) || 'Must be a web address starting with http.',
+    },
     citations,
   ],
   hooks: { beforeValidate: [hashFromFile] },
