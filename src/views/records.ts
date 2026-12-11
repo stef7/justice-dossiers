@@ -33,11 +33,15 @@ const caseRef = (value: unknown): CaseRef | undefined =>
   typeof value === 'object' && value ? (value as CaseRef) : undefined
 
 /** Who owes a deadline, by name: a person in the case or a body. */
-export type PartyRef = { kind: 'body' | 'person'; name: string }
+export type PartyRef = { id: number; kind: 'body' | 'person'; name: string }
 
 const partyRef = (value: Deadline['owedBy'] | null | undefined): PartyRef | undefined =>
   value && typeof value.value === 'object'
-    ? { kind: value.relationTo === 'people' ? 'person' : 'body', name: value.value.name }
+    ? {
+        id: value.value.id,
+        kind: value.relationTo === 'people' ? 'person' : 'body',
+        name: value.value.name,
+      }
     : undefined
 
 /** Deadline queries show who owes each one by name. */

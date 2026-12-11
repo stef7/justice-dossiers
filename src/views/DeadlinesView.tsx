@@ -1,9 +1,9 @@
 import type { AdminViewServerProps } from 'payload'
 
-import Link from 'next/link'
-
+import { PeekLink } from '../peek/PeekLink'
 import { daysBetween, describeDue, formatDay, melbourneDay } from './dates'
 import { matterLabel, type OutstandingDeadline, outstandingDeadlines, type Viewer } from './records'
+import { casePeek, matterPeek, partyPeek } from './peekRefs'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 
 /** Deadlines due within this many days are listed as coming up. */
@@ -43,25 +43,23 @@ const DeadlineTable = ({
               </span>
             </td>
             <td>
-              <Link href={adminPath(viewer, `/collections/deadlines/${deadline.id}`)}>
-                {deadline.summary}
-              </Link>
+              <PeekLink to={{ id: deadline.id, label: deadline.summary, type: 'deadlines' }} />
             </td>
-            <td>{deadline.owedBy?.name}</td>
+            <td>{deadline.owedBy ? <PeekLink to={partyPeek(deadline.owedBy)} /> : null}</td>
             <td>
               {deadline.matter && deadline.case ? (
-                <Link
+                <PeekLink
                   href={adminPath(
                     viewer,
                     `/timeline?case=${deadline.case.id}&matter=${deadline.matter.id}`,
                   )}
-                  title={deadline.matter.title}
+                  to={matterPeek(deadline.matter)}
                 >
                   {matterLabel(deadline.matter)}
-                </Link>
+                </PeekLink>
               ) : null}
             </td>
-            <td>{deadline.case?.name}</td>
+            <td>{deadline.case ? <PeekLink to={casePeek(deadline.case)} /> : null}</td>
           </tr>
         )
       })}

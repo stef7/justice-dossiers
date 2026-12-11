@@ -1,18 +1,13 @@
 import type { AdminViewServerProps } from 'payload'
 
-import Link from 'next/link'
 import { Fragment } from 'react'
 
+import { PeekLink } from '../peek/PeekLink'
+
 import { formatDate, formatDay, formatWhen, melbourneDay } from './dates'
-import {
-  caseMatters,
-  caseTimeline,
-  matterLabel,
-  type TimelineEntry,
-  type Viewer,
-  visibleCases,
-} from './records'
+import { caseMatters, caseTimeline, matterLabel, type TimelineEntry, visibleCases } from './records'
 import { channels, directions } from '../collections/sourceOptions'
+import { matterPeek, partyPeek } from './peekRefs'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 
 const statusLabel = { met: 'met', outstanding: 'outstanding', overdue: 'overdue' } as const
@@ -23,34 +18,45 @@ const idParam = (value: string | string[] | undefined): number | undefined => {
   return Number.isInteger(id) && id > 0 ? id : undefined
 }
 
-const EntryRow = ({ entry, viewer }: { entry: TimelineEntry; viewer: Viewer }) =>
+const EntryRow = ({ entry }: { entry: TimelineEntry }) =>
   entry.kind === 'source' ? (
     <tr>
       <td className="dossier-view__nowrap">
         {formatWhen({ at: entry.at, by: entry.by, precision: entry.precision })}
       </td>
       <td>
-        <Link href={adminPath(viewer, `/collections/sources/${entry.id}`)}>{entry.title}</Link>
+        <PeekLink to={{ id: entry.id, label: entry.title, type: 'sources' }} />
         <div className="dossier-view__muted">
           {directions[entry.direction]} {entry.channel ? channels[entry.channel].phrase : null}
         </div>
       </td>
-      <td title={entry.matter?.title}>{matterLabel(entry.matter)}</td>
+      <td title={entry.matter?.title}>
+        {entry.matter ? (
+          <PeekLink to={matterPeek(entry.matter)}>{matterLabel(entry.matter)}</PeekLink>
+        ) : null}
+      </td>
     </tr>
   ) : (
     <tr>
       <td className="dossier-view__nowrap">{formatDate(entry.at)}</td>
       <td>
-        Due:{' '}
-        <Link href={adminPath(viewer, `/collections/deadlines/${entry.id}`)}>{entry.summary}</Link>
+        Due: <PeekLink to={{ id: entry.id, label: entry.summary, type: 'deadlines' }} />
         <div className="dossier-view__muted">
           <span className={`dossier-view__status dossier-view__status--${entry.status}`}>
             {statusLabel[entry.status]}
           </span>{' '}
-          {entry.owedBy ? `${entry.owedBy.name} acts` : null}
+          {entry.owedBy ? (
+            <>
+              <PeekLink to={partyPeek(entry.owedBy)} /> acts
+            </>
+          ) : null}
         </div>
       </td>
-      <td title={entry.matter?.title}>{matterLabel(entry.matter)}</td>
+      <td title={entry.matter?.title}>
+        {entry.matter ? (
+          <PeekLink to={matterPeek(entry.matter)}>{matterLabel(entry.matter)}</PeekLink>
+        ) : null}
+      </td>
     </tr>
   )
 
@@ -124,7 +130,7 @@ export const TimelineView = async (props: AdminViewServerProps) => {
             {entries.map((entry, index) => (
               <Fragment key={`${entry.kind}-${entry.id}`}>
                 {index === todayAt ? <TodayRow today={today} /> : null}
-                <EntryRow entry={entry} viewer={viewer} />
+                <EntryRow entry={entry} />
               </Fragment>
             ))}
             {todayAt === -1 ? <TodayRow today={today} /> : null}

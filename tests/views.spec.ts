@@ -108,7 +108,7 @@ describe('deadline and timeline screens', () => {
       case: { name: 'Views case one' },
       dueDay: '2020-01-30',
       matter: { reference: 'VIEW-0001' },
-      owedBy: { kind: 'body', name: 'Views Test Agency' },
+      owedBy: { id: expect.any(Number), kind: 'body', name: 'Views Test Agency' },
     })
   })
 

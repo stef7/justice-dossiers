@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { channelNames } from '../collections/sourceOptions'
 import { formatWhen } from './dates'
 import { matterLabel, missingOriginals, sourcesWithOriginals } from './records'
+import { PeekLink } from '../peek/PeekLink'
+import { casePeek, matterPeek } from './peekRefs'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 
 /** How far along the uploading is, as a sentence and a bar. */
@@ -65,23 +67,24 @@ export const MissingOriginalsView = async (props: AdminViewServerProps) => {
                   <tr key={source.id}>
                     <td className="dossier-view__nowrap">{formatWhen(source.when)}</td>
                     <td>
-                      <Link href={sourcePath}>{source.title}</Link>
+                      <PeekLink to={{ id: source.id, label: source.title, type: 'sources' }} />
                       {source.matter && source.case ? (
                         <div className="dossier-view__muted">
-                          <Link
+                          <PeekLink
                             href={adminPath(
                               viewer,
                               `/timeline?case=${source.case.id}&matter=${source.matter.id}`,
                             )}
+                            to={matterPeek(source.matter)}
                           >
                             {matterLabel(source.matter)}
-                          </Link>{' '}
+                          </PeekLink>{' '}
                           {source.matter.title}
                         </div>
                       ) : null}
                     </td>
                     <td>{source.channel ? channelNames[source.channel] : null}</td>
-                    <td>{source.case?.name}</td>
+                    <td>{source.case ? <PeekLink to={casePeek(source.case)} /> : null}</td>
                     <td>
                       <Link className="dossier-view__action" href={sourcePath}>
                         Add file
