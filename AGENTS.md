@@ -13,6 +13,7 @@
 - Generated files, never hand-edited: `src/payload-types.ts`, `cloudflare-env.d.ts`, `src/migrations/`, `src/app/(payload)/`.
 - After changing a collection: `pnpm generate:types`, then `pnpm payload migrate:create`.
 - Use Australian spelling in prose.
+- Loading real case data into the app: follow the `load-case` skill (`.claude/skills/load-case/`). It checks the case against the schema first and writes nothing without the owner's OK on each batch.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
