@@ -1,6 +1,6 @@
 import { sql } from '@payloadcms/db-d1-sqlite'
 import type { Payload } from 'payload'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { keepLinkedRows } from '@/db/keepLinkedRows'
 
@@ -37,6 +37,20 @@ describe('keeping linked rows through a table rebuild', () => {
     await run('INSERT INTO zz_optional VALUES (30, 1), (31, NULL)')
     await run('INSERT INTO zz_required VALUES (40, 2)')
     await run('INSERT INTO zz_blocking VALUES (50, 1)')
+  })
+
+  // Leave no extra tables behind: the next test file's schema push would stop to ask about them.
+  afterAll(async () => {
+    for (const table of [
+      'zz_grandchild',
+      'zz_cascade',
+      'zz_optional',
+      'zz_required',
+      'zz_blocking',
+      'zz_parent',
+    ]) {
+      await run(`DROP TABLE IF EXISTS ${table}`)
+    }
   })
 
   it('restores every linked row after the parent is dropped and rebuilt', async () => {
