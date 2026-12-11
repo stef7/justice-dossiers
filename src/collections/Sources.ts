@@ -5,13 +5,14 @@ import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { hashFromFile } from './sourceHash'
 import { termField } from './Terms'
+import { partyField } from './parties'
 
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
   slug: 'sources',
   access: signedInOnly(),
   admin: {
-    defaultColumns: ['title', 'matter', 'occurredAt', 'direction', 'channel'],
+    defaultColumns: ['title', 'matter', 'occurredAt', 'direction', 'from'],
     useAsTitle: 'title',
   },
   fields: [
@@ -40,7 +41,11 @@ export const Sources: CollectionConfig = {
     {
       name: 'direction',
       type: 'select',
-      options: ['sent', 'received', 'internal'],
+      admin: {
+        description:
+          'Between others: passed between other people, such as a released email. Published: made public, such as an article.',
+      },
+      options: ['sent', 'received', 'internal', 'between-others', 'published'],
       required: true,
     },
     {
@@ -49,12 +54,11 @@ export const Sources: CollectionConfig = {
       options: ['email', 'web-form', 'portal', 'phone', 'post', 'in-person', 'publication'],
       required: true,
     },
-    {
-      name: 'counterpart',
-      type: 'relationship',
-      admin: { description: 'Who it was sent to or received from, if not the body of the matter.' },
-      relationTo: 'bodies',
-    },
+    partyField('from', 'Who sent or made it.'),
+    partyField('onBehalfOf', 'Whom the sender acted for, such as "as authorised agent for".'),
+    partyField('to', 'Who it was sent to.', true),
+    partyField('cc', 'Who was copied in.', true),
+    partyField('bcc', 'Who was blind copied.', true),
     { name: 'file', type: 'upload', relationTo: 'media' },
     {
       name: 'sha256',
