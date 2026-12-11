@@ -52,7 +52,7 @@ describe('deleting a case', () => {
     const sharedFile = await payload.create({
       collection: 'media',
       data: { alt: 'Shared with the surviving case', case: [doomed.id, kept.id] },
-      file: file('shared'),
+      file: file('deletion-shared'),
     })
 
     await payload.delete({ collection: 'cases', id: doomed.id })

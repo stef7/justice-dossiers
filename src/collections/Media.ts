@@ -1,18 +1,65 @@
-import type { CollectionConfig } from 'payload'
+import type {
+  CollectionBeforeValidateHook,
+  CollectionConfig,
+  TextFieldSingleValidation,
+} from 'payload'
 
 import { signedInOnly } from '../access/signedIn'
+import { sha256Hex } from '../files/sha256'
+
+/**
+ * Work out the file's SHA-256 from the file itself whenever one is uploaded.
+ * Without a new file, keep the hash it had: nobody can type one in.
+ */
+const hashUploadedFile: CollectionBeforeValidateHook = async ({ data, originalDoc, req }) => {
+  if (!data) return data
+  const file = req.file
+  if (file) {
+    if (!file.data?.length) {
+      throw new Error('The uploaded file is empty or could not be read, so it was not saved.')
+    }
+    return { ...data, sha256: await sha256Hex(file.data) }
+  }
+  return { ...data, sha256: originalDoc?.sha256 }
+}
+
+/** Refuse a second copy of a file already uploaded, in any case or in the trash. */
+const notUploadedBefore: TextFieldSingleValidation = async (value, { id, req }) => {
+  if (!value) return true
+  const { totalDocs } = await req.payload.count({
+    collection: 'media',
+    req,
+    trash: true,
+    where: { sha256: { equals: value }, ...(id ? { id: { not_equals: id } } : {}) },
+  })
+  return totalDocs === 0 || 'This file is already uploaded (it has the same SHA-256).'
+}
 
 export const Media: CollectionConfig = {
   slug: 'media',
   // Private by default. Which cases a file belongs to is added by the case plugin.
   access: signedInOnly(),
+  admin: { defaultColumns: ['filename', 'alt', 'sha256'] },
   fields: [
     {
       name: 'alt',
       type: 'text',
       required: true,
     },
+    {
+      name: 'sha256',
+      type: 'text',
+      label: 'SHA-256',
+      admin: {
+        description: 'SHA-256 of the file, worked out by the app when the file is uploaded.',
+        readOnly: true,
+      },
+      index: true,
+      unique: true,
+      validate: notUploadedBefore,
+    },
   ],
+  hooks: { beforeValidate: [hashUploadedFile] },
   trash: true,
   upload: {
     // These are not supported on Workers yet due to lack of sharp
