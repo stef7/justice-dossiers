@@ -1,8 +1,9 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, DateFieldValidation } from 'payload'
 
 import { signedInOnly } from '../access/signedIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
+import { termField } from './Terms'
 
 /** One proceeding with one body: a request, a review, a complaint, a submission. */
 export const Matters: CollectionConfig = {
@@ -17,6 +18,16 @@ export const Matters: CollectionConfig = {
       required: true,
       unique: true,
     },
+    {
+      name: 'otherReferences',
+      type: 'text',
+      admin: {
+        description:
+          "Other references for the same matter, such as a second body's number, another spelling, or the self-made one it had before.",
+      },
+      hasMany: true,
+      maxLength: 60,
+    },
     { name: 'title', type: 'text', required: true },
     {
       name: 'kind',
@@ -30,6 +41,34 @@ export const Matters: CollectionConfig = {
       type: 'relationship',
       admin: { description: 'The matter this one arises from, such as the request under review.' },
       relationTo: 'matters',
+    },
+    {
+      name: 'status',
+      type: 'select',
+      admin: { description: 'Where the matter stands now.' },
+      defaultValue: 'open',
+      options: [
+        { label: 'Open', value: 'open' },
+        { label: 'Waiting on them', value: 'waiting-on-them' },
+        { label: 'Waiting on me', value: 'waiting-on-me' },
+        { label: 'Closed', value: 'closed' },
+        { label: 'Dropped', value: 'dropped' },
+        { label: 'Unknown', value: 'unknown' },
+      ],
+    },
+    termField(
+      'outcome',
+      'matter-outcome',
+      'How it ended. The section it rests on goes in citations.',
+    ),
+    {
+      name: 'outcomeOn',
+      type: 'date',
+      admin: { date: { pickerAppearance: 'dayOnly' }, description: 'When the outcome was given.' },
+      validate: ((value, { siblingData }) =>
+        value && !(siblingData as { outcome?: unknown }).outcome
+          ? 'Give the outcome before its date.'
+          : true) satisfies DateFieldValidation,
     },
     citations,
   ],

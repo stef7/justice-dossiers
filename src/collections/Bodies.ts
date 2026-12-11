@@ -3,7 +3,10 @@ import type { CollectionConfig } from 'payload'
 import { signedInOnly } from '../access/signedIn'
 import { keepAllVersions } from './history'
 
-/** An organisation a matter is with: an agency, a regulator, a tribunal, a publisher. */
+/**
+ * An organisation a matter is with: an agency, a regulator, a tribunal, a publisher, a charity.
+ * Someone known only by role, such as a senator's office, is recorded as a body too.
+ */
 export const Bodies: CollectionConfig = {
   slug: 'bodies',
   access: signedInOnly({ shared: true }),
@@ -13,7 +16,15 @@ export const Bodies: CollectionConfig = {
     {
       name: 'kind',
       type: 'select',
-      options: ['agency', 'regulator', 'tribunal', 'publisher', 'other'],
+      options: [
+        'agency',
+        'regulator',
+        'tribunal',
+        'publisher',
+        'charity',
+        { label: 'related entity', value: 'related-entity' },
+        'other',
+      ],
       required: true,
     },
     { name: 'shortName', type: 'text' },
