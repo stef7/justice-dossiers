@@ -1,0 +1,49 @@
+/** Dates on these screens are read and shown as they fall in Melbourne. */
+export const timeZone = 'Australia/Melbourne'
+
+const dayParts = new Intl.DateTimeFormat('en-CA', {
+  day: '2-digit',
+  month: '2-digit',
+  timeZone,
+  year: 'numeric',
+})
+
+/** The Melbourne calendar day a moment falls on, as `YYYY-MM-DD`. */
+export const melbourneDay = (value: Date | string): string => dayParts.format(new Date(value))
+
+/** Whole days from one calendar day to another: negative when `to` is earlier. */
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
+
+const dateFormat = new Intl.DateTimeFormat('en-AU', {
+  day: 'numeric',
+  month: 'short',
+  timeZone,
+  weekday: 'short',
+  year: 'numeric',
+})
+
+const dateTimeFormat = new Intl.DateTimeFormat('en-AU', {
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  month: 'short',
+  timeZone,
+  year: 'numeric',
+})
+
+/** A day, such as "Thu, 30 Jan 2020". */
+export const formatDate = (value: Date | string): string => dateFormat.format(new Date(value))
+
+/** A day and time, such as "2 Jan 2020, 11:00 am". */
+export const formatDateTime = (value: Date | string): string =>
+  dateTimeFormat.format(new Date(value))
+
+/** How far a due day is from today, in words: "due today", "3 days left", "1 day overdue". */
+export const describeDue = (dueDay: string, today: string): string => {
+  const days = daysBetween(today, dueDay)
+  if (days === 0) return 'due today'
+  const count = Math.abs(days)
+  const unit = count === 1 ? 'day' : 'days'
+  return days > 0 ? `${count} ${unit} left` : `${count} ${unit} overdue`
+}
