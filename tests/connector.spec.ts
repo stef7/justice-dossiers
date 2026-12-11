@@ -339,6 +339,7 @@ describe('connector', () => {
     it('hands out a link that stores the file when it is sent', async () => {
       const link = JSON.parse(text(await ask('connector-link')))
       expect(link.curl).toContain(link.uploadUrl)
+      expect(link.ifRefused).toMatch(/Access/)
       const path = new URL(link.uploadUrl).pathname
       const response = await REST_PUT(config)(
         new Request(`http://localhost${path}`, { body: 'connector-link', method: 'PUT' }),

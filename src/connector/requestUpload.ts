@@ -108,6 +108,8 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
     expiresAt: new Date(expires * 1000).toISOString(),
     method: 'PUT',
     note: 'Send the whole file as the request body, from the folder that holds it. The reply gives the stored file id to link from a source. The link works for this file only, once.',
+    ifRefused:
+      'The app sits behind Cloudflare Access. If the PUT gets a sign-in page, a redirect or a Cloudflare error instead of JSON from the app, this environment is not allowed past Access: stop, and tell the person which environment you are in, rather than retrying.',
     uploadUrl,
   })
 }
