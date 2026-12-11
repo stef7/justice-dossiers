@@ -23,17 +23,22 @@ than completeness: a gap I can see is fine, a guess dressed as a fact is not.
    document(s) it comes from, and `read: true` if you opened and read that document in this
    conversation, or `read: false` if you know it only by its title, project memory or an earlier
    chat. Open documents whenever you can, and prefer `read: true`.
-3. **Copy exactly.** References, citations, names, titles and filenames are copied character for
+3. **Say where and when it came in.** If a value came from a chat rather than a document (I
+   uploaded a file, typed in a fact, or told you of a development), add a `via` entry to that
+   `basis` item: the chat's link, its title, the date I uploaded or said it, and what happened
+   (`uploaded`, `told`, `pasted`, `decided`). Search past chats in this project to find them. If
+   you can't find the chat, write `chat: null` and say so in `unknowns`. Never make up a link.
+4. **Copy exactly.** References, citations, names, titles and filenames are copied character for
    character, as the document writes them. Quotes keep their quote marks.
-4. **Dates and times.** Write them in ISO 8601 with the offset of the place they happened, for
+5. **Dates and times.** Write them in ISO 8601 with the offset of the place they happened, for
    example `2025-06-09T10:15:00+10:00`. If only the date is known, write the date alone
    (`2025-06-09`) and set `time_known: false`. Never fill in a time to make a value complete.
-5. **Don't settle conflicts.** If two documents disagree (a date, a reference, a name), record
+6. **Don't settle conflicts.** If two documents disagree (a date, a reference, a name), record
    both in `discrepancies` with where each comes from. Don't pick one.
-6. **Don't force things to fit.** If something has no proper place in the format, put it in
+7. **Don't force things to fit.** If something has no proper place in the format, put it in
    `doesnt_fit` with a short reason and what you think it needs. That list is one of the most
    useful things you can give me.
-7. **No commentary inside the YAML** beyond the `notes` fields. Keep analysis and arguments in
+8. **No commentary inside the YAML** beyond the `notes` fields. Keep analysis and arguments in
    `findings`.
 
 ## Batches
@@ -57,7 +62,8 @@ unsure of, and the name of the next batch.
 
 Give every record a short `key` that stays the same in every batch: `b-` for bodies, `p-` for
 people, `a-` for authorities, `m-` for matters, `s-` for sources, `d-` for deadlines, `f-` for
-findings, `o-` for observations. Link records by key, never by repeating details.
+findings, `o-` for observations. Link records by key, never by repeating details. Every `basis` takes the full form shown under
+`bodies`, with `via` where it applies; elsewhere it is written short.
 
 ## Format
 
@@ -77,7 +83,14 @@ bodies: # organisations: agencies, regulators, tribunals, publishers
     name: '' # full official name, exactly
     short_name: ''
     kind: agency # agency | regulator | tribunal | publisher | other
-    basis: [{ doc: '', read: true }]
+    basis:
+      - doc: '' # exact title or filename, or null if it came only from a chat
+        read: true
+        via: # only if it came in through a chat
+          chat: '' # the chat's link, or null if you can't find it
+          chat_title: ''
+          on: '' # date it was uploaded, typed or told
+          what: uploaded # uploaded | told | pasted | decided
 
 people: # named individuals (the app has no record type for people yet)
   - key: p-example
