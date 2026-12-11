@@ -163,3 +163,57 @@ export const caseTimeline = async (
       Number(a.kind === 'deadline') - Number(b.kind === 'deadline'),
   )
 }
+
+/**
+ * Channels where an original is optional: a call or a meeting often has only notes, but a
+ * recording can still be attached to its source, and then counts as a stored original.
+ */
+const channelsWithoutOriginals: Source['channel'][] = ['phone', 'in-person']
+
+/** How many of the viewer's sources have, or should have, an original: calls and meetings count once a recording is attached. */
+export const sourcesWithOriginals = async (viewer: Viewer): Promise<number> =>
+  (
+    await viewer.payload.count({
+      collection: 'sources',
+      overrideAccess: false,
+      user: viewer.user,
+      where: {
+        or: [{ channel: { not_in: channelsWithoutOriginals } }, { file: { exists: true } }],
+      },
+    })
+  ).totalDocs
+
+export type MissingOriginal = {
+  case?: CaseRef
+  channel: Source['channel']
+  id: number
+  matter?: MatterRef
+  occurredAt: string
+  title: string
+}
+
+/**
+ * Every source whose original document is not stored yet, in every case the viewer can see,
+ * oldest first. Calls and meetings are left out, as an original for them is optional.
+ */
+export const missingOriginals = async (viewer: Viewer): Promise<MissingOriginal[]> => {
+  const { docs } = await viewer.payload.find({
+    ...asViewer(viewer),
+    collection: 'sources',
+    pagination: false,
+    populate: { cases: { name: true }, matters: { reference: true, title: true } },
+    select: { case: true, channel: true, matter: true, occurredAt: true, title: true },
+    sort: 'occurredAt',
+    where: {
+      and: [{ file: { exists: false } }, { channel: { not_in: channelsWithoutOriginals } }],
+    },
+  })
+  return docs.map((doc) => ({
+    case: caseRef(doc.case),
+    channel: doc.channel,
+    id: doc.id,
+    matter: matterRef(doc.matter),
+    occurredAt: doc.occurredAt,
+    title: doc.title,
+  }))
+}
