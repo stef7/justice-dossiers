@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { signedInOnly } from '../access/signedIn'
 import { keepAllVersions } from './history'
+import { matterField } from './matterField'
 
 /** Something owed by a date, set by one source and met by another. */
 export const Deadlines: CollectionConfig = {
@@ -13,7 +14,7 @@ export const Deadlines: CollectionConfig = {
   },
   fields: [
     { name: 'summary', type: 'text', required: true },
-    { name: 'matter', type: 'relationship', relationTo: 'matters', required: true },
+    matterField,
     {
       name: 'owedBy',
       type: 'select',
