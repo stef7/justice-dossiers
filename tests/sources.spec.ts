@@ -61,12 +61,14 @@ describe('sources', () => {
     expect(source.occurredAt).toBe('2020-01-02T03:04:00.000Z')
   })
 
-  it('refuses a source with no date', async () => {
+  it('refuses a source with no date, unless the date is unknown', async () => {
     const { occurredAt: _omitted, ...withoutDate } = valid()
+    await expect(payload.create({ collection: 'sources', data: withoutDate })).rejects.toThrow(
+      /occurred/i,
+    )
     await expect(
-      // @ts-expect-error occurredAt is required: the type checker refuses this too
-      payload.create({ collection: 'sources', data: withoutDate }),
-    ).rejects.toThrow(/occurred/i)
+      payload.create({ collection: 'sources', data: { ...withoutDate, datePrecision: 'unknown' } }),
+    ).resolves.toBeTruthy()
   })
 
   it('refuses a channel outside the allowed list', async () => {
