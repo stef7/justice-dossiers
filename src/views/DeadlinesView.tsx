@@ -51,9 +51,12 @@ const DeadlineTable = ({
             </td>
             <td>{owedByLabel[deadline.owedBy]}</td>
             <td>
-              {deadline.matter ? (
+              {deadline.matter && deadline.case ? (
                 <Link
-                  href={adminPath(viewer, `/collections/matters/${deadline.matter.id}`)}
+                  href={adminPath(
+                    viewer,
+                    `/timeline?case=${deadline.case.id}&matter=${deadline.matter.id}`,
+                  )}
                   title={deadline.matter.title}
                 >
                   {deadline.matter.reference}

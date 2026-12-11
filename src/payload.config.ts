@@ -83,6 +83,7 @@ export default buildConfig({
       beforeNavLinks: ['/views/NavLinks#NavLinks'],
       views: {
         deadlines: { Component: '/views/DeadlinesView#DeadlinesView', path: '/deadlines' },
+        timeline: { Component: '/views/TimelineView#TimelineView', path: '/timeline' },
       },
     },
     user: Users.slug,

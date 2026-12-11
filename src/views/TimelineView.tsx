@@ -1,0 +1,142 @@
+import type { AdminViewServerProps } from 'payload'
+
+import Link from 'next/link'
+import { Fragment } from 'react'
+
+import { formatDate, formatDateTime, formatDay, melbourneDay } from './dates'
+import { caseMatters, caseTimeline, type TimelineEntry, type Viewer, visibleCases } from './records'
+import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
+
+const directionLabel = { internal: 'Internal note', received: 'Received', sent: 'Sent' } as const
+const channelLabel = {
+  email: 'by email',
+  'in-person': 'in person',
+  phone: 'by phone',
+  portal: 'through a portal',
+  post: 'by post',
+  publication: 'in a publication',
+  'web-form': 'through a web form',
+} as const
+const statusLabel = { met: 'met', outstanding: 'outstanding', overdue: 'overdue' } as const
+
+/** A positive whole number from the query string, if it is one. */
+const idParam = (value: string | string[] | undefined): number | undefined => {
+  const id = Number(Array.isArray(value) ? value[0] : value)
+  return Number.isInteger(id) && id > 0 ? id : undefined
+}
+
+const EntryRow = ({ entry, viewer }: { entry: TimelineEntry; viewer: Viewer }) =>
+  entry.kind === 'source' ? (
+    <tr>
+      <td className="dossier-view__nowrap">{formatDateTime(entry.at)}</td>
+      <td>
+        <Link href={adminPath(viewer, `/collections/sources/${entry.id}`)}>{entry.title}</Link>
+        <div className="dossier-view__muted">
+          {directionLabel[entry.direction]} {channelLabel[entry.channel]}
+        </div>
+      </td>
+      <td title={entry.matter?.title}>{entry.matter?.reference}</td>
+    </tr>
+  ) : (
+    <tr>
+      <td className="dossier-view__nowrap">{formatDate(entry.at)}</td>
+      <td>
+        Due:{' '}
+        <Link href={adminPath(viewer, `/collections/deadlines/${entry.id}`)}>{entry.summary}</Link>
+        <div className="dossier-view__muted">
+          <span className={`dossier-view__status dossier-view__status--${entry.status}`}>
+            {statusLabel[entry.status]}
+          </span>{' '}
+          {entry.owedBy === 'me' ? 'You act' : 'The body acts'}
+        </div>
+      </td>
+      <td title={entry.matter?.title}>{entry.matter?.reference}</td>
+    </tr>
+  )
+
+/** One case's sources and deadlines in date order, optionally for one matter only. */
+export const TimelineView = async (props: AdminViewServerProps) => {
+  const viewer = viewerOf(props)
+  const today = melbourneDay(new Date())
+  const query = props.searchParams ?? {}
+  const cases = await visibleCases(viewer)
+  // The case asked for, else the one picked in the admin screen's case selector, else the first.
+  const wanted = [idParam(query.case), idParam(props.initPageResult.cookies.get('payload-tenant'))]
+  const current =
+    wanted.map((id) => cases.find((c) => c.id === id)).find(Boolean) ?? cases[0] ?? undefined
+
+  if (!current) {
+    return (
+      <ViewFrame props={props} title="Timeline">
+        <p>There are no cases you can see yet.</p>
+      </ViewFrame>
+    )
+  }
+
+  const matters = await caseMatters(viewer, current.id)
+  const matter = matters.find((m) => m.id === idParam(query.matter))
+  const entries = await caseTimeline(viewer, { caseId: current.id, matterId: matter?.id, today })
+  // Where today falls: before the first entry dated after it.
+  const todayAt = entries.findIndex((entry) => melbourneDay(entry.at) > today)
+
+  return (
+    <ViewFrame props={props} title="Timeline">
+      <form action={adminPath(viewer, '/timeline')} className="dossier-view__filters" method="get">
+        <label>
+          Case
+          <select defaultValue={current.id} name="case">
+            {cases.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Matter
+          <select defaultValue={matter?.id ?? ''} name="matter">
+            <option value="">All matters</option>
+            {matters.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.reference}: {m.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="submit">Show</button>
+      </form>
+      <p className="dossier-view__muted">
+        Sources by when they were sent, received or made; deadlines on the day they fall due. Times
+        are Melbourne time.
+      </p>
+      {entries.length === 0 ? (
+        <p>Nothing recorded {matter ? 'in this matter' : 'in this case'} yet.</p>
+      ) : (
+        <table className="dossier-view__timeline">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>What</th>
+              <th>Matter</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map((entry, index) => (
+              <Fragment key={`${entry.kind}-${entry.id}`}>
+                {index === todayAt ? <TodayRow today={today} /> : null}
+                <EntryRow entry={entry} viewer={viewer} />
+              </Fragment>
+            ))}
+            {todayAt === -1 ? <TodayRow today={today} /> : null}
+          </tbody>
+        </table>
+      )}
+    </ViewFrame>
+  )
+}
+
+const TodayRow = ({ today }: { today: string }) => (
+  <tr className="dossier-view__today">
+    <td colSpan={3}>Today, {formatDay(today)}</td>
+  </tr>
+)
