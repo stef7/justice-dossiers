@@ -107,6 +107,50 @@ describe('connector', () => {
     expect(found.totalDocs).toBe(0)
   })
 
+  it('creates a source with citations, and finds the sources that cite an authority', async () => {
+    const created = text(
+      await tool('createAuthorities', {
+        citation: 'Connector v Test [2000] XYZ 2',
+        kind: 'decision',
+      }),
+    )
+    expect(created).toMatch(/Connector v Test/)
+    const [authority] = (
+      await payload.find({
+        collection: 'authorities',
+        where: { citation: { equals: 'Connector v Test [2000] XYZ 2' } },
+      })
+    ).docs
+    if (!authority) throw new Error('the connector did not create the authority')
+    const body = await payload.create({
+      collection: 'bodies',
+      data: { kind: 'agency', name: 'Connector Citations Agency' },
+    })
+    const caseId = (
+      await payload.create({ collection: 'cases', data: { name: 'Connector cites' } })
+    ).id
+    const matter = await payload.create({
+      collection: 'matters',
+      data: { body: body.id, case: caseId, kind: 'review', reference: 'CON-CITE', title: 'X' },
+    })
+    await tool('createSources', {
+      case: caseId,
+      channel: 'email',
+      citations: [{ authority: authority.id, pinpoint: 'para 17' }],
+      direction: 'received',
+      matter: matter.id,
+      occurredAt: '2020-01-02T03:04:00.000Z',
+      title: 'Connector citing source',
+    })
+    const found = text(
+      await tool('findSources', {
+        where: JSON.stringify({ 'citations.authority': { equals: authority.id } }),
+      }),
+    )
+    expect(found).toMatch(/Connector citing source/)
+    expect(found).toMatch(/para 17/)
+  })
+
   it('returns the history of a record', async () => {
     const body = await payload.create({
       collection: 'bodies',

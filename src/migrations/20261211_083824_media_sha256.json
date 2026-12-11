@@ -1004,6 +1004,100 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "matters_citations": {
+      "name": "matters_citations",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "authority_id": {
+          "name": "authority_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pinpoint": {
+          "name": "pinpoint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "matters_citations_order_idx": {
+          "name": "matters_citations_order_idx",
+          "columns": [
+            "_order"
+          ],
+          "isUnique": false
+        },
+        "matters_citations_parent_id_idx": {
+          "name": "matters_citations_parent_id_idx",
+          "columns": [
+            "_parent_id"
+          ],
+          "isUnique": false
+        },
+        "matters_citations_authority_idx": {
+          "name": "matters_citations_authority_idx",
+          "columns": [
+            "authority_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "matters_citations_authority_id_authorities_id_fk": {
+          "name": "matters_citations_authority_id_authorities_id_fk",
+          "tableFrom": "matters_citations",
+          "tableTo": "authorities",
+          "columnsFrom": [
+            "authority_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "matters_citations_parent_id_fk": {
+          "name": "matters_citations_parent_id_fk",
+          "tableFrom": "matters_citations",
+          "tableTo": "matters",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "matters": {
       "name": "matters",
       "columns": {
@@ -1169,6 +1263,107 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "_matters_v_version_citations": {
+      "name": "_matters_v_version_citations",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "authority_id": {
+          "name": "authority_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pinpoint": {
+          "name": "pinpoint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "_matters_v_version_citations_order_idx": {
+          "name": "_matters_v_version_citations_order_idx",
+          "columns": [
+            "_order"
+          ],
+          "isUnique": false
+        },
+        "_matters_v_version_citations_parent_id_idx": {
+          "name": "_matters_v_version_citations_parent_id_idx",
+          "columns": [
+            "_parent_id"
+          ],
+          "isUnique": false
+        },
+        "_matters_v_version_citations_authority_idx": {
+          "name": "_matters_v_version_citations_authority_idx",
+          "columns": [
+            "authority_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "_matters_v_version_citations_authority_id_authorities_id_fk": {
+          "name": "_matters_v_version_citations_authority_id_authorities_id_fk",
+          "tableFrom": "_matters_v_version_citations",
+          "tableTo": "authorities",
+          "columnsFrom": [
+            "authority_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_matters_v_version_citations_parent_id_fk": {
+          "name": "_matters_v_version_citations_parent_id_fk",
+          "tableFrom": "_matters_v_version_citations",
+          "tableTo": "_matters_v",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1403,6 +1598,100 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "sources_citations": {
+      "name": "sources_citations",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "authority_id": {
+          "name": "authority_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pinpoint": {
+          "name": "pinpoint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sources_citations_order_idx": {
+          "name": "sources_citations_order_idx",
+          "columns": [
+            "_order"
+          ],
+          "isUnique": false
+        },
+        "sources_citations_parent_id_idx": {
+          "name": "sources_citations_parent_id_idx",
+          "columns": [
+            "_parent_id"
+          ],
+          "isUnique": false
+        },
+        "sources_citations_authority_idx": {
+          "name": "sources_citations_authority_idx",
+          "columns": [
+            "authority_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "sources_citations_authority_id_authorities_id_fk": {
+          "name": "sources_citations_authority_id_authorities_id_fk",
+          "tableFrom": "sources_citations",
+          "tableTo": "authorities",
+          "columnsFrom": [
+            "authority_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "sources_citations_parent_id_fk": {
+          "name": "sources_citations_parent_id_fk",
+          "tableFrom": "sources_citations",
+          "tableTo": "sources",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "sources": {
       "name": "sources",
       "columns": {
@@ -1623,6 +1912,107 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "_sources_v_version_citations": {
+      "name": "_sources_v_version_citations",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "authority_id": {
+          "name": "authority_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pinpoint": {
+          "name": "pinpoint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "_sources_v_version_citations_order_idx": {
+          "name": "_sources_v_version_citations_order_idx",
+          "columns": [
+            "_order"
+          ],
+          "isUnique": false
+        },
+        "_sources_v_version_citations_parent_id_idx": {
+          "name": "_sources_v_version_citations_parent_id_idx",
+          "columns": [
+            "_parent_id"
+          ],
+          "isUnique": false
+        },
+        "_sources_v_version_citations_authority_idx": {
+          "name": "_sources_v_version_citations_authority_idx",
+          "columns": [
+            "authority_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "_sources_v_version_citations_authority_id_authorities_id_fk": {
+          "name": "_sources_v_version_citations_authority_id_authorities_id_fk",
+          "tableFrom": "_sources_v_version_citations",
+          "tableTo": "authorities",
+          "columnsFrom": [
+            "authority_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_sources_v_version_citations_parent_id_fk": {
+          "name": "_sources_v_version_citations_parent_id_fk",
+          "tableFrom": "_sources_v_version_citations",
+          "tableTo": "_sources_v",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -3579,6 +3969,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "4e30bbbc-c322-496c-a2e1-4c6963f34795",
+  "id": "b3b04e6b-2568-4a9f-b03b-d796d59ed4ad",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

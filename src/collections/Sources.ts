@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { signedInOnly } from '../access/signedIn'
+import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { hashFromFile } from './sourceHash'
 
@@ -60,6 +61,7 @@ export const Sources: CollectionConfig = {
       admin: { description: 'The full text, exactly as written.' },
     },
     { name: 'url', type: 'text' },
+    citations,
   ],
   hooks: { beforeValidate: [hashFromFile] },
   trash: true,

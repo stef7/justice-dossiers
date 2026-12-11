@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { signedInOnly } from '../access/signedIn'
+import { citations } from './citations'
 import { keepAllVersions } from './history'
 
 /** One proceeding with one body: a request, a review, a complaint, a submission. */
@@ -30,6 +31,7 @@ export const Matters: CollectionConfig = {
       admin: { description: 'The matter this one arises from, such as the request under review.' },
       relationTo: 'matters',
     },
+    citations,
   ],
   trash: true,
   versions: keepAllVersions,

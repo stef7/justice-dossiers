@@ -1,0 +1,33 @@
+import type { Field } from 'payload'
+
+/** The laws, decisions and guidelines a record cites, each with an optional pinpoint. */
+export const citations: Field = {
+  name: 'citations',
+  type: 'array',
+  admin: {
+    description: 'Each authority this cites, with the paragraph or section if it names one.',
+    initCollapsed: false,
+  },
+  fields: [
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'authority',
+          type: 'relationship',
+          admin: { width: '70%' },
+          relationTo: 'authorities',
+          required: true,
+        },
+        {
+          name: 'pinpoint',
+          type: 'text',
+          admin: {
+            description: 'Such as "para 17" or "s 11A(5)".',
+            width: '30%',
+          },
+        },
+      ],
+    },
+  ],
+}
