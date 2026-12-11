@@ -89,6 +89,30 @@ def load(folder):
         for section, items in (doc.get('new_shared') or {}).items():
             for record in items or []:
                 records[section].append((batch, record))
+    return merge_overview_matters(records)
+
+
+def merge_overview_matters(records):
+    """The overview lists each matter briefly and its own batch gives it in full.
+
+    Keep the full record, and note where the two disagree on the listed fields.
+    """
+    full = {
+        record.get('key'): record
+        for batch, record in records['matters']
+        if not str(batch).startswith('00')
+    }
+    kept, disagree = [], []
+    for batch, record in records['matters']:
+        key = record.get('key')
+        if str(batch).startswith('00') and key in full:
+            for field in ('title', 'reference', 'body', 'parent'):
+                if record.get(field) != full[key].get(field):
+                    disagree.append(f'{key}.{field}: overview {record.get(field)!r}, batch {full[key].get(field)!r}')
+            continue
+        kept.append((batch, record))
+    records['matters'] = kept
+    records['_disagree'] = disagree
     return records
 
 
@@ -123,6 +147,9 @@ def main():
 
     keys = {}
     problems = collections.defaultdict(list)
+    disagree = records.pop('_disagree')
+    if disagree:
+        problems['Overview and matter batch disagree'] = disagree
     for section, items in records.items():
         for batch, record in items:
             key = record.get('key')
