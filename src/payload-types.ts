@@ -503,6 +503,10 @@ export interface PayloadMcpApiKey {
      * Store a small file (at most 1048576 bytes) sent as base64, so a source can link to it. The same file cannot be stored twice: if it is already stored, find it with findMedia by sha256 instead. Give sha256 whenever you can work it out, so a copy that is not exact is refused. Larger files are uploaded by a person in the admin screen.
      */
     attachFile?: boolean | null;
+    /**
+     * Get a link to upload one file of up to 52428800 bytes straight into the app, for a file you can reach from a code sandbox or terminal. Work out its size and SHA-256 first. Send it with the returned curl command (a PUT of the raw bytes) within 15 minutes; the reply gives the stored file's id, for a source's file field. If the file is already stored, you get its id instead of a link.
+     */
+    requestUpload?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -841,6 +845,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | {
         findHistory?: T;
         attachFile?: T;
+        requestUpload?: T;
       };
   updatedAt?: T;
   createdAt?: T;

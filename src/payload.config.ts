@@ -23,7 +23,9 @@ import { accessAuth } from './connector/accessAuth'
 import { attachFileTool } from './connector/attachFile'
 import { historyTool } from './connector/history'
 import { recordTypes } from './connector/recordTypes'
+import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
+import { uploadEndpoint } from './uploads/endpoint'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -94,6 +96,8 @@ export default buildConfig({
   },
   collections: [Users, Media, Cases, Bodies, Matters, Sources, Deadlines, Authorities],
   editor: lexicalEditor(),
+  // Lets an assistant upload a file with a link from the connector's requestUpload tool.
+  endpoints: [uploadEndpoint],
   secret,
   // A private dossier sends no usage data to anyone.
   telemetry: false,
@@ -135,7 +139,7 @@ export default buildConfig({
         // bytes, which the plugin's create tool cannot carry: attachFile stores small ones.
         media: { enabled: { create: false, delete: false, find: true, update: true } },
       },
-      mcp: { tools: [historyTool, attachFileTool] },
+      mcp: { tools: [historyTool, attachFileTool, requestUploadTool] },
       overrideAuth: accessAuth(),
     }),
     r2Storage({

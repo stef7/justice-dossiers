@@ -72,6 +72,19 @@ A script with no browser uses an Access service token instead of OAuth, plus the
 header; it acts as the key's owner. Without Access, as in development, the key alone decides, as
 `x-api-key` or `Authorization: Bearer`.
 
+### Uploading files through the connector
+
+`attachFile` stores a file of up to 1 MiB sent as base64. For larger files, up to 50 MB,
+`requestUpload` returns a 15-minute link that uploads one exact file (checked by size and SHA-256)
+with a `PUT`, from a code sandbox or a terminal.
+
+The `PUT` must get past Access. From somewhere that already passes Access, such as a Claude Code
+cloud environment whose network proxy adds an Access service token, nothing more is needed. For
+anywhere else, such as claude.ai's code sandbox, give the Access application a **Bypass** policy
+for the path `/api/uploads/*` only, and allow the sandbox to reach the app's address (Settings,
+Capabilities). The path accepts nothing without a valid signed link, and answers anything else
+with 404, so the link alone carries the authority either way.
+
 ## Git hooks
 
 [Lefthook](https://lefthook.dev) formats and lints staged files on commit, and runs the type

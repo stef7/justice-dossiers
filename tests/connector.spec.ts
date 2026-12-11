@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 
 import type { Payload } from 'payload'
 
-import { REST_GET, REST_POST } from '@payloadcms/next/routes'
+import { REST_GET, REST_POST, REST_PUT } from '@payloadcms/next/routes'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { maxAttachBytes } from '@/connector/attachFile'
@@ -315,6 +315,79 @@ describe('connector', () => {
       expect(
         await payload.count({ collection: 'media', where: { alt: { equals: 'Not my case' } } }),
       ).toEqual({ totalDocs: 0 })
+    })
+  })
+
+  describe('upload links', () => {
+    let caseId: number
+    const ask = (content: string, extra: object = {}) =>
+      tool('requestUpload', {
+        alt: content,
+        cases: [caseId],
+        filename: `${content}.txt`,
+        mimeType: 'text/plain',
+        sha256: hashOf(content),
+        size: Buffer.byteLength(content),
+        ...extra,
+      })
+
+    beforeAll(async () => {
+      caseId = (await payload.create({ collection: 'cases', data: { name: 'Connector uploads' } }))
+        .id
+    })
+
+    it('hands out a link that stores the file when it is sent', async () => {
+      const link = JSON.parse(text(await ask('connector-link')))
+      expect(link.curl).toContain(link.uploadUrl)
+      expect(link.ifRefused).toMatch(/Access/)
+      const path = new URL(link.uploadUrl).pathname
+      const response = await REST_PUT(config)(
+        new Request(`http://localhost${path}`, { body: 'connector-link', method: 'PUT' }),
+        { params: Promise.resolve({ slug: path.replace('/api/', '').split('/') }) },
+      )
+      expect(response.status).toBe(201)
+      const stored = (await response.json()) as { id: number; sha256: string }
+      expect(stored.sha256).toBe(hashOf('connector-link'))
+
+      const again = JSON.parse(text(await ask('connector-link')))
+      expect(again.alreadyStored.id).toBe(stored.id)
+      expect(again.uploadUrl).toBeUndefined()
+    })
+
+    it("refuses up front a file too large or a case not the key owner's", async () => {
+      expect(text(await ask('connector-huge', { size: 51 * 1024 * 1024 }))).toMatch(/bytes/)
+
+      const mine = await payload.create({ collection: 'cases', data: { name: 'Uploads mine' } })
+      const user = await payload.create({
+        collection: 'users',
+        data: {
+          cases: [{ case: mine.id }],
+          email: 'connector-uploads-limited@example.com',
+          password: 'a-long-test-password',
+        },
+      })
+      const limitedKey = 'test-connector-uploads-key-00000000'
+      await payload.create({
+        collection: 'payload-mcp-api-keys',
+        data: { apiKey: limitedKey, enableAPIKey: true, user: user.id },
+      })
+      const result = await call(
+        'tools/call',
+        {
+          arguments: {
+            alt: 'Not my case',
+            cases: [caseId],
+            filename: 'connector-not-mine-link.txt',
+            mimeType: 'text/plain',
+            sha256: hashOf('connector-not-mine-link'),
+            size: 23,
+          },
+          name: 'requestUpload',
+        },
+        limitedKey,
+      )
+      expect(result.body.result.isError).toBe(true)
+      expect(text(result)).toMatch(new RegExp(`case ${caseId}`))
     })
   })
 })
