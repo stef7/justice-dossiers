@@ -9,6 +9,8 @@ import * as migration_20261211_083824_media_sha256 from './20261211_083824_media
 import * as migration_20261211_085001_connector_media from './20261211_085001_connector_media';
 import * as migration_20261211_085020_connector_attach_file from './20261211_085020_connector_attach_file';
 import * as migration_20261211_091354_connector_request_upload from './20261211_091354_connector_request_upload';
+import * as migration_20261211_140317_terms from './20261211_140317_terms';
+import * as migration_20261211_140400_seed_terms from './20261211_140400_seed_terms';
 
 export const migrations = [
   {
@@ -64,6 +66,16 @@ export const migrations = [
   {
     up: migration_20261211_091354_connector_request_upload.up,
     down: migration_20261211_091354_connector_request_upload.down,
-    name: '20261211_091354_connector_request_upload'
+    name: '20261211_091354_connector_request_upload',
+  },
+  {
+    up: migration_20261211_140317_terms.up,
+    down: migration_20261211_140317_terms.down,
+    name: '20261211_140317_terms',
+  },
+  {
+    up: migration_20261211_140400_seed_terms.up,
+    down: migration_20261211_140400_seed_terms.down,
+    name: '20261211_140400_seed_terms',
   },
 ];

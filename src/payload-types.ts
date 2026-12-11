@@ -76,6 +76,7 @@ export interface Config {
     sources: Source;
     deadlines: Deadline;
     authorities: Authority;
+    terms: Term;
     'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -97,6 +98,7 @@ export interface Config {
     sources: SourcesSelect<false> | SourcesSelect<true>;
     deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
     authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
+    terms: TermsSelect<false> | TermsSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -315,6 +317,14 @@ export interface Source {
   id: number;
   case?: (number | null) | Case;
   title: string;
+  /**
+   * What it is: an email, a decision, a draft, a note made at the time.
+   */
+  kind?: (number | null) | Term;
+  /**
+   * One line on what it says or asks. 300 characters at most.
+   */
+  summary?: string | null;
   matter: number | Matter;
   /**
    * When it was sent, received or made.
@@ -337,6 +347,18 @@ export interface Source {
   text?: string | null;
   url?: string | null;
   /**
+   * How far the stored copy can be trusted to match the original.
+   */
+  fidelity?: (number | null) | Term;
+  /**
+   * How this copy was obtained.
+   */
+  provenanceMethod?: (number | null) | Term;
+  /**
+   * Where the copy came from: a web address or chat link.
+   */
+  provenanceLink?: string | null;
+  /**
    * Each authority this cites, with the paragraph or section if it names one.
    */
   citations?:
@@ -349,6 +371,22 @@ export interface Source {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "terms".
+ */
+export interface Term {
+  id: number;
+  name: string;
+  list: 'source-kind' | 'fidelity' | 'provenance-method' | 'date-basis' | 'matter-outcome';
+  /**
+   * One line on when to use this term.
+   */
+  meaning?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -484,6 +522,20 @@ export interface PayloadMcpApiKey {
      */
     update?: boolean | null;
   };
+  terms?: {
+    /**
+     * Allow clients to find terms.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create terms.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update terms.
+     */
+    update?: boolean | null;
+  };
   media?: {
     /**
      * Allow clients to find media.
@@ -571,6 +623,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'authorities';
         value: number | Authority;
+      } | null)
+    | ({
+        relationTo: 'terms';
+        value: number | Term;
       } | null)
     | ({
         relationTo: 'payload-mcp-api-keys';
@@ -731,6 +787,8 @@ export interface MattersSelect<T extends boolean = true> {
 export interface SourcesSelect<T extends boolean = true> {
   case?: T;
   title?: T;
+  kind?: T;
+  summary?: T;
   matter?: T;
   occurredAt?: T;
   direction?: T;
@@ -740,6 +798,9 @@ export interface SourcesSelect<T extends boolean = true> {
   sha256?: T;
   text?: T;
   url?: T;
+  fidelity?: T;
+  provenanceMethod?: T;
+  provenanceLink?: T;
   citations?:
     | T
     | {
@@ -780,6 +841,18 @@ export interface AuthoritiesSelect<T extends boolean = true> {
   note?: T;
   citedBySources?: T;
   citedByMatters?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "terms_select".
+ */
+export interface TermsSelect<T extends boolean = true> {
+  name?: T;
+  list?: T;
+  meaning?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -828,6 +901,13 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         update?: T;
       };
   sources?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  terms?:
     | T
     | {
         find?: T;
