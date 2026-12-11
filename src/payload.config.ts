@@ -87,6 +87,10 @@ export default buildConfig({
       views: {
         deadlines: { Component: '/views/DeadlinesView#DeadlinesView', path: '/deadlines' },
         timeline: { Component: '/views/TimelineView#TimelineView', path: '/timeline' },
+        missingOriginals: {
+          Component: '/views/MissingOriginalsView#MissingOriginalsView',
+          path: '/missing-originals',
+        },
       },
     },
     user: Users.slug,
