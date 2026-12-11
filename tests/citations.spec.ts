@@ -106,4 +106,17 @@ describe('citations', () => {
       { authority: actId, pinpoint: 's 2' },
     ])
   })
+
+  it('shows on each authority the sources and matters that cite it', async () => {
+    const act = await payload.findByID({ collection: 'authorities', depth: 1, id: actId })
+    const titles = (act.citedBySources?.docs ?? []).map((doc) =>
+      typeof doc === 'object' ? doc.title : doc,
+    )
+    expect(titles).toEqual(expect.arrayContaining(['Cites two', 'Cites the act only']))
+    expect(titles).not.toContain('Changes its mind')
+    const matters = (act.citedByMatters?.docs ?? []).map((doc) =>
+      typeof doc === 'object' ? doc.id : doc,
+    )
+    expect(matters).toEqual([matterId])
+  })
 })

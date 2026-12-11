@@ -82,7 +82,12 @@ export interface Config {
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    authorities: {
+      citedBySources: 'sources';
+      citedByMatters: 'matters';
+    };
+  };
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -284,6 +289,16 @@ export interface Authority {
   title?: string | null;
   url?: string | null;
   note?: string | null;
+  citedBySources?: {
+    docs?: (number | Source)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  citedByMatters?: {
+    docs?: (number | Matter)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -740,6 +755,8 @@ export interface AuthoritiesSelect<T extends boolean = true> {
   title?: T;
   url?: T;
   note?: T;
+  citedBySources?: T;
+  citedByMatters?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
