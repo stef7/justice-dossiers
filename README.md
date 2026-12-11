@@ -78,10 +78,12 @@ header; it acts as the key's owner. Without Access, as in development, the key a
 `requestUpload` returns a 15-minute link that uploads one exact file (checked by size and SHA-256)
 with a `PUT`, from a code sandbox or a terminal.
 
-The link has to work without signing in to Access, so give the Access application a **Bypass**
-policy for the path `/api/uploads/*` only. Everything else stays behind Access. The path accepts
-nothing without a valid signed link, and answers anything else with 404. In claude.ai, the code
-sandbox must also be allowed to reach the app's address (Settings, Capabilities).
+The `PUT` must get past Access. From somewhere that already passes Access, such as a Claude Code
+cloud environment whose network proxy adds an Access service token, nothing more is needed. For
+anywhere else, such as claude.ai's code sandbox, give the Access application a **Bypass** policy
+for the path `/api/uploads/*` only, and allow the sandbox to reach the app's address (Settings,
+Capabilities). The path accepts nothing without a valid signed link, and answers anything else
+with 404, so the link alone carries the authority either way.
 
 ## Git hooks
 
