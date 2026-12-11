@@ -40,21 +40,37 @@ The deploy needs these repository secrets (Settings, Secrets and variables, Acti
 | `PAYLOAD_SECRET`                                                 | A long random string (`openssl rand -hex 32`)                                               |
 | `CLOUDFLARE_ACCESS_CLIENT_ID`, `CLOUDFLARE_ACCESS_CLIENT_SECRET` | A Cloudflare Access service token allowed by the app's Access policy                        |
 
-Put Cloudflare Access in front of the app before its first visit: the first account created
-becomes the owner.
+## Signing in
+
+In production, Cloudflare Access is the only way in. There is no password screen: the app checks
+the token Access adds to every request and opens the account with the email it names. Set two
+Worker secrets: `ACCESS_TEAM_DOMAIN` (the team domain, e.g. `team.cloudflareaccess.com`) and
+`ACCESS_AUD` (the Access application's AUD tag). Without them, nobody can sign in.
+
+Passing Access is not enough on its own. To let someone in, add them to the Access policy, then
+add an account with their email (Users, no password needed) and give it the cases they may see.
+
+Development and tests run without Access, so they keep email and password. The first account,
+created on Payload's first-user screen, becomes the owner; that screen needs a password, so
+create the owner before switching a fresh install to production.
 
 ## Connecting an assistant
 
-The connector lives at `/api/mcp`. It accepts either of two sign-ins:
+The connector lives at `/api/mcp`. Each connector sends a key, which decides what it may do:
 
-- **Cloudflare Access sign-in (for claude.ai and other OAuth clients).** Turn on managed OAuth
-  for the app's Access application, and set two Worker secrets: `ACCESS_TEAM_DOMAIN` (the team
-  domain, e.g. `team.cloudflareaccess.com`) and `ACCESS_AUD` (the application's AUD tag). The
-  connector then acts as the account whose email Access signed in. That account still needs a
-  connector key (API Keys in the admin), which sets what the connector may do; the key itself is
-  never pasted anywhere.
-- **A connector key** sent as `Authorization: Bearer <key>`, for clients that can send headers.
-  Behind Access, such a client also needs an Access service token.
+1. In the admin, open API Keys, add a key, tick **Enable API Key** and the permissions this
+   connector should have, and copy the key. Unticking Enable API Key deletes the key.
+2. In claude.ai, add a custom connector with the app's `/api/mcp` address, sign-in method OAuth,
+   and a header `x-api-key` set to the key.
+
+claude.ai signs in through Access's managed OAuth (turn it on in the Access application, with
+dynamic client registration). The connector acts as the person Access signed in, with the
+permissions of the key they sent, and refuses a key that belongs to someone else. Claude Code
+picks up connectors added in claude.ai.
+
+A script with no browser uses an Access service token instead of OAuth, plus the same `x-api-key`
+header; it acts as the key's owner. Without Access, as in development, the key alone decides, as
+`x-api-key` or `Authorization: Bearer`.
 
 ## Git hooks
 
