@@ -1,6 +1,8 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-d1-sqlite'
+import { keepLinkedRows } from '../db/keepLinkedRows'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  const restoreLinkedRows = await keepLinkedRows(db, ['sources', '_sources_v'])
   await db.run(sql`PRAGMA foreign_keys=OFF;`)
   await db.run(sql`CREATE TABLE \`__new_sources\` (
   	\`id\` integer PRIMARY KEY NOT NULL,
@@ -104,9 +106,11 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.run(sql`CREATE INDEX \`_sources_v_version_version_deleted_at_idx\` ON \`_sources_v\` (\`version_deleted_at\`);`)
   await db.run(sql`CREATE INDEX \`_sources_v_created_at_idx\` ON \`_sources_v\` (\`created_at\`);`)
   await db.run(sql`CREATE INDEX \`_sources_v_updated_at_idx\` ON \`_sources_v\` (\`updated_at\`);`)
+  await restoreLinkedRows()
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+  const restoreLinkedRows = await keepLinkedRows(db, ['sources', '_sources_v'])
   await db.run(sql`PRAGMA foreign_keys=OFF;`)
   await db.run(sql`CREATE TABLE \`__new_sources\` (
   	\`id\` integer PRIMARY KEY NOT NULL,
@@ -198,4 +202,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   await db.run(sql`CREATE INDEX \`_sources_v_version_version_deleted_at_idx\` ON \`_sources_v\` (\`version_deleted_at\`);`)
   await db.run(sql`CREATE INDEX \`_sources_v_created_at_idx\` ON \`_sources_v\` (\`created_at\`);`)
   await db.run(sql`CREATE INDEX \`_sources_v_updated_at_idx\` ON \`_sources_v\` (\`updated_at\`);`)
+  await restoreLinkedRows()
 }
