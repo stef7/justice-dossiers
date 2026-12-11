@@ -36,11 +36,11 @@ Three stages, each ending with the owner:
    (such as `sha256`), and whether it belongs to one case, several cases, or is shared.
 2. **Check the inventory itself.** Run `python3 -I .claude/skills/load-case/check_inventory.py <folder>`
    first: it finds broken links, duplicate keys and values the app would refuse, reading the
-   select options from the current schema. Then check by hand what it can't. Every key is unique and every link resolves to a key that
-   exists. Dates parse and carry an offset (or are date-only with `time_known: false`). Each
-   deadline's `due_on` is on or after its `set_on`. No two records share a value that the app
-   requires to be unique (matter `reference`, body `name`, authority `citation`, case `name`,
-   source or file `sha256`).
+   select options and starting terms from the current schema. It also reads inventories made
+   with version 1 of the prompt, and lists the old fields it maps. Then check by hand what it
+   can't: that each `date_precision` matches what the document shows, that each `from` is the
+   real sender, and that no record in a pseudonymous case names or identifies the person behind
+   the pseudonym.
 3. **Check against the app.** For every record that has a unique value, look it up with the
    connector's `find`, passing `trash: true`: a record in the trash still holds its unique value.
    Mark each as new, already there (same values), or already there with different values.
@@ -49,11 +49,11 @@ Three stages, each ending with the owner:
    - **Fits with a convention**: fits only if a rule is agreed first, such as how to write a
      reference for a matter the body never numbered, or how to store a time that isn't known.
    - **Doesn't fit**: no proper place. Name the record type or field it would need.
-   - **Loses information**: fits, but something is dropped, such as a person reduced to a body,
-     or a document kind with no matching channel.
-     Everything in the inventory's `doesnt_fit`, `people`, `findings`, `observations` and
-     `background` sections must appear in this report, as must every value that would need a
-     select option the app doesn't have.
+   - **Loses information**: fits, but something is dropped, such as a finding, an observation
+     or a free note.
+     Everything in the inventory's `doesnt_fit`, `findings`, `observations` and `background`
+     sections must appear in this report, as must every value that would need a select option
+     the app doesn't have, and every new term the load would add.
 5. **Write the gap report** to `case-loading/<case>/gap-report.md`: the four groups with counts,
    then the schema decisions needed, each with options and a recommendation, then the
    conventions to agree, then the inventory's `discrepancies` and `unknowns`.
@@ -67,9 +67,16 @@ what makes each kind of write hard to undo. Read it before writing the report.
 
 ## Stage 2. Load, one matter per batch
 
-Order inside the first batch: the case, then shared records it needs (bodies, authorities), then
-the matter's parent if it has one, then the matter, its files, its sources, its deadlines. Later
-batches add only what they need. Load the parent matter of a review before the review.
+Before the first batch: the schema pull requests the plan relies on are merged and deployed
+(check the connector's tools show the fields), and for a pseudonymous case the owner has typed
+the protected words into the case. Never ask for those words in a chat or put them in a file.
+
+Order inside the first batch: the case, then shared records it needs (bodies, authorities, new
+terms the owner OK'd), then the case's people (`p-me` first), then the matter's parent if it has
+one, then the matter, its files, its sources (a source before any source that sits inside it),
+its deadlines. Later batches add only what they need. Load the parent matter of a review before
+the review. A source or deadline in several matters is loaded with the first of them and linked
+to the others as they load.
 
 For each batch:
 
@@ -84,6 +91,8 @@ For each batch:
      there, link to it instead of creating it, and note that in the log.
    - Always set `case` on records that belong to a case, to the case the owner named. Never let
      it default.
+   - Terms: use an existing term by name. Create a term only if the plan lists it as new and the
+     owner OK'd it.
    - Files: upload with `requestUpload` (or `attachFile` for a small file), then link the stored
      file to its source. Check the stored `sha256` matches the file you hold.
    - Stop at the first refusal. Don't retry with changed values. Report the error, the write it
@@ -93,7 +102,9 @@ For each batch:
    - Counts: sources and deadlines in this matter equal the plan's counts.
    - No duplicates: each unique value matches exactly one record, trash included.
    - Every relationship points to a record in the same case (or a shared record).
-   - Deadlines: each `setBy` and `metBy` is a source in the same matter, and the dates match.
+   - Deadlines: each `setBy` and `metBy` is a source in one of the deadline's matters, and the
+     dates match. Each `owedBy` is the intended body or person.
+   - Sources inside another: each `partOf` is the intended source, and `pages` match.
    - Files: each source with a file has the file's `sha256`.
 5. **Log.** Append to `case-loading/<case>/load-log.md`: date and time, batch, each write with its
    inventory key, the app's id for the record, and the result of each read-back check. Add the
