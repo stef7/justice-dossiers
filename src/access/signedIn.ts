@@ -1,5 +1,6 @@
 import type { Access } from 'payload'
 
+import { withAudience } from './audience'
 import { isOwner } from './owner'
 
 /**
@@ -24,11 +25,17 @@ export const trashOrOwner: Access = (args) =>
  * collection's restrictions into every other.
  *
  * `shared` records are used by every case, so only an owner may delete them at all.
+ * `audience` records can be marked core, and are then hidden from everyone outside the
+ * case's core group, in their history too.
  */
-export const signedInOnly = ({ shared = false } = {}) => ({
-  create: signedIn,
-  delete: shared ? ownerOnly : trashOrOwner,
-  read: signedIn,
-  readVersions: signedIn,
-  update: signedIn,
-})
+export const signedInOnly = ({ audience = false, shared = false } = {}) => {
+  const narrow = (rule: Access, version = false) =>
+    audience ? withAudience(rule, { version }) : rule
+  return {
+    create: signedIn,
+    delete: narrow(shared ? ownerOnly : trashOrOwner),
+    read: narrow(signedIn),
+    readVersions: narrow(signedIn, true),
+    update: narrow(signedIn),
+  }
+}
