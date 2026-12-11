@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
@@ -16,6 +18,19 @@ const valid = () => ({
   direction: 'received' as const,
   channel: 'email' as const,
 })
+
+const upload = async (content: string) =>
+  payload.create({
+    collection: 'media',
+    data: { alt: content, case: [caseId] },
+    file: {
+      data: Buffer.from(content),
+      mimetype: 'text/plain',
+      name: `${content}.txt`,
+      size: content.length,
+    },
+  })
+const hashOf = (content: string) => createHash('sha256').update(content).digest('hex')
 
 describe('sources', () => {
   beforeAll(async () => {
@@ -74,5 +89,34 @@ describe('sources', () => {
     await expect(
       payload.create({ collection: 'sources', data: { ...valid(), sha256: hash } }),
     ).rejects.toThrow(/sha256/i)
+  })
+
+  describe('with a stored file', () => {
+    it('takes its hash from the file, and follows it when the file is replaced', async () => {
+      const first = await upload('source-file-one')
+      const source = await payload.create({
+        collection: 'sources',
+        data: { ...valid(), file: first.id },
+      })
+      expect(source.sha256).toBe(hashOf('source-file-one'))
+
+      const second = await upload('source-file-two')
+      const updated = await payload.update({
+        collection: 'sources',
+        id: source.id,
+        data: { file: second.id },
+      })
+      expect(updated.sha256).toBe(hashOf('source-file-two'))
+    })
+
+    it("refuses a typed hash that doesn't match the file", async () => {
+      const media = await upload('source-file-three')
+      await expect(
+        payload.create({
+          collection: 'sources',
+          data: { ...valid(), file: media.id, sha256: 'b'.repeat(64) },
+        }),
+      ).rejects.toThrow(/sha256/i)
+    })
   })
 })

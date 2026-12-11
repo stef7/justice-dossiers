@@ -282,7 +282,7 @@ export interface Source {
   counterpart?: (number | null) | Body;
   file?: (number | null) | Media;
   /**
-   * SHA-256 of the original file, as 64 lowercase hex characters.
+   * SHA-256 of the original, as 64 lowercase hex characters. Filled in from the stored file, if there is one.
    */
   sha256?: string | null;
   /**

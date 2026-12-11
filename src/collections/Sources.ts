@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { signedInOnly } from '../access/signedIn'
 import { keepAllVersions } from './history'
+import { hashFromFile } from './sourceHash'
 
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
@@ -45,7 +46,10 @@ export const Sources: CollectionConfig = {
     {
       name: 'sha256',
       type: 'text',
-      admin: { description: 'SHA-256 of the original file, as 64 lowercase hex characters.' },
+      admin: {
+        description:
+          'SHA-256 of the original, as 64 lowercase hex characters. Filled in from the stored file, if there is one.',
+      },
       unique: true,
       validate: (value: null | string | undefined) =>
         !value || /^[0-9a-f]{64}$/.test(value) || 'Must be 64 lowercase hex characters.',
@@ -57,6 +61,7 @@ export const Sources: CollectionConfig = {
     },
     { name: 'url', type: 'text' },
   ],
+  hooks: { beforeValidate: [hashFromFile] },
   trash: true,
   versions: keepAllVersions,
 }
