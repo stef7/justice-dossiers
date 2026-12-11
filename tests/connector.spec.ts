@@ -256,6 +256,30 @@ describe('connector', () => {
       expect(media.alt).toBe('connector-file')
     })
 
+    it('stores a text file sent as text, exactly as written', async () => {
+      const content = 'From: someone@example.com\r\nSubject: Café ✓\r\n\r\nBody\r\n'
+      const result = JSON.parse(
+        text(
+          await tool('attachFile', {
+            alt: 'Text email',
+            cases: [caseId],
+            contentText: content,
+            filename: 'connector-text.eml',
+            mimeType: 'message/rfc822',
+            sha256: hashOf(content),
+          }),
+        ),
+      )
+      expect(result.sha256).toBe(hashOf(content))
+    })
+
+    it('refuses both or neither of contentBase64 and contentText', async () => {
+      const both = await attach('connector-both', { contentText: 'connector-both' })
+      expect(text(both)).toMatch(/exactly one/i)
+      const neither = await attach('connector-neither', { contentBase64: undefined })
+      expect(text(neither)).toMatch(/exactly one/i)
+    })
+
     it('says so when the file is already stored', async () => {
       await attach('connector-twice')
       const result = await attach('connector-twice')
