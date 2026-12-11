@@ -15,6 +15,7 @@ import * as migration_20261211_141010_people from './20261211_141010_people';
 import * as migration_20261211_141856_source_dates from './20261211_141856_source_dates';
 import * as migration_20261211_143339_sharing from './20261211_143339_sharing';
 import * as migration_20261211_152706_matter_status from './20261211_152706_matter_status';
+import * as migration_20261211_153543_audience from './20261211_153543_audience';
 
 export const migrations = [
   {
@@ -100,6 +101,11 @@ export const migrations = [
   {
     up: migration_20261211_152706_matter_status.up,
     down: migration_20261211_152706_matter_status.down,
-    name: '20261211_152706_matter_status'
+    name: '20261211_152706_matter_status',
+  },
+  {
+    up: migration_20261211_153543_audience.up,
+    down: migration_20261211_153543_audience.down,
+    name: '20261211_153543_audience'
   },
 ];
