@@ -1,4 +1,6 @@
-# Dossiers
+<img width="2560" height="1280" alt="justice-dossiers" src="https://github.com/user-attachments/assets/194078d5-d1d0-47eb-9dab-a63ede24730b" />
+
+# Justice Dossiers
 
 A private, structured record of cases: matters, sources, deadlines and the links between them.
 Built on [Payload](https://payloadcms.com) and deployed to Cloudflare Workers, D1 and R2.
