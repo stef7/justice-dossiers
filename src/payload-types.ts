@@ -484,6 +484,16 @@ export interface PayloadMcpApiKey {
      */
     update?: boolean | null;
   };
+  media?: {
+    /**
+     * Allow clients to find media.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to update media.
+     */
+    update?: boolean | null;
+  };
   'payload-mcp-tool'?: {
     /**
      * List every saved version of one record, newest first. Use it to see what a record said before it was changed.
@@ -814,6 +824,12 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | {
         find?: T;
         create?: T;
+        update?: T;
+      };
+  media?:
+    | T
+    | {
+        find?: T;
         update?: T;
       };
   'payload-mcp-tool'?:

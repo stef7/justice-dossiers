@@ -115,12 +115,17 @@ export default buildConfig({
     // The connector: an AI assistant reads and writes records through the same
     // validation and access rules as the admin screen. It can never delete.
     mcpPlugin({
-      collections: Object.fromEntries(
-        recordTypes.map((type) => [
-          type,
-          { enabled: { create: true, delete: false, find: true, update: true } },
-        ]),
-      ),
+      collections: {
+        ...Object.fromEntries(
+          recordTypes.map((type) => [
+            type,
+            { enabled: { create: true, delete: false, find: true, update: true } },
+          ]),
+        ),
+        // Files are found and updated here (for example, to add a case). A new file needs its bytes,
+        // which the plugin's create tool cannot carry, so files are uploaded in the admin screen.
+        media: { enabled: { create: false, delete: false, find: true, update: true } },
+      },
       mcp: { tools: [historyTool] },
       overrideAuth: accessAuth(),
     }),

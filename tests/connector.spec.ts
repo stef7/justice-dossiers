@@ -52,6 +52,7 @@ describe('connector', () => {
         deadlines: all,
         enableAPIKey: true,
         matters: all,
+        media: { find: true, update: true },
         sources: all,
         user: user.id,
       },
@@ -216,5 +217,13 @@ describe('connector', () => {
       { params: Promise.resolve({ slug: ['bodies'] }) },
     )
     expect(response.status).toBe(403)
+  })
+  it('finds and updates files, and never creates or deletes them', async () => {
+    const names: string[] = (await call('tools/list', {})).body.result.tools.map(
+      (t: { name: string }) => t.name,
+    )
+    expect(names).toEqual(expect.arrayContaining(['findMedia', 'updateMedia']))
+    expect(names).not.toContain('createMedia')
+    expect(names).not.toContain('deleteMedia')
   })
 })
