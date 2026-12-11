@@ -484,11 +484,25 @@ export interface PayloadMcpApiKey {
      */
     update?: boolean | null;
   };
+  media?: {
+    /**
+     * Allow clients to find media.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to update media.
+     */
+    update?: boolean | null;
+  };
   'payload-mcp-tool'?: {
     /**
      * List every saved version of one record, newest first. Use it to see what a record said before it was changed.
      */
     findHistory?: boolean | null;
+    /**
+     * Store a small file (at most 1048576 bytes) sent as base64, so a source can link to it. The same file cannot be stored twice: if it is already stored, find it with findMedia by sha256 instead. Give sha256 whenever you can work it out, so a copy that is not exact is refused. Larger files are uploaded by a person in the admin screen.
+     */
+    attachFile?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -816,10 +830,17 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         create?: T;
         update?: T;
       };
+  media?:
+    | T
+    | {
+        find?: T;
+        update?: T;
+      };
   'payload-mcp-tool'?:
     | T
     | {
         findHistory?: T;
+        attachFile?: T;
       };
   updatedAt?: T;
   createdAt?: T;

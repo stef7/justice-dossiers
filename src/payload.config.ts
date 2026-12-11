@@ -20,6 +20,7 @@ import { Media } from './collections/Media'
 import { Sources } from './collections/Sources'
 import { Users } from './collections/Users'
 import { accessAuth } from './connector/accessAuth'
+import { attachFileTool } from './connector/attachFile'
 import { historyTool } from './connector/history'
 import { recordTypes } from './connector/recordTypes'
 import type { Config } from './payload-types'
@@ -123,13 +124,18 @@ export default buildConfig({
     // The connector: an AI assistant reads and writes records through the same
     // validation and access rules as the admin screen. It can never delete.
     mcpPlugin({
-      collections: Object.fromEntries(
-        recordTypes.map((type) => [
-          type,
-          { enabled: { create: true, delete: false, find: true, update: true } },
-        ]),
-      ),
-      mcp: { tools: [historyTool] },
+      collections: {
+        ...Object.fromEntries(
+          recordTypes.map((type) => [
+            type,
+            { enabled: { create: true, delete: false, find: true, update: true } },
+          ]),
+        ),
+        // Files are found and updated here (for example, to add a case), but a new file needs its
+        // bytes, which the plugin's create tool cannot carry: attachFile stores small ones.
+        media: { enabled: { create: false, delete: false, find: true, update: true } },
+      },
+      mcp: { tools: [historyTool, attachFileTool] },
       overrideAuth: accessAuth(),
     }),
     r2Storage({
