@@ -7,6 +7,7 @@ import * as migration_20261210_131643_case_deletion from './20261210_131643_case
 import * as migration_20261211_080439_citations from './20261211_080439_citations';
 import * as migration_20261211_083824_media_sha256 from './20261211_083824_media_sha256';
 import * as migration_20261211_085001_connector_media from './20261211_085001_connector_media';
+import * as migration_20261211_085020_connector_attach_file from './20261211_085020_connector_attach_file';
 
 export const migrations = [
   {
@@ -52,6 +53,11 @@ export const migrations = [
   {
     up: migration_20261211_085001_connector_media.up,
     down: migration_20261211_085001_connector_media.down,
-    name: '20261211_085001_connector_media'
+    name: '20261211_085001_connector_media',
+  },
+  {
+    up: migration_20261211_085020_connector_attach_file.up,
+    down: migration_20261211_085020_connector_attach_file.down,
+    name: '20261211_085020_connector_attach_file'
   },
 ];

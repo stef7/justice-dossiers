@@ -1,8 +1,11 @@
+import { createHash } from 'node:crypto'
+
 import type { Payload } from 'payload'
 
 import { REST_GET, REST_POST } from '@payloadcms/next/routes'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { maxAttachBytes } from '@/connector/attachFile'
 import config from '@/payload.config'
 
 import { testPayload } from './helpers/payload'
@@ -30,6 +33,7 @@ const call = async (method: string, params: object, apiKey: string | null = key)
   return { body: json ? JSON.parse(json) : null, status: response.status }
 }
 
+const hashOf = (content: string) => createHash('sha256').update(content).digest('hex')
 const tool = (name: string, args: object) => call('tools/call', { arguments: args, name })
 const text = (result: Awaited<ReturnType<typeof call>>): string =>
   result.body?.result?.content?.[0]?.text ?? JSON.stringify(result.body)
@@ -218,12 +222,99 @@ describe('connector', () => {
     )
     expect(response.status).toBe(403)
   })
-  it('finds and updates files, and never creates or deletes them', async () => {
-    const names: string[] = (await call('tools/list', {})).body.result.tools.map(
-      (t: { name: string }) => t.name,
-    )
-    expect(names).toEqual(expect.arrayContaining(['findMedia', 'updateMedia']))
-    expect(names).not.toContain('createMedia')
-    expect(names).not.toContain('deleteMedia')
+  describe('files', () => {
+    let caseId: number
+    const attach = (content: string, extra: object = {}) =>
+      tool('attachFile', {
+        alt: content,
+        cases: [caseId],
+        contentBase64: Buffer.from(content).toString('base64'),
+        filename: `${content}.txt`,
+        mimeType: 'text/plain',
+        ...extra,
+      })
+
+    beforeAll(async () => {
+      caseId = (await payload.create({ collection: 'cases', data: { name: 'Connector files' } })).id
+    })
+
+    it('finds and updates files, attaches small ones, and never creates or deletes them otherwise', async () => {
+      const names: string[] = (await call('tools/list', {})).body.result.tools.map(
+        (t: { name: string }) => t.name,
+      )
+      expect(names).toEqual(expect.arrayContaining(['findMedia', 'updateMedia', 'attachFile']))
+      expect(names).not.toContain('createMedia')
+      expect(names).not.toContain('deleteMedia')
+    })
+
+    it('stores a small file and reports its hash', async () => {
+      const result = JSON.parse(
+        text(await attach('connector-file', { sha256: hashOf('connector-file') })),
+      )
+      expect(result.sha256).toBe(hashOf('connector-file'))
+      const media = await payload.findByID({ collection: 'media', id: result.id })
+      expect(media.alt).toBe('connector-file')
+    })
+
+    it('says so when the file is already stored', async () => {
+      await attach('connector-twice')
+      const result = await attach('connector-twice')
+      expect(result.body.result.isError).toBe(true)
+      expect(text(result)).toMatch(/already uploaded/i)
+    })
+
+    it('refuses a copy that does not match its hash, bad base64, or a file too large', async () => {
+      const wrong = await attach('connector-wrong', { sha256: 'c'.repeat(64) })
+      expect(text(wrong)).toMatch(/does not match/i)
+      const garbled = await attach('connector-garbled', { contentBase64: 'not base64!' })
+      expect(text(garbled)).toMatch(/not valid base64/i)
+      const large = await attach('connector-large', {
+        contentBase64: Buffer.alloc(maxAttachBytes + 1).toString('base64'),
+      })
+      expect(text(large)).toMatch(/at most/i)
+      const found = await payload.find({
+        collection: 'media',
+        where: {
+          alt: { like: 'connector-' },
+          filename: { in: ['connector-wrong.txt', 'connector-garbled.txt', 'connector-large.txt'] },
+        },
+      })
+      expect(found.totalDocs).toBe(0)
+    })
+    it("refuses a file for a case the key's owner cannot see", async () => {
+      const mine = await payload.create({ collection: 'cases', data: { name: 'Files mine' } })
+      const user = await payload.create({
+        collection: 'users',
+        data: {
+          cases: [{ case: mine.id }],
+          email: 'connector-files-limited@example.com',
+          password: 'a-long-test-password',
+        },
+      })
+      const limitedKey = 'test-connector-files-key-0000000000'
+      await payload.create({
+        collection: 'payload-mcp-api-keys',
+        data: { apiKey: limitedKey, enableAPIKey: true, user: user.id },
+      })
+      const result = await call(
+        'tools/call',
+        {
+          arguments: {
+            alt: 'Not my case',
+            cases: [caseId],
+            contentBase64: Buffer.from('connector-not-mine').toString('base64'),
+            filename: 'connector-not-mine.txt',
+            mimeType: 'text/plain',
+          },
+          name: 'attachFile',
+        },
+        limitedKey,
+      )
+      expect(result.body.result.isError).toBe(true)
+      expect(text(result)).toMatch(/case/)
+      expect(
+        await payload.count({ collection: 'media', where: { alt: { equals: 'Not my case' } } }),
+      ).toEqual({ totalDocs: 0 })
+    })
   })
 })

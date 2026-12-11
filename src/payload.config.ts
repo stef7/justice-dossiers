@@ -20,6 +20,7 @@ import { Media } from './collections/Media'
 import { Sources } from './collections/Sources'
 import { Users } from './collections/Users'
 import { accessAuth } from './connector/accessAuth'
+import { attachFileTool } from './connector/attachFile'
 import { historyTool } from './connector/history'
 import { recordTypes } from './connector/recordTypes'
 import type { Config } from './payload-types'
@@ -122,11 +123,11 @@ export default buildConfig({
             { enabled: { create: true, delete: false, find: true, update: true } },
           ]),
         ),
-        // Files are found and updated here (for example, to add a case). A new file needs its bytes,
-        // which the plugin's create tool cannot carry, so files are uploaded in the admin screen.
+        // Files are found and updated here (for example, to add a case), but a new file needs its
+        // bytes, which the plugin's create tool cannot carry: attachFile stores small ones.
         media: { enabled: { create: false, delete: false, find: true, update: true } },
       },
-      mcp: { tools: [historyTool] },
+      mcp: { tools: [historyTool, attachFileTool] },
       overrideAuth: accessAuth(),
     }),
     r2Storage({
