@@ -163,3 +163,41 @@ export const caseTimeline = async (
       Number(a.kind === 'deadline') - Number(b.kind === 'deadline'),
   )
 }
+
+/** Channels with no document to keep: a call or a meeting is recorded only as a source's text. */
+const channelsWithoutOriginals: Source['channel'][] = ['phone', 'in-person']
+
+export type MissingOriginal = {
+  case?: CaseRef
+  channel: Source['channel']
+  id: number
+  matter?: MatterRef
+  occurredAt: string
+  title: string
+}
+
+/**
+ * Every source whose original document is not stored yet, in every case the viewer can see,
+ * oldest first. Calls and meetings are left out, as they have no document.
+ */
+export const missingOriginals = async (viewer: Viewer): Promise<MissingOriginal[]> => {
+  const { docs } = await viewer.payload.find({
+    ...asViewer(viewer),
+    collection: 'sources',
+    pagination: false,
+    populate: { cases: { name: true }, matters: { reference: true, title: true } },
+    select: { case: true, channel: true, matter: true, occurredAt: true, title: true },
+    sort: 'occurredAt',
+    where: {
+      and: [{ file: { exists: false } }, { channel: { not_in: channelsWithoutOriginals } }],
+    },
+  })
+  return docs.map((doc) => ({
+    case: caseRef(doc.case),
+    channel: doc.channel,
+    id: doc.id,
+    matter: matterRef(doc.matter),
+    occurredAt: doc.occurredAt,
+    title: doc.title,
+  }))
+}
