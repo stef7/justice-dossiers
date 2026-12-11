@@ -79,10 +79,21 @@ UNIQUE = [('matters', 'reference'), ('bodies', 'name'), ('authorities', 'citatio
 
 # Text limits: (section, field) -> most characters
 LIMITS = {
+    ('authorities', 'citation'): 120,
+    ('authorities', 'title'): 150,
+    ('bodies', 'name'): 120,
+    ('bodies', 'short_name'): 30,
+    ('deadlines', 'summary'): 150,
+    ('matters', 'reference'): 40,
+    ('matters', 'title'): 120,
+    ('matters', 'other_references'): 60,
+    ('people', 'name'): 60,
+    ('people', 'aliases'): 60,
+    ('people', 'role'): 120,
+    ('sources', 'title'): 150,
     ('sources', 'summary'): 300,
     ('sources', 'pages'): 30,
-    ('people', 'role'): 120,
-    ('matters', 'other_references'): 60,
+    ('background', 'title'): 150,
 }
 
 # Version 1 fields: field -> what the loader does with it now
