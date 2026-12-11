@@ -1,0 +1,43 @@
+import type { CollectionConfig } from 'payload'
+
+import { signedInOnly } from '../access/signedIn'
+import { keepAllVersions } from './history'
+
+/**
+ * A named person who sends, receives or is copied into sources. People belong to
+ * cases rather than being shared like bodies, so a person in one case is never
+ * shown in another, such as someone known there only by a pseudonym.
+ */
+export const People: CollectionConfig = {
+  slug: 'people',
+  access: signedInOnly(),
+  admin: { defaultColumns: ['name', 'role', 'body'], useAsTitle: 'name' },
+  fields: [
+    {
+      name: 'name',
+      type: 'text',
+      admin: {
+        description:
+          'As the person signs or is named in the documents. Someone known only by role is a body, not a person.',
+      },
+      required: true,
+    },
+    {
+      name: 'aliases',
+      type: 'text',
+      admin: {
+        description: 'Other spellings or forms of the name, such as a transcript misspelling.',
+      },
+      hasMany: true,
+    },
+    {
+      name: 'role',
+      type: 'text',
+      admin: { description: 'Job title as shown in the documents.' },
+      maxLength: 120,
+    },
+    { name: 'body', type: 'relationship', relationTo: 'bodies' },
+  ],
+  trash: true,
+  versions: keepAllVersions,
+}
