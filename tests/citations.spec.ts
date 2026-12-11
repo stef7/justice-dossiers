@@ -17,7 +17,7 @@ const source = (title: string, citations: { authority: number; pinpoint?: string
       channel: 'email',
       citations,
       direction: 'received',
-      matter: matterId,
+      matter: [matterId],
       occurredAt: '2020-01-02T03:04:00.000Z',
       title,
     },

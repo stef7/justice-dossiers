@@ -12,7 +12,7 @@ const source = (data: Record<string, unknown>) =>
     collection: 'sources',
     data: {
       title: 'Dates test',
-      matter: matterId,
+      matter: [matterId],
       case: caseId,
       occurredAt: '2020-01-02T01:00:00.000Z',
       direction: 'received',

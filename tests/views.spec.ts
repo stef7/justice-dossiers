@@ -55,7 +55,7 @@ describe('deadline and timeline screens', () => {
           collection: 'sources',
           data: {
             title,
-            matter: matterId,
+            matter: [matterId],
             case: caseId,
             occurredAt,
             direction: 'received',
@@ -80,7 +80,7 @@ describe('deadline and timeline screens', () => {
         collection: 'deadlines',
         data: {
           summary,
-          matter: matterId,
+          matter: [matterId],
           case: caseId,
           owedBy: 'me',
           setBy,

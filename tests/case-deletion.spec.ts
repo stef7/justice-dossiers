@@ -39,7 +39,7 @@ describe('deleting a case', () => {
         case: doomed.id,
         channel: 'email',
         direction: 'received',
-        matter: matter.id,
+        matter: [matter.id],
         occurredAt: '2020-01-01T00:00:00.000Z',
         title: 'x',
       },

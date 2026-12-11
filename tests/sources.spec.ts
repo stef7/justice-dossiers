@@ -12,7 +12,7 @@ const hash = 'a'.repeat(64)
 
 const valid = () => ({
   title: 'Example email',
-  matter: matterId,
+  matter: [matterId],
   case: caseId,
   occurredAt: '2020-01-02T03:04:00.000Z',
   direction: 'received' as const,
@@ -87,10 +87,10 @@ describe('sources', () => {
     ).rejects.toThrow(/sha256/i)
   })
 
-  it('refuses a second source with the same hash', async () => {
+  it('accepts a second source with the same hash, as several can share one file', async () => {
     await expect(
       payload.create({ collection: 'sources', data: { ...valid(), sha256: hash } }),
-    ).rejects.toThrow(/sha256/i)
+    ).resolves.toBeTruthy()
   })
 
   describe('with a stored file', () => {
