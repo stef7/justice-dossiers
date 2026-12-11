@@ -23,6 +23,7 @@ import { accessAuth } from './connector/accessAuth'
 import { attachFileTool } from './connector/attachFile'
 import { historyTool } from './connector/history'
 import { recordTypes } from './connector/recordTypes'
+import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
 import { uploadEndpoint } from './uploads/endpoint'
 
@@ -138,7 +139,7 @@ export default buildConfig({
         // bytes, which the plugin's create tool cannot carry: attachFile stores small ones.
         media: { enabled: { create: false, delete: false, find: true, update: true } },
       },
-      mcp: { tools: [historyTool, attachFileTool] },
+      mcp: { tools: [historyTool, attachFileTool, requestUploadTool] },
       overrideAuth: accessAuth(),
     }),
     r2Storage({

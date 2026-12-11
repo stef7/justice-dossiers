@@ -8,6 +8,7 @@ import * as migration_20261211_080439_citations from './20261211_080439_citation
 import * as migration_20261211_083824_media_sha256 from './20261211_083824_media_sha256';
 import * as migration_20261211_085001_connector_media from './20261211_085001_connector_media';
 import * as migration_20261211_085020_connector_attach_file from './20261211_085020_connector_attach_file';
+import * as migration_20261211_091354_connector_request_upload from './20261211_091354_connector_request_upload';
 
 export const migrations = [
   {
@@ -58,6 +59,11 @@ export const migrations = [
   {
     up: migration_20261211_085020_connector_attach_file.up,
     down: migration_20261211_085020_connector_attach_file.down,
-    name: '20261211_085020_connector_attach_file'
+    name: '20261211_085020_connector_attach_file',
+  },
+  {
+    up: migration_20261211_091354_connector_request_upload.up,
+    down: migration_20261211_091354_connector_request_upload.down,
+    name: '20261211_091354_connector_request_upload'
   },
 ];
