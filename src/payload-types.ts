@@ -73,6 +73,7 @@ export interface Config {
     cases: Case;
     bodies: Body;
     matters: Matter;
+    people: Person;
     sources: Source;
     deadlines: Deadline;
     authorities: Authority;
@@ -95,6 +96,7 @@ export interface Config {
     cases: CasesSelect<false> | CasesSelect<true>;
     bodies: BodiesSelect<false> | BodiesSelect<true>;
     matters: MattersSelect<false> | MattersSelect<true>;
+    people: PeopleSelect<false> | PeopleSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
     deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
     authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
@@ -330,12 +332,80 @@ export interface Source {
    * When it was sent, received or made.
    */
   occurredAt: string;
-  direction: 'sent' | 'received' | 'internal';
+  /**
+   * Between others: passed between other people, such as a released email. Published: made public, such as an article.
+   */
+  direction: 'sent' | 'received' | 'internal' | 'between-others' | 'published';
   channel: 'email' | 'web-form' | 'portal' | 'phone' | 'post' | 'in-person' | 'publication';
   /**
-   * Who it was sent to or received from, if not the body of the matter.
+   * Who sent or made it.
    */
-  counterpart?: (number | null) | Body;
+  from?:
+    | ({
+        relationTo: 'people';
+        value: number | Person;
+      } | null)
+    | ({
+        relationTo: 'bodies';
+        value: number | Body;
+      } | null);
+  /**
+   * Whom the sender acted for, such as "as authorised agent for".
+   */
+  onBehalfOf?:
+    | ({
+        relationTo: 'people';
+        value: number | Person;
+      } | null)
+    | ({
+        relationTo: 'bodies';
+        value: number | Body;
+      } | null);
+  /**
+   * Who it was sent to.
+   */
+  to?:
+    | (
+        | {
+            relationTo: 'people';
+            value: number | Person;
+          }
+        | {
+            relationTo: 'bodies';
+            value: number | Body;
+          }
+      )[]
+    | null;
+  /**
+   * Who was copied in.
+   */
+  cc?:
+    | (
+        | {
+            relationTo: 'people';
+            value: number | Person;
+          }
+        | {
+            relationTo: 'bodies';
+            value: number | Body;
+          }
+      )[]
+    | null;
+  /**
+   * Who was blind copied.
+   */
+  bcc?:
+    | (
+        | {
+            relationTo: 'people';
+            value: number | Person;
+          }
+        | {
+            relationTo: 'bodies';
+            value: number | Body;
+          }
+      )[]
+    | null;
   file?: (number | null) | Media;
   /**
    * SHA-256 of the original, as 64 lowercase hex characters. Filled in from the stored file, if there is one.
@@ -387,6 +457,30 @@ export interface Term {
    * One line on when to use this term.
    */
   meaning?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people".
+ */
+export interface Person {
+  id: number;
+  case?: (number | Case)[] | null;
+  /**
+   * As the person signs or is named in the documents. Someone known only by role is a body, not a person.
+   */
+  name: string;
+  /**
+   * Other spellings or forms of the name, such as a transcript misspelling.
+   */
+  aliases?: string[] | null;
+  /**
+   * Job title as shown in the documents.
+   */
+  role?: string | null;
+  body?: (number | null) | Body;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -508,6 +602,20 @@ export interface PayloadMcpApiKey {
      */
     update?: boolean | null;
   };
+  people?: {
+    /**
+     * Allow clients to find people.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create people.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update people.
+     */
+    update?: boolean | null;
+  };
   sources?: {
     /**
      * Allow clients to find sources.
@@ -611,6 +719,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'matters';
         value: number | Matter;
+      } | null)
+    | ({
+        relationTo: 'people';
+        value: number | Person;
       } | null)
     | ({
         relationTo: 'sources';
@@ -782,6 +894,20 @@ export interface MattersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people_select".
+ */
+export interface PeopleSelect<T extends boolean = true> {
+  case?: T;
+  name?: T;
+  aliases?: T;
+  role?: T;
+  body?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sources_select".
  */
 export interface SourcesSelect<T extends boolean = true> {
@@ -793,7 +919,11 @@ export interface SourcesSelect<T extends boolean = true> {
   occurredAt?: T;
   direction?: T;
   channel?: T;
-  counterpart?: T;
+  from?: T;
+  onBehalfOf?: T;
+  to?: T;
+  cc?: T;
+  bcc?: T;
   file?: T;
   sha256?: T;
   text?: T;
@@ -894,6 +1024,13 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         update?: T;
       };
   matters?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  people?:
     | T
     | {
         find?: T;
