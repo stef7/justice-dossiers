@@ -1,0 +1,78 @@
+/*
+ * Peeks. Colours come from the admin screen's theme where there is one, so they follow light
+ * and dark mode, with plain fallbacks for a page outside it.
+ */
+.peek {
+  position: relative;
+}
+
+.peek__link {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 0.2em;
+}
+
+.peek__card {
+  background: var(--theme-elevation-0, #fff);
+  border: 1px solid var(--theme-elevation-150, #ccc);
+  border-radius: 4px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  color: var(--theme-text, #111);
+  display: flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+  font-weight: normal;
+  gap: 0.35rem;
+  line-height: 1.4;
+  max-height: min(24rem, 60vh);
+  overflow: auto;
+  padding: 0.75rem 2rem 0.75rem 0.75rem;
+  position: fixed;
+  text-align: left;
+  white-space: normal;
+  width: min(22rem, calc(100vw - 1rem));
+}
+
+.peek__close {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 0.25rem;
+  position: absolute;
+  right: 0.4rem;
+  top: 0.4rem;
+}
+
+.peek__kind,
+.peek__label,
+.peek__muted {
+  color: var(--theme-elevation-500, #666);
+  font-size: 0.75rem;
+}
+
+.peek__kind {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.peek__title {
+  font-weight: 600;
+}
+
+.peek__facts {
+  display: grid;
+  gap: 0.2rem 0.6rem;
+  grid-template-columns: max-content 1fr;
+}
+
+.peek__fact {
+  display: contents;
+}
+
+.peek__excerpt {
+  border-top: 1px solid var(--theme-elevation-100, #eee);
+  padding-top: 0.35rem;
+}
