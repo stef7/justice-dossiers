@@ -1,4 +1,5 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-d1-sqlite'
+import { keepLinkedRows } from '../db/keepLinkedRows'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.run(sql`CREATE TABLE \`terms\` (
@@ -60,6 +61,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+  const restoreLinkedRows = await keepLinkedRows(db, ['sources', '_sources_v', 'payload_locked_documents_rels'])
   await db.run(sql`DROP TABLE \`terms\`;`)
   await db.run(sql`DROP TABLE \`_terms_v\`;`)
   await db.run(sql`PRAGMA foreign_keys=OFF;`)
@@ -181,4 +183,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   await db.run(sql`ALTER TABLE \`payload_mcp_api_keys\` DROP COLUMN \`terms_find\`;`)
   await db.run(sql`ALTER TABLE \`payload_mcp_api_keys\` DROP COLUMN \`terms_create\`;`)
   await db.run(sql`ALTER TABLE \`payload_mcp_api_keys\` DROP COLUMN \`terms_update\`;`)
+  await restoreLinkedRows()
 }
