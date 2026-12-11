@@ -20,16 +20,17 @@ and this file needs updating.
 Each needs a decision from the owner before the items it affects are loaded. Re-check each one
 against the current schema: some may be fixed by the time you read this.
 
-| Gap                                              | Shows up as                                                                                | Options to put to the owner                                                                  |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| No reference for matters the body never numbered | A complaint or enquiry with no number, where `reference` is required and unique            | A convention for self-made references, such as a prefix that can't clash with any body's own |
-| No document kind on sources                      | A decision, a submission, a draft or a web capture, which `channel` alone doesn't describe | Add a Source kind field, or record it in the title                                           |
-| No time for some sources                         | A letter dated but not timed, where `occurredAt` is a date and time                        | A convention, such as midday local time plus a note, or make the time optional               |
-| Counterparts must be bodies                      | A named person, such as an expert or an officer                                            | Add a People type, or keep names in the text                                                 |
-| No home for documents outside a proceeding       | Background reading, reports, articles                                                      | A "Background" matter per case, or let a source stand without a matter                       |
-| No home for findings or arguments                | Conclusions that rest on several sources                                                   | A Findings type that points to its sources, or keep them in drafts                           |
-| No home for observations                         | A web page seen to change, with a capture                                                  | Record each as a source with its URL and capture, or a separate type                         |
-| One file, several communications                 | An email thread saved as one document                                                      | One source per email with only the first holding the file, or one source per document        |
+| Gap                                              | Shows up as                                                                                              | Options to put to the owner                                                                  |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| No reference for matters the body never numbered | A complaint or enquiry with no number, where `reference` is required and unique                          | A convention for self-made references, such as a prefix that can't clash with any body's own |
+| No document kind on sources                      | A decision, a submission, a draft or a web capture, which `channel` alone doesn't describe               | Add a Source kind field, or record it in the title                                           |
+| No time for some sources                         | A letter dated but not timed, where `occurredAt` is a date and time                                      | A convention, such as midday local time plus a note, or make the time optional               |
+| Counterparts must be bodies                      | A named person, such as an expert or an officer                                                          | Add a People type, or keep names in the text                                                 |
+| No home for documents outside a proceeding       | Background reading, reports, articles                                                                    | A "Background" matter per case, or let a source stand without a matter                       |
+| No home for findings or arguments                | Conclusions that rest on several sources                                                                 | A Findings type that points to its sources, or keep them in drafts                           |
+| No home for observations                         | A web page seen to change, with a capture                                                                | Record each as a source with its URL and capture, or a separate type                         |
+| One file, several communications                 | An email thread saved as one document                                                                    | One source per email with only the first holding the file, or one source per document        |
+| No record of where a fact came in                | A `via` entry: a fact typed, a file uploaded or a development reported in a chat, with its link and date | A provenance field on sources (chat link, date, what happened), or a note in the text        |
 
 ## Conventions to agree before the first batch
 
