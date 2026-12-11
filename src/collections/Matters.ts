@@ -11,14 +11,16 @@ import { termField } from './Terms'
 export const Matters: CollectionConfig = {
   slug: 'matters',
   access: signedInOnly({ audience: true }),
-  admin: { defaultColumns: ['reference', 'title', 'kind', 'body'], useAsTitle: 'reference' },
+  admin: { defaultColumns: ['title', 'reference', 'kind', 'body'], useAsTitle: 'title' },
   fields: [
     audienceField,
     {
       name: 'reference',
       type: 'text',
-      admin: { description: "The body's own reference for this matter, exactly as it writes it." },
-      required: true,
+      admin: {
+        description:
+          "The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none: the matter then shows as Matter #, then its number in this app, such as Matter #42.",
+      },
       unique: true,
     },
     {

@@ -292,9 +292,9 @@ export interface Matter {
    */
   audience?: ('everyone' | 'core') | null;
   /**
-   * The body's own reference for this matter, exactly as it writes it.
+   * The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none: the matter then shows as Matter #, then its number in this app, such as Matter #42.
    */
-  reference: string;
+  reference?: string | null;
   /**
    * Other references for the same matter, such as a second body's number, another spelling, or the self-made one it had before.
    */
