@@ -135,7 +135,12 @@ sources: # one document or communication: an email, letter, decision, call
     counterpart: b-example # who it was sent to or received from, if not the matter's body
     original:
       filename: '' # exact filename in this project, or null
-      held_where: project # project | chat-upload | email-only | elsewhere | unknown
+      held_where: project # project | chat-upload | email-only | online | elsewhere | unknown
+      # email-only: only in my forwarded-mail inbox (not Gmail). online: public on the web.
+      locator: null # where to fetch it if not in this project, or null if not known:
+      # email-only: mailbox, sender, subject and date. online: public URL, plus an archive URL if
+      # known. elsewhere: a Google Drive path or a short description.
+      size_bytes: null # file size, or null if not known (over 50 MB is uploaded by hand)
       sha256: null # only if a document states it
       pages: null
     part_of: s-other # if this is one email inside a thread document
