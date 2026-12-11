@@ -8,4 +8,5 @@ export const recordTypes = [
   'deadlines',
   'matters',
   'sources',
+  'terms',
 ] as const satisfies readonly CollectionSlug[]

@@ -18,6 +18,7 @@ import { Deadlines } from './collections/Deadlines'
 import { Matters } from './collections/Matters'
 import { Media } from './collections/Media'
 import { Sources } from './collections/Sources'
+import { Terms } from './collections/Terms'
 import { Users } from './collections/Users'
 import { accessAuth } from './connector/accessAuth'
 import { attachFileTool } from './connector/attachFile'
@@ -98,7 +99,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Cases, Bodies, Matters, Sources, Deadlines, Authorities],
+  collections: [Users, Media, Cases, Bodies, Matters, Sources, Deadlines, Authorities, Terms],
   editor: lexicalEditor(),
   // Lets an assistant upload a file with a link from the connector's requestUpload tool.
   endpoints: [uploadEndpoint],
