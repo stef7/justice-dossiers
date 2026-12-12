@@ -1,0 +1,206 @@
+name: move-database
+
+# Copies the app's database to a new one at another location, with an empty file bucket beside
+# it. Runs only when started by hand (Actions, move-database, Run workflow). It never switches
+# the app over: a pull request pointing wrangler.jsonc at the new names does that, afterwards.
+#
+# This repository is public, so its logs are too. Each step shows names and counts only: every
+# database ID is masked as soon as it is known, and every wrangler line passes through `hide`,
+# which blanks links and IDs. Wrangler's download link to the export never reaches the log.
+on:
+  workflow_dispatch:
+    inputs:
+      location:
+        description: Where the new database and bucket go (a Cloudflare location hint)
+        type: choice
+        options: [oc, apac, weur, eeur, wnam, enam]
+        default: oc
+
+run-name: Move database to ${{ inputs.location }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash -o pipefail -e {0}
+
+concurrency:
+  group: move-database
+  cancel-in-progress: false
+
+jobs:
+  move:
+    name: Copy database to ${{ inputs.location }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      LOCATION: ${{ inputs.location }}
+      NO_COLOR: '1'
+      FORCE_COLOR: '0'
+      # Blanks links and IDs in anything printed.
+      HIDE: >-
+        s#[a-zA-Z]+://[^[:space:]]+#<link hidden>#g;
+        s#[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}#<id hidden>#g;
+        s#[0-9a-fA-F]{32}#<id hidden>#g
+      # Wrangler runs from an empty folder, so it finds databases by name through the API, not
+      # through wrangler.jsonc, whose database ID is a placeholder until a deploy fills it in.
+      WRANGLER: ${{ github.workspace }}/node_modules/.bin/wrangler
+      DUMP: dump.sql
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+
+      - name: Read names from wrangler.jsonc
+        id: names
+        run: |
+          from=$(grep -o '"database_name": *"[^"]*"' wrangler.jsonc | head -1 | cut -d'"' -f4)
+          bucket=$(grep -o '"bucket_name": *"[^"]*"' wrangler.jsonc | head -1 | cut -d'"' -f4)
+          [ -n "$from" ] && [ -n "$bucket" ]
+          {
+            echo "from=$from"
+            echo "to=$from-$LOCATION"
+            echo "to_bucket=$bucket-$LOCATION"
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - name: Look up database IDs and mask them
+        id: ids
+        working-directory: ${{ runner.temp }}
+        env:
+          FROM: ${{ steps.names.outputs.from }}
+          TO: ${{ steps.names.outputs.to }}
+        run: |
+          "$WRANGLER" d1 list --json >list.json 2> >(sed -E "$HIDE" >&2)
+          jq -r '.[].uuid' list.json | sed 's/^/::add-mask::/'
+          from_id=$(jq -r --arg n "$FROM" '.[] | select(.name == $n) | .uuid' list.json)
+          to_id=$(jq -r --arg n "$TO" '.[] | select(.name == $n) | .uuid' list.json)
+          rm list.json
+          [ -n "$from_id" ] || { echo "::error::No database named $FROM"; exit 1; }
+          echo "Found $FROM"
+          echo "target_exists=$([ -n "$to_id" ] && echo yes || echo no)" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Check ${{ steps.names.outputs.from }} stores no files
+        working-directory: ${{ runner.temp }}
+        env:
+          FROM: ${{ steps.names.outputs.from }}
+        run: |
+          files=$("$WRANGLER" d1 execute "$FROM" --remote --json --command 'select count(*) as n from media' 2> >(sed -E "$HIDE" >&2) | jq -r '.[0].results[0].n')
+          echo "Files stored: $files"
+          [ "$files" = 0 ] || { echo "::error::$FROM holds $files files; copying files is not supported yet"; exit 1; }
+
+      - name: Check ${{ steps.names.outputs.to }} (exists = ${{ steps.ids.outputs.target_exists }})
+        id: target
+        if: steps.ids.outputs.target_exists == 'yes'
+        working-directory: ${{ runner.temp }}
+        env:
+          TO: ${{ steps.names.outputs.to }}
+        run: |
+          # A database left by an earlier attempt that holds no accounts is unfinished: start
+          # again. One that holds accounts may be in use, so it is left alone.
+          has_users=$("$WRANGLER" d1 execute "$TO" --remote --json --command "select count(*) as n from sqlite_master where type = 'table' and name = 'users'" 2> >(sed -E "$HIDE" >&2) | jq -r '.[0].results[0].n')
+          accounts=0
+          if [ "$has_users" != 0 ]; then
+            accounts=$("$WRANGLER" d1 execute "$TO" --remote --json --command 'select count(*) as n from users' 2> >(sed -E "$HIDE" >&2) | jq -r '.[0].results[0].n')
+          fi
+          echo "Accounts in $TO: $accounts"
+          [ "$accounts" = 0 ] || { echo "::error::$TO already holds accounts; delete it by hand to copy again"; exit 1; }
+          echo "::notice::$TO is left from an earlier attempt and holds no accounts: replacing it"
+
+      - name: Remove unfinished ${{ steps.names.outputs.to }}
+        if: steps.ids.outputs.target_exists == 'yes'
+        working-directory: ${{ runner.temp }}
+        env:
+          TO: ${{ steps.names.outputs.to }}
+        run: '"$WRANGLER" d1 delete "$TO" --skip-confirmation 2>&1 | sed -E "$HIDE"'
+
+      - name: Create database ${{ steps.names.outputs.to }} in ${{ inputs.location }}
+        working-directory: ${{ runner.temp }}
+        env:
+          TO: ${{ steps.names.outputs.to }}
+        run: |
+          "$WRANGLER" d1 create "$TO" --location "$LOCATION" 2>&1 | sed -E "$HIDE"
+          "$WRANGLER" d1 list --json 2>/dev/null | jq -r --arg n "$TO" '.[] | select(.name == $n) | "::add-mask::" + .uuid'
+
+      - name: Export ${{ steps.names.outputs.from }}
+        working-directory: ${{ runner.temp }}
+        env:
+          FROM: ${{ steps.names.outputs.from }}
+          # Wrangler logs the export's download link at the default level: keep only errors.
+          WRANGLER_LOG: error
+        run: |
+          "$WRANGLER" d1 export "$FROM" --remote --output "$DUMP" --skip-confirmation 2>&1 | sed -E "$HIDE"
+          echo "Export: $(wc -c <"$DUMP") bytes, $(grep -c '^CREATE TABLE' "$DUMP") tables, $(grep -c '^INSERT INTO' "$DUMP") rows"
+          echo "Rows per table:"
+          grep -oE '^INSERT INTO "[^"]+"' "$DUMP" | cut -d'"' -f2 | sort | uniq -c | sort -rn
+
+      - name: Import into ${{ steps.names.outputs.to }}
+        working-directory: ${{ runner.temp }}
+        env:
+          TO: ${{ steps.names.outputs.to }}
+        run: '"$WRANGLER" d1 execute "$TO" --remote --file "$DUMP" --yes 2>&1 | sed -E "$HIDE"'
+
+      - name: Compare row counts, ${{ steps.names.outputs.from }} against ${{ steps.names.outputs.to }}
+        working-directory: ${{ runner.temp }}
+        env:
+          FROM: ${{ steps.names.outputs.from }}
+          TO: ${{ steps.names.outputs.to }}
+        run: |
+          count() {
+            local tables sql
+            tables=$("$WRANGLER" d1 execute "$1" --remote --json --command "select name from sqlite_master where type = 'table' and name not like '\_cf\_%' escape '\' and name not like 'sqlite\_%' escape '\'" 2> >(sed -E "$HIDE" >&2) | jq -r '.[0].results[].name')
+            # One row with a column per table: D1 refuses long chains of UNION ALL.
+            sql=$(for t in $tables; do printf '(select count(*) from "%s") as "%s", ' "$t" "$t"; done)
+            "$WRANGLER" d1 execute "$1" --remote --json --command "select ${sql%, }" 2> >(sed -E "$HIDE" >&2) |
+              jq -r '.[0].results[0] | to_entries[] | "\(.key) \(.value)"' | LC_ALL=C sort
+          }
+          count "$FROM" >from.txt
+          count "$TO" >to.txt
+          {
+            echo "### Row counts"
+            echo
+            echo "| Table | $FROM | $TO |"
+            echo "| --- | ---: | ---: |"
+            LC_ALL=C join -a1 -a2 -e '-' -o 0,1.2,2.2 from.txt to.txt | awk '{ mark = ($2 == $3) ? "" : " ⚠️"; print "| " $1 mark " | " $2 " | " $3 " |" }'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if ! diff from.txt to.txt >/dev/null; then
+            echo "::error::Row counts differ between $FROM and $TO (see the summary)"
+            exit 1
+          fi
+          echo "::notice::All $(wc -l <from.txt) tables match: $(awk '{ n += $2 } END { print n }' from.txt) rows"
+
+      - name: Create bucket ${{ steps.names.outputs.to_bucket }} in ${{ inputs.location }}
+        working-directory: ${{ runner.temp }}
+        env:
+          BUCKET: ${{ steps.names.outputs.to_bucket }}
+        run: |
+          if "$WRANGLER" r2 bucket info "$BUCKET" >/dev/null 2>&1; then
+            echo "::notice::Bucket $BUCKET already exists"
+          else
+            "$WRANGLER" r2 bucket create "$BUCKET" --location "$LOCATION" 2>&1 | sed -E "$HIDE"
+          fi
+
+      - name: Show where ${{ steps.names.outputs.to }} runs
+        working-directory: ${{ runner.temp }}
+        env:
+          TO: ${{ steps.names.outputs.to }}
+          BUCKET: ${{ steps.names.outputs.to_bucket }}
+        run: |
+          region=$("$WRANGLER" d1 info "$TO" --json 2> >(sed -E "$HIDE" >&2) | jq -r '.running_in_region // "unknown"')
+          echo "::notice::$TO runs in $region"
+          {
+            echo
+            echo "### Next"
+            echo
+            echo "$TO runs in **$region**. Nothing uses it yet: point \`wrangler.jsonc\` at \`$TO\` and \`$BUCKET\` in a pull request to switch the app over. Edits made in the app before that deploy are not copied."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the export
+        if: always()
+        working-directory: ${{ runner.temp }}
+        run: rm -f "$DUMP" && echo "Export deleted"
