@@ -1,4 +1,7 @@
 import type { CollectionConfig, TextFieldSingleValidation } from 'payload'
+
+import type { Case } from '../payload-types'
+import type { CheckIn } from './checkIn'
 import { text } from 'payload/shared'
 
 import { isOwner } from '../access/owner'
@@ -43,9 +46,9 @@ export const Cases: CollectionConfig = {
       },
       maxLength: 40,
       validate: ((value, options) =>
-        (options.siblingData as { pseudonymous?: boolean }).pseudonymous && !value
+        options.siblingData.pseudonymous && !value
           ? 'Give the pseudonym the case runs under.'
-          : text(value, options)) satisfies TextFieldSingleValidation,
+          : text(value, options)) satisfies CheckIn<Case, TextFieldSingleValidation>,
     },
     {
       name: 'protectWords',
