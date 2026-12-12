@@ -9,6 +9,13 @@ export type Viewer = { payload: Payload; user: PayloadRequest['user'] }
 const asViewer = ({ user }: Viewer) => ({ depth: 1, overrideAccess: false, user }) as const
 
 type MatterRef = Pick<Matter, 'id' | 'reference' | 'title'>
+
+/**
+ * What to call a matter in a list: the body's reference, or its number here if it gave none.
+ * Nothing when there is no matter.
+ */
+export const matterLabel = (matter: Pick<Matter, 'id' | 'reference'> | null | undefined) =>
+  matter ? matter.reference || `Matter #${matter.id}` : null
 type CaseRef = Pick<Case, 'id' | 'name'>
 
 /**
@@ -91,7 +98,7 @@ export const visibleCases = async (viewer: Viewer): Promise<CaseRef[]> => {
   return docs
 }
 
-/** The matters in one case, by reference. */
+/** The matters in one case, by reference, then title. */
 export const caseMatters = async (viewer: Viewer, caseId: number): Promise<MatterRef[]> => {
   const { docs } = await viewer.payload.find({
     ...asViewer(viewer),
@@ -99,7 +106,7 @@ export const caseMatters = async (viewer: Viewer, caseId: number): Promise<Matte
     depth: 0,
     pagination: false,
     select: { reference: true, title: true },
-    sort: 'reference',
+    sort: ['reference', 'title'],
     where: { case: { equals: caseId } },
   })
   return docs

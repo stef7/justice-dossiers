@@ -4,7 +4,7 @@ import Link from 'next/link'
 
 import type { Source } from '../payload-types'
 import { formatWhen } from './dates'
-import { missingOriginals, sourcesWithOriginals } from './records'
+import { matterLabel, missingOriginals, sourcesWithOriginals } from './records'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 
 const channelLabel: Record<NonNullable<Source['channel']>, string> = {
@@ -86,7 +86,7 @@ export const MissingOriginalsView = async (props: AdminViewServerProps) => {
                               `/timeline?case=${source.case.id}&matter=${source.matter.id}`,
                             )}
                           >
-                            {source.matter.reference}
+                            {matterLabel(source.matter)}
                           </Link>{' '}
                           {source.matter.title}
                         </div>

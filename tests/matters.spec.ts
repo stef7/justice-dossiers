@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { testPayload } from './helpers/payload'
+import { matterLabel } from '../src/views/records'
 
 let payload: Payload
 let bodyId: number
@@ -81,5 +82,20 @@ describe('matters', () => {
         },
       }),
     ).rejects.toThrow(/reference/i)
+  })
+
+  it('takes matters with no reference, as many as needed', async () => {
+    const make = (title: string) =>
+      payload.create({
+        collection: 'matters',
+        data: { title, kind: 'complaint', body: bodyId, case: caseId },
+      })
+    const first = await make('Unnumbered complaint')
+    const second = await make('Another unnumbered complaint')
+    expect(first.reference ?? null).toBeNull()
+    expect(second.id).not.toBe(first.id)
+    expect(matterLabel(first)).toBe(`Matter #${first.id}`)
+    expect(matterLabel({ id: 1, reference: 'REQ-0001' })).toBe('REQ-0001')
+    expect(matterLabel(null)).toBeNull()
   })
 })

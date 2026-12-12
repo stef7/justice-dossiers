@@ -14,7 +14,7 @@ const inSameCase: Validate = async (value, { req, siblingData }) => {
       .catch(() => undefined)
     if (!matter) return 'No such matter.'
     if (caseId != null && String(idOf(matter.case)) !== String(caseId)) {
-      return `${matter.reference} is in another case.`
+      return `${matter.reference || matter.title} is in another case.`
     }
   }
   return true
