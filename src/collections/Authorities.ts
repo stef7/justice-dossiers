@@ -24,8 +24,22 @@ export const Authorities: CollectionConfig = {
       required: true,
     },
     { name: 'title', type: 'text', maxLength: 150 },
+    {
+      name: 'shortName',
+      type: 'text',
+      admin: { description: 'What it is called for short, such as "FOI Act".' },
+      maxLength: 40,
+    },
     { name: 'url', type: 'text', maxLength: 2048 },
     { name: 'note', type: 'textarea', maxLength: 500 },
+    {
+      name: 'provisions',
+      type: 'join',
+      admin: { defaultColumns: ['section', 'reminder'] },
+      collection: 'provisions',
+      label: 'Sections recorded',
+      on: 'authority',
+    },
     {
       name: 'citedBySources',
       type: 'join',

@@ -19,6 +19,7 @@ import { Deadlines } from './collections/Deadlines'
 import { Matters } from './collections/Matters'
 import { Media } from './collections/Media'
 import { People } from './collections/People'
+import { Provisions } from './collections/Provisions'
 import { Sources } from './collections/Sources'
 import { Terms } from './collections/Terms'
 import { Users } from './collections/Users'
@@ -131,6 +132,7 @@ export default buildConfig({
     Sources,
     Deadlines,
     Authorities,
+    Provisions,
     Terms,
   ],
   editor: lexicalEditor(),
@@ -149,8 +151,8 @@ export default buildConfig({
   db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
   ...(isProduction ? { logger: cloudflareLogger } : {}),
   plugins: [
-    // Matters, sources and deadlines each belong to one case. Bodies and
-    // authorities are shared, so each is recorded once for every case.
+    // Matters, sources and deadlines each belong to one case. Bodies,
+    // authorities and their provisions are shared, so each is recorded once for every case.
     multiTenantPlugin<Config>({
       // Deleting a case for good must not silently delete everything in it.
       cleanupAfterTenantDelete: false,
