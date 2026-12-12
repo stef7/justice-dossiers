@@ -143,6 +143,68 @@ export type TimelineEntry =
       summary: string
     }
 
+const matterPopulate = { matters: { reference: true, title: true } } as const
+
+/** A case's sources, as timeline entries. */
+const sourceEntries = async (viewer: Viewer, where: Where, matterId?: number) => {
+  const sources = await viewer.payload.find({
+    ...asViewer(viewer),
+    collection: 'sources',
+    pagination: false,
+    populate: matterPopulate,
+    select: {
+      channel: true,
+      datePrecision: true,
+      direction: true,
+      matter: true,
+      occurredAt: true,
+      occurredBy: true,
+      title: true,
+    },
+    where,
+  })
+  return sources.docs.map((doc): TimelineEntry => ({
+    at: doc.occurredAt ?? null,
+    by: doc.occurredBy ?? null,
+    channel: doc.channel,
+    direction: doc.direction,
+    id: doc.id,
+    kind: 'source',
+    precision: doc.datePrecision,
+    matter: matterRef(doc.matter, matterId),
+    title: doc.title,
+  }))
+}
+
+/** A case's deadlines, as timeline entries on the day they fall due. */
+const deadlineEntries = async (viewer: Viewer, where: Where, today: string, matterId?: number) => {
+  const deadlines = await viewer.payload.find({
+    ...asViewer(viewer),
+    collection: 'deadlines',
+    pagination: false,
+    populate: { ...matterPopulate, ...owedByPopulate },
+    select: { dueOn: true, matter: true, metBy: true, owedBy: true, summary: true },
+    where,
+  })
+  return deadlines.docs.map((doc): TimelineEntry => ({
+    at: doc.dueOn,
+    id: doc.id,
+    kind: 'deadline',
+    matter: matterRef(doc.matter, matterId),
+    owedBy: partyRef(doc.owedBy),
+    status: deadlineStatus(doc, today),
+    summary: doc.summary,
+  }))
+}
+
+/**
+ * Oldest first, with unknown dates last. On the same moment, what happened comes before
+ * what fell due.
+ */
+const byTime = (a: TimelineEntry, b: TimelineEntry) =>
+  (time(a.at) === time(b.at) ? 0 : time(a.at) - time(b.at)) ||
+  Number(a.kind === 'deadline') - Number(b.kind === 'deadline')
+
 /**
  * One case's sources, and its deadlines on the day they fall due, in date order. With a matter,
  * only that matter's. Nothing is returned for a case the viewer cannot see.
@@ -157,63 +219,11 @@ export const caseTimeline = async (
       ...(matterId === undefined ? [] : ([{ matter: { equals: matterId } }] as Where[])),
     ],
   }
-  const populate = { matters: { reference: true, title: true } } as const
   const [sources, deadlines] = await Promise.all([
-    viewer.payload.find({
-      ...asViewer(viewer),
-      collection: 'sources',
-      pagination: false,
-      populate,
-      select: {
-        channel: true,
-        datePrecision: true,
-        direction: true,
-        matter: true,
-        occurredAt: true,
-        occurredBy: true,
-        title: true,
-      },
-      where,
-    }),
-    viewer.payload.find({
-      ...asViewer(viewer),
-      collection: 'deadlines',
-      pagination: false,
-      populate: { ...populate, ...owedByPopulate },
-      select: { dueOn: true, matter: true, metBy: true, owedBy: true, summary: true },
-      where,
-    }),
+    sourceEntries(viewer, where, matterId),
+    deadlineEntries(viewer, where, today, matterId),
   ])
-  const entries: TimelineEntry[] = [
-    ...sources.docs.map((doc) => ({
-      at: doc.occurredAt ?? null,
-      by: doc.occurredBy ?? null,
-      channel: doc.channel,
-      direction: doc.direction,
-      id: doc.id,
-      kind: 'source' as const,
-      precision: doc.datePrecision,
-      matter: matterRef(doc.matter, matterId),
-      title: doc.title,
-    })),
-    ...deadlines.docs.map((doc) => ({
-      at: doc.dueOn,
-      id: doc.id,
-      kind: 'deadline' as const,
-      matter: matterRef(doc.matter, matterId),
-      owedBy: partyRef(doc.owedBy),
-      status: deadlineStatus(doc, today),
-      summary: doc.summary,
-    })),
-  ]
-  // Oldest first, with unknown dates last. On the same moment, what happened comes before
-  // what fell due.
-  // oxlint-disable-next-line unicorn/no-array-sort -- sorts a fresh local array; toSorted is not in the ES2022 types
-  return entries.sort(
-    (a, b) =>
-      (time(a.at) === time(b.at) ? 0 : time(a.at) - time(b.at)) ||
-      Number(a.kind === 'deadline') - Number(b.kind === 'deadline'),
-  )
+  return [...sources, ...deadlines].toSorted(byTime)
 }
 
 /** A moment to sort by: an unknown one sorts after every known one. */
