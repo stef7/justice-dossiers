@@ -162,4 +162,33 @@ describe('mentions of the records in a case', () => {
       },
     ])
   })
+
+  it('links a recorded section, and peeks at it with its reminders', async () => {
+    await payload.update({ collection: 'authorities', id: actId, data: { shortName: 'MT Act' } })
+    const recorded = await payload.create({
+      collection: 'provisions',
+      data: {
+        authority: actId,
+        reminder: 'Personal privacy exemption',
+        section: '14',
+        subsections: [{ pinpoint: '(2)', reminder: 'Consult the person first' }],
+        what: 'Exempts personal information whose release would be unreasonable.',
+      },
+    })
+    const { parts } = await sourceMentions(viewer(plain), source(), 'the MT Act s 14(2) applies')
+    expect(linked(parts)).toStrictEqual([
+      { ref: { id: recorded.id, label: 's 14(2)', type: 'provisions' }, text: 's 14(2)' },
+    ])
+    const seen = await peek(viewer(plain), 'provisions', recorded.id)
+    expect(seen).toMatchObject({
+      excerpt: 'Exempts personal information whose release would be unreasonable.',
+      facts: [
+        { label: 'Of', refs: [{ id: actId, type: 'authorities' }] },
+        { label: '(2)', text: 'Consult the person first' },
+      ],
+      gist: 'Personal privacy exemption',
+      kind: 'Section',
+      ref: { id: recorded.id, label: 's 14', type: 'provisions' },
+    })
+  })
 })
