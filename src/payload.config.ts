@@ -29,6 +29,9 @@ import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
 import { uploadEndpoint } from './uploads/endpoint'
 
+/** Only an owner may set this field. */
+const ownerField = ({ req }: { req: { user: Parameters<typeof isOwner>[0] } }) => isOwner(req.user)
+
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 const realpath = (value: string) => {
@@ -140,7 +143,21 @@ export default buildConfig({
         sources: {},
       },
       tenantField: { name: 'case', label: 'Case' },
-      tenantsArrayField: { arrayFieldName: 'cases', arrayTenantFieldName: 'case' },
+      tenantsArrayField: {
+        arrayFieldName: 'cases',
+        arrayTenantFieldName: 'case',
+        rowFields: [
+          {
+            name: 'core',
+            type: 'checkbox',
+            // Only an owner decides who is in a case's core group.
+            access: { create: ownerField, update: ownerField },
+            admin: { description: 'Can see records marked core in this case.' },
+            defaultValue: false,
+            label: 'Core group',
+          },
+        ],
+      },
       tenantsSlug: 'cases',
       userHasAccessToAllTenants: isOwner,
     }),

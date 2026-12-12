@@ -4,6 +4,7 @@ import type {
   TextFieldSingleValidation,
 } from 'payload'
 
+import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { sha256Hex } from '../files/sha256'
 
@@ -38,9 +39,10 @@ const notUploadedBefore: TextFieldSingleValidation = async (value, { id, req }) 
 export const Media: CollectionConfig = {
   slug: 'media',
   // Private by default. Which cases a file belongs to is added by the case plugin.
-  access: signedInOnly(),
+  access: signedInOnly({ audience: true }),
   admin: { defaultColumns: ['filename', 'alt', 'sha256'] },
   fields: [
+    audienceField,
     {
       name: 'alt',
       type: 'text',

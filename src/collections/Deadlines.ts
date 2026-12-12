@@ -6,6 +6,7 @@ import type {
   Validate,
 } from 'payload'
 
+import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
@@ -31,12 +32,13 @@ const setBySourceOrRule: Validate = (value, { siblingData }) =>
 /** Something owed by a date, set by a source or a rule, and met by another source. */
 export const Deadlines: CollectionConfig = {
   slug: 'deadlines',
-  access: signedInOnly(),
+  access: signedInOnly({ audience: true }),
   admin: {
     defaultColumns: ['summary', 'matter', 'owedBy', 'dueOn', 'metBy'],
     useAsTitle: 'summary',
   },
   fields: [
+    audienceField,
     { name: 'summary', type: 'text', required: true },
     matterField,
     {

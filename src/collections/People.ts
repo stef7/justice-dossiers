@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
+import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { keepAllVersions } from './history'
 
@@ -10,9 +11,10 @@ import { keepAllVersions } from './history'
  */
 export const People: CollectionConfig = {
   slug: 'people',
-  access: signedInOnly(),
+  access: signedInOnly({ audience: true }),
   admin: { defaultColumns: ['name', 'role', 'body'], useAsTitle: 'name' },
   fields: [
+    audienceField,
     {
       name: 'name',
       type: 'text',
