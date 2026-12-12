@@ -29,34 +29,24 @@ const reply = (body: object, isError = false) => ({
 /** Quote a value for a POSIX shell. */
 const shellQuote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
 
-/**
- * Hand out a link that uploads one exact file. Checks up front what the upload would be refused
- * for, so a large file isn't sent only to be turned away.
- */
-export const requestUpload = async (args: Args, req: PayloadRequest) => {
-  const user = req.user
-  if (!user) return reply({ error: 'Not signed in.' }, true)
-  const sha256 = args.sha256.toLowerCase()
+type User = NonNullable<PayloadRequest['user']>
+
+/** Why the upload would be refused before any bytes are sent: its size, or a case not the user's. */
+const refusal = (args: Args, user: User) => {
   // A byte count, not a collection's size, so a negative one is refused too.
   const bytes = args.size
-
   if (bytes < 1 || bytes > maxUploadBytes) {
-    return reply(
-      { error: `Files of 1 to ${maxUploadBytes} bytes can be uploaded; this one is ${bytes}.` },
-      true,
-    )
+    return `Files of 1 to ${maxUploadBytes} bytes can be uploaded; this one is ${bytes}.`
   }
+  if (isOwner(user)) return
+  const mine =
+    user.collection === 'users' ? (user.cases ?? []).map((row) => relationId(row.case)) : []
+  const notMine = args.cases.filter((id) => !mine.some((own) => String(own) === String(id)))
+  return notMine.length > 0 ? `You can't add files to case ${notMine.join(', ')}.` : undefined
+}
 
-  if (!isOwner(user)) {
-    const mine =
-      user.collection === 'users' ? (user.cases ?? []).map((row) => relationId(row.case)) : []
-    const notMine = args.cases.filter((id) => !mine.some((own) => String(own) === String(id)))
-    if (notMine.length > 0) {
-      return reply({ error: `You can't add files to case ${notMine.join(', ')}.` }, true)
-    }
-  }
-
-  // Already stored? Then there is nothing to upload: link the stored copy instead.
+/** The answer when this exact file is already stored: its id, or why it can't be used. */
+const storedCopy = async (sha256: string, req: PayloadRequest, user: User) => {
   const { docs } = await req.payload.find({
     collection: 'media',
     depth: 0,
@@ -66,9 +56,10 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
     user,
     where: { sha256: { equals: sha256 } },
   })
-  if (docs[0]) {
+  const [doc] = docs
+  if (doc) {
     return reply({
-      alreadyStored: { filename: docs[0].filename, id: docs[0].id, sha256 },
+      alreadyStored: { filename: doc.filename, id: doc.id, sha256 },
       note: 'This file is already stored. Link it to the source by this id instead of uploading it.',
     })
   }
@@ -78,16 +69,18 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
     trash: true,
     where: { sha256: { equals: sha256 } },
   })
-  if (totalDocs) {
-    return reply(
-      {
-        error:
-          'This file is already stored, but in the trash or in a case you cannot see. Ask an owner to restore it or add it to your case.',
-      },
-      true,
-    )
-  }
+  if (totalDocs === 0) return
+  return reply(
+    {
+      error:
+        'This file is already stored, but in the trash or in a case you cannot see. Ask an owner to restore it or add it to your case.',
+    },
+    true,
+  )
+}
 
+/** A signed link that uploads this one file, with a curl command that sends it. */
+const uploadLink = async (args: Args, sha256: string, req: PayloadRequest, user: User) => {
   const expires = Math.floor(Date.now() / 1000) + grantLifetimeSeconds
   const token = await signGrant(
     {
@@ -117,6 +110,19 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
       'The app sits behind Cloudflare Access. If the PUT gets a sign-in page, a redirect or a Cloudflare error instead of JSON from the app, this environment is not allowed past Access: stop, and tell the person which environment you are in, rather than retrying.',
     uploadUrl,
   })
+}
+
+/**
+ * Hand out a link that uploads one exact file. Checks up front what the upload would be refused
+ * for, so a large file isn't sent only to be turned away.
+ */
+export const requestUpload = async (args: Args, req: PayloadRequest) => {
+  const user = req.user
+  if (!user) return reply({ error: 'Not signed in.' }, true)
+  const refused = refusal(args, user)
+  if (refused !== undefined) return reply({ error: refused }, true)
+  const sha256 = args.sha256.toLowerCase()
+  return (await storedCopy(sha256, req, user)) ?? (await uploadLink(args, sha256, req, user))
 }
 
 export const requestUploadTool = {
