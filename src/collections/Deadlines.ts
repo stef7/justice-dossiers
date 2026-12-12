@@ -6,17 +6,18 @@ import type {
   Validate,
 } from 'payload'
 
+import type { Deadline } from '../payload-types'
+
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { refuseProtectedWords } from '../guards/pseudonym'
+import type { CheckIn } from './checkIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { matterField } from './matterField'
 import { partyField } from './parties'
 
-type Sibling = { citations?: unknown[] | null; setBy?: unknown; setOn?: Date | string | null }
-
-const hasCitations = (sibling: Sibling) =>
+const hasCitations = (sibling: Partial<Deadline>) =>
   Array.isArray(sibling.citations) && sibling.citations.length > 0
 
 const owedBy = partyField(
@@ -25,8 +26,8 @@ const owedBy = partyField(
 )
 
 /** A deadline is set by a source, or by a rule it cites, such as a section of an Act. */
-const setBySourceOrRule: Validate = (value, { siblingData }) =>
-  value || hasCitations(siblingData as Sibling)
+const setBySourceOrRule: CheckIn<Deadline, Validate> = (value, { siblingData }) =>
+  value || hasCitations(siblingData)
     ? true
     : 'Give the source that set this deadline, or cite the rule that sets it.'
 
@@ -61,9 +62,10 @@ export const Deadlines: CollectionConfig = {
       type: 'date',
       admin: { description: 'When it was set. Required with a source.' },
       validate: ((value, { siblingData }) =>
-        !value && (siblingData as Sibling).setBy
-          ? 'Give the date the source set it.'
-          : true) satisfies DateFieldValidation,
+        !value && siblingData.setBy ? 'Give the date the source set it.' : true) satisfies CheckIn<
+        Deadline,
+        DateFieldValidation
+      >,
     },
     {
       name: 'derived',
@@ -77,12 +79,12 @@ export const Deadlines: CollectionConfig = {
       required: true,
       validate: ((value, { siblingData }) => {
         if (!value) return 'A due date is required.'
-        const setOn = (siblingData as Sibling).setOn
+        const setOn = siblingData.setOn
         if (setOn && new Date(value) < new Date(setOn)) {
           return 'The due date cannot be before the date it was set.'
         }
         return true
-      }) satisfies DateFieldValidation,
+      }) satisfies CheckIn<Deadline, DateFieldValidation>,
     },
     {
       name: 'metBy',

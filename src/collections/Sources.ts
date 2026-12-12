@@ -10,6 +10,7 @@ import type { Source } from '../payload-types'
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { refuseProtectedWords } from '../guards/pseudonym'
+import type { CheckIn } from './checkIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { hashFromFile } from './sourceHash'
@@ -118,7 +119,7 @@ export const Sources: CollectionConfig = {
       admin: { description: 'How it was sent or received. Needed for anything sent or received.' },
       options: optionsOf(channelNames),
       validate: ((value, options) => {
-        const direction = (options.siblingData as Partial<Source>).direction
+        const direction = options.siblingData.direction
         if (!value) {
           return (
             !directionsWithChannel.includes(direction as Direction) ||
@@ -126,7 +127,7 @@ export const Sources: CollectionConfig = {
           )
         }
         return select(value, options)
-      }) satisfies SelectFieldSingleValidation,
+      }) satisfies CheckIn<Source, SelectFieldSingleValidation>,
     },
     partyField('from', 'Who sent or made it.'),
     partyField('onBehalfOf', 'Whom the sender acted for, such as "as authorised agent for".'),

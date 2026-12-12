@@ -1,5 +1,8 @@
 import type { RelationshipField, Validate } from 'payload'
 
+import type { Deadline, Source } from '../payload-types'
+import type { CheckIn } from './checkIn'
+
 type Party = { relationTo: 'bodies' | 'people'; value: number | string | { id: number | string } }
 
 const idOf = (value: Party['value']) => (typeof value === 'object' ? value.id : value)
@@ -10,9 +13,9 @@ const caseIdOf = (value: unknown) =>
  * A person must belong to the source's case, so a source never points at someone
  * from another case. Bodies are shared, so any body will do.
  */
-const sameCase: Validate = async (value, { req, siblingData }) => {
+const sameCase: CheckIn<Deadline | Source, Validate> = async (value, { req, siblingData }) => {
   const parties = (Array.isArray(value) ? value : value ? [value] : []) as Party[]
-  const caseId = caseIdOf((siblingData as { case?: unknown }).case)
+  const caseId = caseIdOf(siblingData.case)
   for (const party of parties) {
     if (party.relationTo !== 'people') continue
     const person = await req.payload
