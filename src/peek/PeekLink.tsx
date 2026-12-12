@@ -254,7 +254,19 @@ const PeekBody = ({ href, peek, to }: { href: string; peek?: Peek | null; to: Pe
           ))}
         </span>
       ) : null}
-      {peek.excerpt ? <span className="peek__excerpt">{peek.excerpt}</span> : null}
+      {peek.excerpt ? (
+        <span className="peek__excerpt">
+          {(peek.excerptParts ?? [peek.excerpt]).map((part, index) =>
+            typeof part === 'string' ? (
+              part
+            ) : (
+              <PeekLink key={index} to={part.ref}>
+                {part.text}
+              </PeekLink>
+            ),
+          )}
+        </span>
+      ) : null}
     </>
   )
 }

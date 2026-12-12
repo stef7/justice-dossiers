@@ -4,6 +4,7 @@ import type { User } from '@/payload-types'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { sourceMentions } from '@/peek/dictionary'
+import { peek } from '@/peek/peek'
 
 import { testPayload } from './helpers/payload'
 
@@ -110,5 +111,26 @@ describe('mentions of the records in a case', () => {
     const { parts, unplaced } = await sourceMentions(viewer(plain), source(), 'Kim Hidden called.')
     expect(parts).toEqual(['Kim Hidden called.'])
     expect(unplaced).toEqual([])
+  })
+
+  it("links what a source's summary mentions inside its peek", async () => {
+    const created = await payload.create({
+      collection: 'sources',
+      data: {
+        title: 'Mentions summary',
+        summary: 'Dr Sample refused it under s 9.',
+        matter: [matterId],
+        case: caseA,
+        occurredAt: '2020-01-02T01:00:00.000Z',
+        direction: 'received',
+        channel: 'email',
+      } as never,
+    })
+    const seen = await peek(viewer(plain), 'sources', created.id)
+    expect(seen?.excerpt).toBe('Dr Sample refused it under s 9.')
+    expect(linked(seen?.excerptParts ?? []).map((part) => [part.text, part.ref.type])).toEqual([
+      ['Dr Sample', 'people'],
+      ['s 9', 'authorities'],
+    ])
   })
 })
