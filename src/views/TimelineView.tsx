@@ -5,7 +5,14 @@ import { Fragment } from 'react'
 import { PeekLink } from '../peek/PeekLink'
 
 import { formatDate, formatDay, formatWhen, melbourneDay } from './dates'
-import { caseMatters, caseTimeline, matterLabel, type TimelineEntry, visibleCases } from './records'
+import {
+  caseMatters,
+  caseTimeline,
+  matterLabel,
+  type TimelineEntry,
+  type Viewer,
+  visibleCases,
+} from './records'
 import { channels, directions } from '../collections/sourceOptions'
 import { matterPeek, partyPeek } from './peekRefs'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
@@ -60,6 +67,72 @@ const EntryRow = ({ entry }: { entry: TimelineEntry }) =>
     </tr>
   )
 
+/** Pick the case, and optionally one matter, to show. */
+const TimelineFilters = ({
+  cases,
+  current,
+  matter,
+  matters,
+  viewer,
+}: {
+  cases: Awaited<ReturnType<typeof visibleCases>>
+  current: number
+  matter: number | undefined
+  matters: Awaited<ReturnType<typeof caseMatters>>
+  viewer: Viewer
+}) => (
+  <form action={adminPath(viewer, '/timeline')} className="dossier-view__filters" method="get">
+    <label>
+      Case
+      <select defaultValue={current} name="case">
+        {cases.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+    </label>
+    <label>
+      Matter
+      <select defaultValue={matter ?? ''} name="matter">
+        <option value="">All matters</option>
+        {matters.map((m) => (
+          <option key={m.id} value={m.id}>
+            {matterLabel(m)}: {m.title}
+          </option>
+        ))}
+      </select>
+    </label>
+    <button type="submit">Show</button>
+  </form>
+)
+
+/** The entries in date order, with a row marking today. */
+const TimelineTable = ({ entries, today }: { entries: TimelineEntry[]; today: string }) => {
+  // Where today falls: before the first entry dated after it. Undated entries come last.
+  const todayAt = entries.findIndex((entry) => !entry.at || melbourneDay(entry.at) > today)
+  return (
+    <table className="dossier-view__timeline">
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>What</th>
+          <th>Matter</th>
+        </tr>
+      </thead>
+      <tbody>
+        {entries.map((entry, index) => (
+          <Fragment key={`${entry.kind}-${entry.id}`}>
+            {index === todayAt ? <TodayRow today={today} /> : null}
+            <EntryRow entry={entry} />
+          </Fragment>
+        ))}
+        {todayAt === -1 ? <TodayRow today={today} /> : null}
+      </tbody>
+    </table>
+  )
+}
+
 /** One case's sources and deadlines in date order, optionally for one matter only. */
 export const TimelineView = async (props: AdminViewServerProps) => {
   const viewer = viewerOf(props)
@@ -82,35 +155,16 @@ export const TimelineView = async (props: AdminViewServerProps) => {
   const matters = await caseMatters(viewer, current.id)
   const matter = matters.find((m) => m.id === idParam(query.matter))
   const entries = await caseTimeline(viewer, { caseId: current.id, matterId: matter?.id, today })
-  // Where today falls: before the first entry dated after it. Undated entries come last.
-  const todayAt = entries.findIndex((entry) => !entry.at || melbourneDay(entry.at) > today)
 
   return (
     <ViewFrame props={props} title="Timeline">
-      <form action={adminPath(viewer, '/timeline')} className="dossier-view__filters" method="get">
-        <label>
-          Case
-          <select defaultValue={current.id} name="case">
-            {cases.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Matter
-          <select defaultValue={matter?.id ?? ''} name="matter">
-            <option value="">All matters</option>
-            {matters.map((m) => (
-              <option key={m.id} value={m.id}>
-                {matterLabel(m)}: {m.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit">Show</button>
-      </form>
+      <TimelineFilters
+        current={current.id}
+        matter={matter?.id}
+        matters={matters}
+        cases={cases}
+        viewer={viewer}
+      />
       <p className="dossier-view__muted">
         Sources by when they were sent, received or made; deadlines on the day they fall due. Times
         are Melbourne time.
@@ -118,24 +172,7 @@ export const TimelineView = async (props: AdminViewServerProps) => {
       {entries.length === 0 ? (
         <p>Nothing recorded {matter ? 'in this matter' : 'in this case'} yet.</p>
       ) : (
-        <table className="dossier-view__timeline">
-          <thead>
-            <tr>
-              <th>When</th>
-              <th>What</th>
-              <th>Matter</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((entry, index) => (
-              <Fragment key={`${entry.kind}-${entry.id}`}>
-                {index === todayAt ? <TodayRow today={today} /> : null}
-                <EntryRow entry={entry} />
-              </Fragment>
-            ))}
-            {todayAt === -1 ? <TodayRow today={today} /> : null}
-          </tbody>
-        </table>
+        <TimelineTable entries={entries} today={today} />
       )}
     </ViewFrame>
   )
