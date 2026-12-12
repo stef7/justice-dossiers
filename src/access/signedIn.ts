@@ -17,7 +17,10 @@ export const ownerOnly: Access = ({ req }) => isOwner(req.user)
  * for good, because that erases its history. When trashing, `data.deletedAt` is set.
  */
 export const trashOrOwner: Access = (args) =>
-  Boolean(signedIn(args)) && (Boolean(args.data?.deletedAt) || isOwner(args.req.user))
+  Boolean(signedIn(args)) && (isTrashing(args.data) || isOwner(args.req.user))
+
+const isTrashing = (data: unknown) =>
+  typeof data === 'object' && data !== null && 'deletedAt' in data && Boolean(data.deletedAt)
 
 /**
  * A fresh set of rules for one collection. It is a function because plugins
