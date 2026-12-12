@@ -7,8 +7,10 @@ import type { Source } from '../src/payload-types'
 
 const optionValues = (name: string) =>
   (
-    Sources.fields.find((field) => 'name' in field && field.name === name) as SelectField
-  ).options.map((option) => (typeof option === 'string' ? option : option.value))
+    Sources.fields.find(
+      (field): field is SelectField => field.type === 'select' && field.name === name,
+    )?.options ?? []
+  ).map((option) => (typeof option === 'string' ? option : option.value))
 
 // Fails to type-check if a channel or direction is added to one place and not the other.
 const everyChannel: Record<NonNullable<Source['channel']>, unknown> = channels

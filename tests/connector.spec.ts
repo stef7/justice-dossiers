@@ -370,7 +370,7 @@ describe('connector', () => {
         { params: Promise.resolve({ slug: path.replace('/api/', '').split('/') }) },
       )
       expect(response.status).toBe(201)
-      const stored = (await response.json()) as { id: number; sha256: string }
+      const stored = await response.json<{ id: number; sha256: string }>()
       expect(stored.sha256).toBe(hashOf('connector-link'))
 
       const again = JSON.parse(text(await ask('connector-link')))
