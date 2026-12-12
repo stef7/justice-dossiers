@@ -19,7 +19,7 @@ type McpBody = {
   result?: {
     content?: { text?: string }[]
     isError?: boolean
-    tools?: { annotations?: object; name: string }[]
+    tools?: { annotations?: object; inputSchema?: object; name: string }[]
   }
 }
 
@@ -110,6 +110,15 @@ describe('connector', () => {
       where: { name: { equals: 'Connector Test Agency' } },
     })
     expect(found.totalDocs).toBe(1)
+  })
+
+  it('lets create and update carry fields their schema does not list', async () => {
+    // On Workers the field schema falls back to empty (building it needs new Function), so a
+    // schema that dropped unlisted fields would drop every field. Payload checks them instead.
+    const schemas = Object.fromEntries((await tools()).map((t) => [t.name, t.inputSchema]))
+    for (const name of ['createSources', 'updateSources']) {
+      expect(schemas[name]).toMatchObject({ additionalProperties: true })
+    }
   })
 
   it('refuses an invalid record, exactly as the admin screen would', async () => {
