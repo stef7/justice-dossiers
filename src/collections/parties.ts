@@ -33,12 +33,27 @@ const sameCase: CheckIn<Deadline | Source, Validate> = async (value, { req, sibl
   return true
 }
 
-/** Who a source is from, to or copied to: a person in its case, or a body. */
-export const partyField = (name: string, description: string, many = false): RelationshipField => ({
-  name,
-  type: 'relationship',
-  admin: { components: peekCell, description },
-  hasMany: many,
-  relationTo: ['people', 'bodies'],
-  validate: sameCase,
-})
+/**
+ * Who a source is from, to or copied to: a person in its case, or a body. Give `required` the
+ * message to show when it is left empty.
+ */
+export const partyField = (
+  name: string,
+  description: string,
+  { many = false, required }: { many?: boolean; required?: string } = {},
+): RelationshipField => {
+  // A custom check replaces Payload's own, so it has to refuse an empty value itself.
+  const validate: typeof sameCase = (value, args) =>
+    required && (value == null || (Array.isArray(value) && value.length === 0))
+      ? required
+      : sameCase(value, args)
+  return {
+    name,
+    type: 'relationship',
+    admin: { components: peekCell, description },
+    hasMany: many,
+    relationTo: ['people', 'bodies'],
+    required: Boolean(required),
+    validate,
+  }
+}

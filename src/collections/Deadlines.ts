@@ -1,10 +1,4 @@
-import type {
-  ArrayField,
-  CollectionConfig,
-  DateFieldValidation,
-  RelationshipField,
-  Validate,
-} from 'payload'
+import type { CollectionConfig, DateFieldValidation, Validate } from 'payload'
 
 import type { Deadline } from '../payload-types'
 
@@ -20,11 +14,6 @@ import { peekCell } from '../peek/cell'
 
 const hasCitations = (sibling: Partial<Deadline>) =>
   Array.isArray(sibling.citations) && sibling.citations.length > 0
-
-const owedBy = partyField(
-  'owedBy',
-  'Who has to act: a person in this case (you are one too), or a body.',
-)
 
 /** A deadline is set by a source, or by a rule it cites, such as a section of an Act. */
 const setBySourceOrRule: CheckIn<Deadline, Validate> = (value, { siblingData }) =>
@@ -44,13 +33,9 @@ export const Deadlines: CollectionConfig = {
     audienceField,
     { name: 'summary', type: 'text', maxLength: 150, required: true },
     matterField,
-    {
-      ...owedBy,
-      required: true,
-      // A custom check replaces Payload's own, so it has to refuse an empty value itself.
-      validate: (value, args) =>
-        value ? owedBy.validate!(value as never, args as never) : 'Say who has to act.',
-    } as RelationshipField,
+    partyField('owedBy', 'Who has to act: a person in this case (you are one too), or a body.', {
+      required: 'Say who has to act.',
+    }),
     {
       name: 'setBy',
       type: 'relationship',
@@ -97,7 +82,7 @@ export const Deadlines: CollectionConfig = {
       relationTo: 'sources',
     },
     {
-      ...(citations as ArrayField),
+      ...citations,
       admin: {
         description:
           'The rule that sets the deadline, such as "s 15(5)", and any other authority it cites.',
