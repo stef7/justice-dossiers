@@ -1,10 +1,13 @@
 import type { Field, Validate } from 'payload'
 
+import type { Source } from '../payload-types'
+import type { CheckIn } from './checkIn'
+
 const idOf = (value: unknown) =>
   value && typeof value === 'object' ? (value as { id: number | string }).id : value
 
 /** A source can sit inside another, but never inside itself or one of its own parts. */
-const noLoop: Validate = async (value, { id, req, siblingData }) => {
+const noLoop: CheckIn<Source, Validate> = async (value, { id, req, siblingData }) => {
   if (value == null) return true
   let current = idOf(value)
   for (let step = 0; current != null; step++) {
@@ -15,7 +18,7 @@ const noLoop: Validate = async (value, { id, req, siblingData }) => {
       .catch(() => undefined)
     if (!parent) return 'No such source.'
     if (step === 0) {
-      const caseId = idOf((siblingData as { case?: unknown }).case)
+      const caseId = idOf(siblingData.case)
       if (caseId != null && String(idOf(parent.case)) !== String(caseId)) {
         return 'That source is in another case.'
       }

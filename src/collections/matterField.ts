@@ -1,13 +1,16 @@
 import type { RelationshipField, Validate } from 'payload'
 
+import type { Deadline, Source } from '../payload-types'
+import type { CheckIn } from './checkIn'
+
 const idOf = (value: unknown) =>
   value && typeof value === 'object' ? (value as { id: number | string }).id : value
 
 /** Every matter a record belongs to must be in the record's own case. */
-const inSameCase: Validate = async (value, { req, siblingData }) => {
+const inSameCase: CheckIn<Deadline | Source, Validate> = async (value, { req, siblingData }) => {
   const ids = (Array.isArray(value) ? value : value ? [value] : []).map(idOf)
   if (ids.length === 0) return 'At least one matter is required.'
-  const caseId = idOf((siblingData as { case?: unknown }).case)
+  const caseId = idOf(siblingData.case)
   for (const id of ids) {
     const matter = await req.payload
       .findByID({ collection: 'matters', depth: 0, id: id as number, req })

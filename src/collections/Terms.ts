@@ -2,6 +2,9 @@ import type { CollectionConfig, RelationshipField, TextFieldSingleValidation, Wh
 
 import { text } from 'payload/shared'
 
+import type { Term } from '../payload-types'
+import type { CheckIn } from './checkIn'
+
 import { signedInOnly } from '../access/signedIn'
 import { keepAllVersions } from './history'
 
@@ -33,7 +36,7 @@ export const Terms: CollectionConfig = {
       // The database refuses a repeat too, but with an unreadable message.
       validate: (async (value, options) => {
         const { id, req, siblingData } = options
-        const list = (siblingData as { list?: string }).list
+        const list = siblingData.list
         if (!value) return 'Required.'
         const basic = text(value, options)
         if (basic !== true) return basic
@@ -53,7 +56,7 @@ export const Terms: CollectionConfig = {
           },
         })
         return found.totalDocs === 0 || `"${value}" is already in this list, or in its trash.`
-      }) satisfies TextFieldSingleValidation,
+      }) satisfies CheckIn<Term, TextFieldSingleValidation>,
     },
     { name: 'list', type: 'select', options: [...termLists], required: true },
     {
