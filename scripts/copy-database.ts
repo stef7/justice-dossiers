@@ -89,9 +89,8 @@ export const cloudflareQuery = async (
     const response = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${account}/d1/database${path}`,
       {
-        method: body ? 'POST' : 'GET',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: body ? JSON.stringify(body) : undefined,
+        ...(body && { method: 'POST', body: JSON.stringify(body) }),
       },
     )
     const { success, errors, result } = reply.parse(await response.json())
