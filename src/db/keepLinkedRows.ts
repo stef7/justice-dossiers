@@ -10,7 +10,7 @@ const quote = (name: string) => `\`${name.replace(/`/g, '``')}\``
 const keepName = (table: string) => `__keep_${table}`
 
 async function rows<T>(db: DB, query: string): Promise<T[]> {
-  return (await db.all(sql.raw(query))) as T[]
+  return db.all<T>(sql.raw(query))
 }
 
 async function columnInfo(db: DB, table: string) {
