@@ -147,7 +147,7 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
-  logger: isProduction ? cloudflareLogger : undefined,
+  ...(isProduction ? { logger: cloudflareLogger } : {}),
   plugins: [
     // Matters, sources and deadlines each belong to one case. Bodies and
     // authorities are shared, so each is recorded once for every case.
@@ -215,9 +215,11 @@ async function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
       // `tracing` that CloudflareContext needs. So it stays untyped, as in OpenNext's code.
       // oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return
       getPlatformProxy({
-        environment: process.env['CLOUDFLARE_ENV'],
+        ...(process.env['CLOUDFLARE_ENV'] === undefined
+          ? {}
+          : { environment: process.env['CLOUDFLARE_ENV'] }),
         // Tests get their own throwaway local database, separate from `pnpm dev` data.
-        persist: process.env['VITEST'] ? { path: '.wrangler/test-state' } : undefined,
+        ...(process.env['VITEST'] ? { persist: { path: '.wrangler/test-state' } } : {}),
         remoteBindings: isProduction,
       } satisfies GetPlatformProxyOptions),
   )
