@@ -59,23 +59,25 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Read names from wrangler.jsonc
-        id: names
-        run: |
-          from=$(grep -o '"database_name": *"[^"]*"' wrangler.jsonc | head -1 | cut -d'"' -f4)
-          bucket=$(grep -o '"bucket_name": *"[^"]*"' wrangler.jsonc | head -1 | cut -d'"' -f4)
-          : "${from:?}" "${bucket:?}"
-          {
-            echo "from=$from"
-            echo "to=$from-$LOCATION"
-            echo "to_bucket=$bucket-$LOCATION"
-          } | tee -a "$GITHUB_OUTPUT"
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          # Wrangler's own parser, so comments in the file are no problem. The names go into
+          # the job's environment as FROM, TO and BUCKET for every later step.
+          script: |
+            const { experimental_readRawConfig } = require('wrangler')
+            const { rawConfig } = experimental_readRawConfig({ config: 'wrangler.jsonc' })
+            const from = rawConfig.d1_databases[0].database_name
+            const bucket = rawConfig.r2_buckets[0].bucket_name
+            require('node:assert').ok(from && bucket)
+            const { LOCATION } = process.env
+            for (const [name, value] of Object.entries({ FROM: from, TO: `${from}-${LOCATION}`, BUCKET: `${bucket}-${LOCATION}` })) {
+              core.exportVariable(name, value)
+              core.info(`${name}=${value}`)
+            }
 
       - name: Look up database IDs and mask them
         id: ids
         working-directory: ${{ runner.temp }}
-        env:
-          FROM: ${{ steps.names.outputs.from }}
-          TO: ${{ steps.names.outputs.to }}
         run: |
           "$WRANGLER" d1 list --json >list.json 2> >(sed -E "$HIDE" >&2)
           jq -r '.[].uuid' list.json | sed 's/^/::add-mask::/'
@@ -86,21 +88,17 @@ jobs:
           echo "Found $FROM"
           echo "target_exists=$([ -n "$to_id" ] && echo yes || echo no)" | tee -a "$GITHUB_OUTPUT"
 
-      - name: Check ${{ steps.names.outputs.from }} stores no files
+      - name: Check ${{ env.FROM }} stores no files
         working-directory: ${{ runner.temp }}
-        env:
-          FROM: ${{ steps.names.outputs.from }}
         run: |
           files=$("$WRANGLER" d1 execute "$FROM" --remote --json --command 'select count(*) as n from media' 2> >(sed -E "$HIDE" >&2) | jq -er '.[0].results[0].n')
           echo "Files stored: $files"
           [ "$files" = 0 ] || { echo "::error::$FROM holds $files files; copying files is not supported yet"; exit 1; }
 
-      - name: Check ${{ steps.names.outputs.to }} (exists = ${{ steps.ids.outputs.target_exists }})
+      - name: Check ${{ env.TO }} (exists = ${{ steps.ids.outputs.target_exists }})
         id: target
         if: steps.ids.outputs.target_exists == 'yes'
         working-directory: ${{ runner.temp }}
-        env:
-          TO: ${{ steps.names.outputs.to }}
         run: |
           # A database left by an earlier attempt that holds no accounts is unfinished: start
           # again. One that holds accounts may be in use, so it is left alone.
@@ -113,26 +111,21 @@ jobs:
           [ "$accounts" = 0 ] || { echo "::error::$TO already holds accounts; delete it by hand to copy again"; exit 1; }
           echo "::notice::$TO is left from an earlier attempt and holds no accounts: replacing it"
 
-      - name: Remove unfinished ${{ steps.names.outputs.to }}
+      - name: Remove unfinished ${{ env.TO }}
         if: steps.ids.outputs.target_exists == 'yes'
         working-directory: ${{ runner.temp }}
-        env:
-          TO: ${{ steps.names.outputs.to }}
         run: '"$WRANGLER" d1 delete "$TO" --skip-confirmation 2>&1 | sed -E "$HIDE"'
 
-      - name: Create database ${{ steps.names.outputs.to }} in ${{ inputs.location }}
+      - name: Create database ${{ env.TO }} in ${{ inputs.location }}
         working-directory: ${{ runner.temp }}
-        env:
-          TO: ${{ steps.names.outputs.to }}
         run: |
           "$WRANGLER" d1 create "$TO" --location "$LOCATION" 2>&1 | sed -E "$HIDE"
           # jq -e: if the new database isn't listed, stop before anything could print its ID.
           "$WRANGLER" d1 list --json 2>/dev/null | jq -er --arg n "$TO" '.[] | select(.name == $n) | "::add-mask::" + .uuid'
 
-      - name: Export ${{ steps.names.outputs.from }}
+      - name: Export ${{ env.FROM }}
         working-directory: ${{ runner.temp }}
         env:
-          FROM: ${{ steps.names.outputs.from }}
           # Wrangler logs the export's download link at the default level: keep only errors.
           WRANGLER_LOG: error
         run: |
@@ -141,17 +134,12 @@ jobs:
           echo "Rows per table:"
           grep -oE '^INSERT INTO "[^"]+"' "$DUMP" | cut -d'"' -f2 | sort | uniq -c | sort -rn
 
-      - name: Import into ${{ steps.names.outputs.to }}
+      - name: Import into ${{ env.TO }}
         working-directory: ${{ runner.temp }}
-        env:
-          TO: ${{ steps.names.outputs.to }}
         run: '"$WRANGLER" d1 execute "$TO" --remote --file "$DUMP" --yes 2>&1 | sed -E "$HIDE"'
 
-      - name: Compare row counts, ${{ steps.names.outputs.from }} against ${{ steps.names.outputs.to }}
+      - name: Compare row counts, ${{ env.FROM }} against ${{ env.TO }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          FROM: ${{ steps.names.outputs.from }}
-          TO: ${{ steps.names.outputs.to }}
         with:
           script: |
             for (const name of ['FROM', 'TO', 'WRANGLER', 'RUNNER_TEMP']) if (!process.env[name]) throw new Error(`${name} is empty`)
@@ -174,7 +162,7 @@ jobs:
               return row
             }
             const [from, to] = await Promise.all([counts(FROM), counts(TO)])
-            const names = [...new Set([...Object.keys(from), ...Object.keys(to)])].sort()
+            const names = Object.keys({ ...from, ...to }).sort()
             const differ = names.filter((name) => from[name] !== to[name])
             const total = Object.values(from).reduce((sum, n) => sum + n, 0)
             await core.summary
@@ -188,10 +176,8 @@ jobs:
             if (differ.length) core.setFailed(`Row counts differ in: ${differ.join(', ')}`)
             else core.notice(`All ${names.length} tables match: ${total} rows`)
 
-      - name: Create bucket ${{ steps.names.outputs.to_bucket }} in ${{ inputs.location }}
+      - name: Create bucket ${{ env.BUCKET }} in ${{ inputs.location }}
         working-directory: ${{ runner.temp }}
-        env:
-          BUCKET: ${{ steps.names.outputs.to_bucket }}
         run: |
           if "$WRANGLER" r2 bucket info "$BUCKET" >/dev/null 2>&1; then
             echo "::notice::Bucket $BUCKET already exists"
@@ -199,11 +185,8 @@ jobs:
             "$WRANGLER" r2 bucket create "$BUCKET" --location "$LOCATION" 2>&1 | sed -E "$HIDE"
           fi
 
-      - name: Show where ${{ steps.names.outputs.to }} runs
+      - name: Show where ${{ env.TO }} runs
         working-directory: ${{ runner.temp }}
-        env:
-          TO: ${{ steps.names.outputs.to }}
-          BUCKET: ${{ steps.names.outputs.to_bucket }}
         run: |
           region=$("$WRANGLER" d1 info "$TO" --json 2> >(sed -E "$HIDE" >&2) | jq -r '.running_in_region // "unknown"')
           echo "::notice::$TO runs in $region"
