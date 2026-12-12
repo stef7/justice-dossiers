@@ -44,3 +44,6 @@ next-env.d.ts
 /.open-next/
 /.wrangler/
 .dev.vars*
+
+# case content for loading, kept out of the repository
+/case-loading/

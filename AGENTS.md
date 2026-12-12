@@ -14,6 +14,7 @@
 - After changing a collection: `pnpm generate:types`, then `pnpm payload migrate:create`.
 - Read every generated migration that rebuilds a table (`__new_<table>`), and fix two things by hand: the copy must not select columns the old table lacks (SQLite reads a missing name as text), and the migration must call `keepLinkedRows` from `src/db/keepLinkedRows.ts` around the rebuild. D1 ignores `PRAGMA foreign_keys=OFF`, so dropping the old table would otherwise delete or empty every linked row. Test it on a local database that already holds linked rows.
 - Use Australian spelling in prose.
+- Loading real case data into the app: follow the `load-case` skill (`.claude/skills/load-case/`). It checks the case against the schema first and writes nothing without the owner's OK on each batch.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
