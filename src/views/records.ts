@@ -1,6 +1,7 @@
 import type { Payload, PayloadRequest, Where } from 'payload'
 
 import type { Case, Deadline, Matter, Source } from '../payload-types'
+import { channelsWithoutOriginals } from '../collections/sourceOptions'
 import { melbourneDay, type When } from './dates'
 
 /** Who is looking. Every query runs with their access, so they only see their own cases. */
@@ -214,7 +215,6 @@ const time = (at: null | string) => (at ? Date.parse(at) : Number.POSITIVE_INFIN
  * Channels where an original is optional: a call or a meeting often has only notes, but a
  * recording can still be attached to its source, and then counts as a stored original.
  */
-const channelsWithoutOriginals: Source['channel'][] = ['phone', 'in-person']
 
 /** How many of the viewer's sources have, or should have, an original: calls and meetings count once a recording is attached. */
 export const sourcesWithOriginals = async (viewer: Viewer): Promise<number> =>
