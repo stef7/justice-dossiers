@@ -1,10 +1,10 @@
 import type { PayloadRequest } from 'payload'
 
-import { getUserTenantIDs } from '@payloadcms/plugin-multi-tenant/utilities'
 import { z } from 'zod'
 
 import { isOwner } from '../access/owner'
 import { grantLifetimeSeconds, signGrant } from '../uploads/grant'
+import { relationId } from '../db/relationId'
 import { maxUploadBytes } from '../uploads/endpoint'
 
 const parameters = z.object({
@@ -46,10 +46,8 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
   }
 
   if (!isOwner(user)) {
-    const mine = getUserTenantIDs(user as never, {
-      tenantsArrayFieldName: 'cases',
-      tenantsArrayTenantFieldName: 'case',
-    })
+    const mine =
+      user.collection === 'users' ? (user.cases ?? []).map((row) => relationId(row.case)) : []
     const notMine = args.cases.filter((id) => !mine.some((own) => String(own) === String(id)))
     if (notMine.length) {
       return reply({ error: `You can't add files to case ${notMine.join(', ')}.` }, true)
@@ -98,7 +96,7 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
       mimeType: args.mimeType,
       sha256,
       size: args.size,
-      user: Number(user.id),
+      user: user.id,
     },
     req.payload.secret,
   )
