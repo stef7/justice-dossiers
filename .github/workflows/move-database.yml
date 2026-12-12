@@ -146,33 +146,44 @@ jobs:
         run: '"$WRANGLER" d1 execute "$TO" --remote --file "$DUMP" --yes 2>&1 | sed -E "$HIDE"'
 
       - name: Compare row counts, ${{ steps.names.outputs.from }} against ${{ steps.names.outputs.to }}
-        working-directory: ${{ runner.temp }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           FROM: ${{ steps.names.outputs.from }}
           TO: ${{ steps.names.outputs.to }}
-        run: |
-          count() {
-            local tables sql
-            tables=$("$WRANGLER" d1 execute "$1" --remote --json --command "select name from sqlite_master where type = 'table' and name not like '\_cf\_%' escape '\' and name not like 'sqlite\_%' escape '\'" 2> >(sed -E "$HIDE" >&2) | jq -r '.[0].results[].name')
-            # One row with a column per table: D1 refuses long chains of UNION ALL.
-            sql=$(for t in $tables; do printf '(select count(*) from "%s") as "%s", ' "$t" "$t"; done)
-            "$WRANGLER" d1 execute "$1" --remote --json --command "select ${sql%, }" 2> >(sed -E "$HIDE" >&2) |
-              jq -r '.[0].results[0] | to_entries[] | "\(.key) \(.value)"' | LC_ALL=C sort
-          }
-          count "$FROM" >from.txt
-          count "$TO" >to.txt
-          {
-            echo "### Row counts"
-            echo
-            echo "| Table | $FROM | $TO |"
-            echo "| --- | ---: | ---: |"
-            LC_ALL=C join -a1 -a2 -e '-' -o 0,1.2,2.2 from.txt to.txt | awk '{ mark = ($2 == $3) ? "" : " ⚠️"; print "| " $1 mark " | " $2 " | " $3 " |" }'
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-          if ! diff from.txt to.txt >/dev/null; then
-            echo "::error::Row counts differ between $FROM and $TO (see the summary)"
-            exit 1
-          fi
-          echo "::notice::All $(wc -l <from.txt) tables match: $(awk '{ n += $2 } END { print n }' from.txt) rows"
+        with:
+          script: |
+            const { FROM, TO, WRANGLER, RUNNER_TEMP } = process.env
+            const hide = (text) =>
+              text
+                .replace(/[a-z]+:\/\/\S+/gi, '<link hidden>')
+                .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32}/gi, '<id hidden>')
+            // Silent: wrangler's own output never reaches the log, only what this script prints.
+            const query = async (db, sql) => {
+              const args = ['d1', 'execute', db, '--remote', '--json', '--command', sql]
+              const run = await exec.getExecOutput(WRANGLER, args, { cwd: RUNNER_TEMP, silent: true, ignoreReturnCode: true })
+              if (run.exitCode) throw new Error(`Query on ${db} failed: ${hide(run.stderr || run.stdout)}`)
+              return JSON.parse(run.stdout)[0].results
+            }
+            const counts = async (db) => {
+              const tables = await query(db, "select name from sqlite_master where type = 'table' and name not like '\\_cf\\_%' escape '\\' and name not like 'sqlite\\_%' escape '\\'")
+              // One row with a column per table: D1 refuses long chains of UNION ALL.
+              const [row] = await query(db, `select ${tables.map(({ name }) => `(select count(*) from "${name}") as "${name}"`).join(', ')}`)
+              return row
+            }
+            const [from, to] = await Promise.all([counts(FROM), counts(TO)])
+            const names = [...new Set([...Object.keys(from), ...Object.keys(to)])].sort()
+            const differ = names.filter((name) => from[name] !== to[name])
+            const total = Object.values(from).reduce((sum, n) => sum + n, 0)
+            await core.summary
+              .addHeading('Row counts', 3)
+              .addTable([
+                [{ data: 'Table', header: true }, { data: FROM, header: true }, { data: TO, header: true }],
+                ...names.map((name) => [differ.includes(name) ? `${name} ⚠️` : name, String(from[name] ?? '-'), String(to[name] ?? '-')]),
+              ])
+              .write()
+            for (const name of names) core.info(`${name}: ${from[name] ?? '-'} → ${to[name] ?? '-'}`)
+            if (differ.length) core.setFailed(`Row counts differ in: ${differ.join(', ')}`)
+            else core.notice(`All ${names.length} tables match: ${total} rows`)
 
       - name: Create bucket ${{ steps.names.outputs.to_bucket }} in ${{ inputs.location }}
         working-directory: ${{ runner.temp }}
