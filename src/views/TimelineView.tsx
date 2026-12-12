@@ -12,26 +12,9 @@ import {
   type Viewer,
   visibleCases,
 } from './records'
+import { channels, directions } from '../collections/sourceOptions'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 
-const directionLabel = {
-  'between-others': 'Between others',
-  internal: 'Internal note',
-  published: 'Published',
-  received: 'Received',
-  sent: 'Sent',
-} as const
-const channelLabel = {
-  email: 'by email',
-  'in-person': 'in person',
-  message: 'by message',
-  phone: 'by phone',
-  portal: 'through a portal',
-  post: 'by post',
-  publication: 'in a publication',
-  'right-to-know': 'through Right to Know',
-  'web-form': 'through a web form',
-} as const
 const statusLabel = { met: 'met', outstanding: 'outstanding', overdue: 'overdue' } as const
 
 /** A positive whole number from the query string, if it is one. */
@@ -49,7 +32,7 @@ const EntryRow = ({ entry, viewer }: { entry: TimelineEntry; viewer: Viewer }) =
       <td>
         <Link href={adminPath(viewer, `/collections/sources/${entry.id}`)}>{entry.title}</Link>
         <div className="dossier-view__muted">
-          {directionLabel[entry.direction]} {entry.channel ? channelLabel[entry.channel] : null}
+          {directions[entry.direction]} {entry.channel ? channels[entry.channel].phrase : null}
         </div>
       </td>
       <td title={entry.matter?.title}>{matterLabel(entry.matter)}</td>
