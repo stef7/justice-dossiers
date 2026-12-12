@@ -75,6 +75,8 @@ const createLog =
 
 // Payload wants a whole pino Logger; on Workers this console-backed subset stands in for it,
 // as in Payload's Cloudflare template.
+// Workers send what reaches the console to their logs, so this logger writes there on purpose.
+/* oxlint-disable no-console */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion
 const cloudflareLogger = {
   level: process.env.PAYLOAD_LOG_LEVEL || 'info',
@@ -84,8 +86,9 @@ const cloudflareLogger = {
   warn: createLog('warn', console.warn),
   error: createLog('error', console.error),
   fatal: createLog('fatal', console.error),
-  silent: () => {},
+  silent: () => undefined,
 } as unknown as PayloadLogger
+/* oxlint-enable no-console */
 
 const cloudflare =
   isCLI || !isProduction
