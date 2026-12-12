@@ -97,6 +97,10 @@ export default buildConfig({
           Component: '/views/MissingOriginalsView#MissingOriginalsView',
           path: '/missing-originals',
         },
+        mentionsNotLinked: {
+          Component: '/views/UnplacedMentionsView#UnplacedMentionsView',
+          path: '/mentions-not-linked',
+        },
       },
     },
     user: Users.slug,

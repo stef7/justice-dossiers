@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 import type { User } from '@/payload-types'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { sourceMentions } from '@/peek/dictionary'
+import { sourceMentions, unplacedMentions } from '@/peek/dictionary'
 import { peek } from '@/peek/peek'
 
 import { testPayload } from './helpers/payload'
@@ -131,6 +131,36 @@ describe('mentions of the records in a case', () => {
     expect(linked(seen?.excerptParts ?? []).map((part) => [part.text, part.ref.type])).toEqual([
       ['Dr Sample', 'people'],
       ['s 9', 'authorities'],
+    ])
+  })
+
+  it('lists the mentions that could not be linked, with where they are', async () => {
+    await payload.create({
+      collection: 'people',
+      data: { name: 'Sam Sample', aliases: ['Dr Sample'], case: [caseA] },
+    })
+    await payload.create({
+      collection: 'sources',
+      data: {
+        title: 'Mentions ambiguous',
+        text: 'Dr Sample wrote.',
+        matter: [matterId],
+        case: caseA,
+        occurredAt: '2020-01-03T01:00:00.000Z',
+        direction: 'received',
+        channel: 'email',
+      } as never,
+    })
+    const found = (await unplacedMentions(viewer(plain))).filter(
+      (item) => item.source.label === 'Mentions ambiguous',
+    )
+    expect(found).toEqual([
+      {
+        field: 'text',
+        reason: 'ambiguous',
+        source: expect.objectContaining({ type: 'sources' }),
+        text: 'Dr Sample',
+      },
     ])
   })
 })

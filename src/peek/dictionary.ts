@@ -99,17 +99,47 @@ export const citedActs = async (
   return docs.map((doc) => ({ id: doc.id, label: doc.citation, type: 'authorities' as const }))
 }
 
+/** Names already gathered for a case, so many texts in one case are matched with one lookup. */
+export type EntriesByCase = Map<number, Promise<MentionEntry[]>>
+
 /** A source's own text, or its summary, with the records it mentions found. */
 export const sourceMentions = async (
   viewer: PeekViewer,
   source: Citing & { case?: unknown; matter?: unknown },
   text: string,
+  byCase: EntriesByCase = new Map(),
 ): Promise<{ parts: TextPart[]; unplaced: Unplaced[] }> => {
   const caseId = idOf(source.case)
   if (!caseId || !text) return { parts: text ? [text] : [], unplaced: [] }
-  const [entries, acts] = await Promise.all([
-    mentionEntries(viewer, caseId),
-    citedActs(viewer, source),
-  ])
+  if (!byCase.has(caseId)) byCase.set(caseId, mentionEntries(viewer, caseId))
+  const [entries, acts] = await Promise.all([byCase.get(caseId)!, citedActs(viewer, source)])
   return linkMentions(text, entries, acts)
+}
+
+export type UnplacedMention = Unplaced & {
+  field: 'summary' | 'text'
+  source: PeekRef
+}
+
+/** Every mention in the viewer's sources that could not be linked, to sort out by hand. */
+export const unplacedMentions = async (viewer: PeekViewer): Promise<UnplacedMention[]> => {
+  const { docs } = await viewer.payload.find({
+    ...asViewer(viewer),
+    collection: 'sources',
+    select: { case: true, citations: true, matter: true, summary: true, text: true, title: true },
+    sort: 'occurredAt',
+    where: { or: [{ text: { exists: true } }, { summary: { exists: true } }] },
+  })
+  const byCase: EntriesByCase = new Map()
+  const found: UnplacedMention[] = []
+  for (const doc of docs) {
+    const source = { id: doc.id, label: doc.title, type: 'sources' as const }
+    for (const field of ['summary', 'text'] as const) {
+      const text = doc[field]
+      if (!text) continue
+      const { unplaced } = await sourceMentions(viewer, doc, text, byCase)
+      found.push(...unplaced.map((item) => ({ ...item, field, source })))
+    }
+  }
+  return found
 }
