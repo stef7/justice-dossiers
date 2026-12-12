@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import type { Payload } from 'payload'
 
 import { REST_GET, REST_POST, REST_PUT } from '@payloadcms/next/routes'
+import { coerceArgs } from '../node_modules/@payloadcms/plugin-mcp/dist/utils/coerceArgs.js'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { maxAttachBytes } from '@/connector/attachFile'
@@ -119,6 +120,23 @@ describe('connector', () => {
     for (const name of ['createSources', 'updateSources']) {
       expect(schemas[name]).toMatchObject({ additionalProperties: true })
     }
+  })
+
+  it('reads ids, lists and ticks sent as text, as a client with no schema sends them', () => {
+    // On Workers the tools list no fields, so a client sends each field it has no type for as
+    // text, such as "12" for a relationship. Those are read back before Payload checks them.
+    const data = coerceArgs(payload, 'matters', {
+      body: '12',
+      otherReferences: '["A-1"]',
+      reference: '00123',
+      title: '[not a list]',
+    })
+    expect(data).toStrictEqual({
+      body: 12,
+      otherReferences: ['A-1'],
+      reference: '00123',
+      title: '[not a list]',
+    })
   })
 
   it('refuses an invalid record, exactly as the admin screen would', async () => {
