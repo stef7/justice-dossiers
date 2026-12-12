@@ -27,7 +27,7 @@ export const Bodies: CollectionConfig = {
       ],
       required: true,
     },
-    { name: 'shortName', type: 'text', maxLength: 30 },
+    { name: 'shortName', type: 'text', maxLength: 40 },
   ],
   trash: true,
   versions: keepAllVersions,
