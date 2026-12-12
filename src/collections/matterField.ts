@@ -17,7 +17,7 @@ const inSameCase: CheckIn<Deadline | Source, Validate> = async (value, { req, si
     if (id === undefined) return 'No such matter.'
     const matter = await req.payload
       .findByID({ collection: 'matters', depth: 0, id, req })
-      .catch(() => {})
+      .catch(() => undefined)
     if (!matter) return 'No such matter.'
     if (caseId != null && String(relationId(matter.case)) !== String(caseId)) {
       return `${matter.reference || matter.title} is in another case.`

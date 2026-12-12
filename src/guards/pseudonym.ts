@@ -63,7 +63,7 @@ const storedFor = async (req: PayloadRequest, caseIds: unknown[]): Promise<strin
   for (const id of caseIds.map((value) => relationId(value)).filter((value) => value != null)) {
     const found = await req.payload
       .findByID({ collection: 'cases', depth: 0, id, overrideAccess: true, req })
-      .catch(() => {})
+      .catch(() => undefined)
     if (found?.pseudonymous) stored.push(...(found.protectedWordHashes ?? []))
   }
   return stored
