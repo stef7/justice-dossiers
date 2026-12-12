@@ -17,8 +17,8 @@ const refsIn = (cellData: unknown, relationTo: unknown): Omit<PeekRef, 'label'>[
       if (item && typeof item === 'object') {
         if ('relationTo' in item) {
           const value =
-            item.value && typeof item.value === 'object'
-              ? (item.value as { id?: unknown }).id
+            typeof item.value === 'object' && item.value !== null && 'id' in item.value
+              ? item.value.id
               : item.value
           return { id: Number(value), type: item.relationTo }
         }

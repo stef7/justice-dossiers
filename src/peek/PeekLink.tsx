@@ -12,7 +12,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 
-import type { Peek, PeekRef } from './shape'
+import { isPeek, type Peek, type PeekRef } from './shape'
 import './peek.css'
 
 /**
@@ -59,7 +59,10 @@ export const loadPeek = (
   let found = fetched.get(key)
   if (!found) {
     found = fetch(key, { credentials: 'same-origin' })
-      .then((response) => (response.ok ? (response.json() as Promise<Peek>) : null))
+      .then(async (response) => {
+        const body: unknown = response.ok ? await response.json() : null
+        return isPeek(body) ? body : null
+      })
       .catch(() => null)
     fetched.set(key, found)
     // A failed fetch is not kept, so the next look tries again.
