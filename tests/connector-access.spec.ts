@@ -42,7 +42,7 @@ describe('connector through Cloudflare Access', () => {
     sign = fake.sign
     connect = async (headers) => {
       const req = { headers: new Headers(headers), payload } as PayloadRequest
-      return await accessAuth(() => fake.access)(req, keyLookup(req))
+      return accessAuth(() => fake.access)(req, keyLookup(req))
     }
 
     const me = await payload.create({

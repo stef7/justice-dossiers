@@ -14,6 +14,15 @@ let payload: Payload
 const key = 'test-connector-key-0000000000000000'
 const post = REST_POST(config)
 
+/** What the connector answers: a tool list, or what a tool returned. */
+type McpBody = {
+  result?: {
+    content?: { text?: string }[]
+    isError?: boolean
+    tools?: { annotations?: object; name: string }[]
+  }
+}
+
 /** Call the connector the way an assistant does: one JSON-RPC request over HTTP. */
 const call = async (method: string, params: object, apiKey: string | null = key) => {
   const response = await post(
@@ -30,13 +39,19 @@ const call = async (method: string, params: object, apiKey: string | null = key)
   )
   const text = await response.text()
   const json = text.match(/^data: (.*)$/mu)?.[1] ?? text
-  return { body: json ? JSON.parse(json) : null, status: response.status }
+  return { body: json ? (JSON.parse(json) as McpBody) : null, status: response.status }
 }
 
 const hashOf = (content: string) => createHash('sha256').update(content).digest('hex')
 const tool = (name: string, args: object) => call('tools/call', { arguments: args, name })
 const text = (result: Awaited<ReturnType<typeof call>>): string =>
   result.body?.result?.content?.[0]?.text ?? JSON.stringify(result.body)
+/** A tool's answer, read as the JSON it holds. */
+const answer = (result: Awaited<ReturnType<typeof call>>): unknown => JSON.parse(text(result))
+const tools = async () => (await call('tools/list', {})).body?.result?.tools ?? []
+type History = { total: number; versions: { version: { shortName?: string } }[] }
+type Stored = { id: number; sha256: string }
+type Link = { alreadyStored?: { id: number }; curl: string; ifRefused: string; uploadUrl?: string }
 
 describe('connector', () => {
   beforeAll(async () => {
@@ -69,21 +84,14 @@ describe('connector', () => {
   })
 
   it('offers find, create and update for records, and never delete', async () => {
-    const result = await call('tools/list', {})
-    const names: string[] = result.body.result.tools.map((t: { name: string }) => t.name)
+    const names = (await tools()).map((t) => t.name)
     expect(names).toEqual(expect.arrayContaining(['findBodies', 'createBodies', 'updateBodies']))
     expect(names).toContain('findHistory')
     expect(names.filter((name) => /delete/iu.test(name))).toEqual([])
   })
 
   it('marks finding tools read-only and creating or updating tools as writes', async () => {
-    const result = await call('tools/list', {})
-    const hints = Object.fromEntries(
-      result.body.result.tools.map((t: { annotations?: object; name: string }) => [
-        t.name,
-        t.annotations,
-      ]),
-    )
+    const hints = Object.fromEntries((await tools()).map((t) => [t.name, t.annotations]))
     for (const name of ['findBodies', 'findHistory']) {
       expect(hints[name]).toMatchObject({ destructiveHint: false, readOnlyHint: true })
     }
@@ -163,9 +171,9 @@ describe('connector', () => {
     })
     await payload.update({ collection: 'bodies', data: { shortName: 'CHR' }, id: body.id })
     const result = await tool('findHistory', { id: body.id, type: 'bodies' })
-    const history = JSON.parse(text(result))
+    const history = answer(result) as History
     expect(history.total).toBe(2)
-    expect(history.versions[0].version.shortName).toBe('CHR')
+    expect(history.versions[0]?.version.shortName).toBe('CHR')
   })
 
   it('refuses a record type that is not offered', async () => {
@@ -207,9 +215,9 @@ describe('connector', () => {
       call('tools/call', { arguments: args, name }, limitedKey)
 
     expect(text(await asLimited('findMatters', {}))).not.toMatch(/CON-OTHER|Not for this key/u)
-    const history = JSON.parse(
-      text(await asLimited('findHistory', { id: hidden.id, type: 'matters' })),
-    )
+    const history = answer(
+      await asLimited('findHistory', { id: hidden.id, type: 'matters' }),
+    ) as History
     expect(history).toEqual({ total: 0, versions: [] })
   })
 
@@ -239,18 +247,16 @@ describe('connector', () => {
     })
 
     it('finds and updates files, attaches small ones, and never creates or deletes them otherwise', async () => {
-      const names: string[] = (await call('tools/list', {})).body.result.tools.map(
-        (t: { name: string }) => t.name,
-      )
+      const names = (await tools()).map((t) => t.name)
       expect(names).toEqual(expect.arrayContaining(['findMedia', 'updateMedia', 'attachFile']))
       expect(names).not.toContain('createMedia')
       expect(names).not.toContain('deleteMedia')
     })
 
     it('stores a small file and reports its hash', async () => {
-      const result = JSON.parse(
-        text(await attach('connector-file', { sha256: hashOf('connector-file') })),
-      )
+      const result = answer(
+        await attach('connector-file', { sha256: hashOf('connector-file') }),
+      ) as Stored
       expect(result.sha256).toBe(hashOf('connector-file'))
       const media = await payload.findByID({ collection: 'media', id: result.id })
       expect(media.alt).toBe('connector-file')
@@ -258,18 +264,16 @@ describe('connector', () => {
 
     it('stores a text file sent as text, exactly as written', async () => {
       const content = 'From: someone@example.com\r\nSubject: Café ✓\r\n\r\nBody\r\n'
-      const result = JSON.parse(
-        text(
-          await tool('attachFile', {
-            alt: 'Text email',
-            cases: [caseId],
-            contentText: content,
-            filename: 'connector-text.eml',
-            mimeType: 'message/rfc822',
-            sha256: hashOf(content),
-          }),
-        ),
-      )
+      const result = answer(
+        await tool('attachFile', {
+          alt: 'Text email',
+          cases: [caseId],
+          contentText: content,
+          filename: 'connector-text.eml',
+          mimeType: 'message/rfc822',
+          sha256: hashOf(content),
+        }),
+      ) as Stored
       expect(result.sha256).toBe(hashOf(content))
     })
 
@@ -283,7 +287,7 @@ describe('connector', () => {
     it('says so when the file is already stored', async () => {
       await attach('connector-twice')
       const result = await attach('connector-twice')
-      expect(result.body.result.isError).toBe(true)
+      expect(result.body?.result?.isError).toBe(true)
       expect(text(result)).toMatch(/already uploaded/iu)
     })
 
@@ -334,7 +338,7 @@ describe('connector', () => {
         },
         limitedKey,
       )
-      expect(result.body.result.isError).toBe(true)
+      expect(result.body?.result?.isError).toBe(true)
       expect(text(result)).toMatch(/case/u)
       expect(
         await payload.count({ collection: 'media', where: { alt: { equals: 'Not my case' } } }),
@@ -361,10 +365,10 @@ describe('connector', () => {
     })
 
     it('hands out a link that stores the file when it is sent', async () => {
-      const link = JSON.parse(text(await ask('connector-link')))
+      const link = answer(await ask('connector-link')) as Link
       expect(link.curl).toContain(link.uploadUrl)
       expect(link.ifRefused).toMatch(/Access/u)
-      const path = new URL(link.uploadUrl).pathname
+      const path = new URL(link.uploadUrl ?? '').pathname
       const response = await REST_PUT(config)(
         new Request(`http://localhost${path}`, { body: 'connector-link', method: 'PUT' }),
         { params: Promise.resolve({ slug: path.replace('/api/', '').split('/') }) },
@@ -373,8 +377,8 @@ describe('connector', () => {
       const stored = await response.json<{ id: number; sha256: string }>()
       expect(stored.sha256).toBe(hashOf('connector-link'))
 
-      const again = JSON.parse(text(await ask('connector-link')))
-      expect(again.alreadyStored.id).toBe(stored.id)
+      const again = answer(await ask('connector-link')) as Link
+      expect(again.alreadyStored?.id).toBe(stored.id)
       expect(again.uploadUrl).toBeUndefined()
     })
 
@@ -410,7 +414,7 @@ describe('connector', () => {
         },
         limitedKey,
       )
-      expect(result.body.result.isError).toBe(true)
+      expect(result.body?.result?.isError).toBe(true)
       expect(text(result)).toMatch(new RegExp(`case ${caseId}`, 'u'))
     })
   })
