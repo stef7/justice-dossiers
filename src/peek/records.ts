@@ -82,20 +82,20 @@ const facts = (...all: (PeekFact | false | null | undefined | '')[]): PeekFact[]
       ('refs' in fact ? fact.refs.length > 0 : Boolean(fact.text)),
   )
 
-const text = (label: string, value: unknown): PeekFact | undefined =>
-  value ? { label, text: String(value) } : undefined
+const text = (label: string, value: string | null | undefined): PeekFact | undefined =>
+  value ? { label, text: value } : undefined
 const refs = (label: string, list: PeekRef[]): PeekFact => ({ label, refs: list })
 
 /** The words a select field shows for a stored value, taken from the field itself. */
 const optionLabel = (payload: Payload, type: PeekType, field: string, value: unknown) => {
-  if (value == null) return undefined
+  if (typeof value !== 'string') return undefined
   const config = payload.collections[type]?.config.flattenedFields.find((f) => f.name === field)
   const options = config && 'options' in config ? config.options : []
   const option = options.find((o) => (typeof o === 'string' ? o : o.value) === value)
   const label =
     option && typeof option === 'object' && typeof option.label === 'string' ? option.label : ''
   // A field listed as bare values shows them as stored, so they are made readable here.
-  return label && label !== value ? label : readable(String(value))
+  return label && label !== value ? label : readable(value)
 }
 
 /** "waiting-on-them" as "Waiting on them". */
