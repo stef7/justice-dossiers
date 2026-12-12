@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "main": ".open-next/worker.js",
   "name": "dossiers",
-  "compatibility_date": "2025-08-15",
+  "compatibility_date": "2026-07-30",
   // No per-version preview URLs: each would be a public address outside Cloudflare Access.
   "preview_urls": false,
   // Keep error logs, so a crash in production can be traced.
@@ -17,9 +17,6 @@
     // Allow to fetch URLs in your app
     // see https://developers.cloudflare.com/workers/configuration/compatibility-flags/#global-fetch-strictly-public
     "global_fetch_strictly_public",
-    // The connector's MCP library builds a Node.js `http.ServerResponse`. Without this, Workers
-    // older than the 2025-09-01 compatibility date throw, and the connector hangs.
-    "enable_nodejs_http_server_modules",
   ],
   "assets": {
     "directory": ".open-next/assets",
