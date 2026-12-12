@@ -4,6 +4,7 @@ import type { User } from '@/payload-types'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { sourceMentions, unplacedMentions } from '@/peek/dictionary'
+import type { TextPart } from '@/peek/mentions'
 import { peek } from '@/peek/peek'
 
 import { testPayload } from './helpers/payload'
@@ -19,11 +20,7 @@ let plain: User
 const viewer = (user: User) => ({ payload, user: { ...user, collection: 'users' as const } })
 const owner = () => ({ payload, user: { ...plain, allCases: true, collection: 'users' as const } })
 
-const linked = (parts: unknown[]) =>
-  parts.filter((part) => typeof part !== 'string') as {
-    ref: { id: number; type: string }
-    text: string
-  }[]
+const linked = (parts: TextPart[]) => parts.filter((part) => typeof part !== 'string')
 
 describe('mentions of the records in a case', () => {
   beforeAll(async () => {
@@ -124,7 +121,7 @@ describe('mentions of the records in a case', () => {
         occurredAt: '2020-01-02T01:00:00.000Z',
         direction: 'received',
         channel: 'email',
-      } as never,
+      },
     })
     const seen = await peek(viewer(plain), 'sources', created.id)
     expect(seen?.excerpt).toBe('Dr Sample refused it under s 9.')
@@ -149,7 +146,7 @@ describe('mentions of the records in a case', () => {
         occurredAt: '2020-01-03T01:00:00.000Z',
         direction: 'received',
         channel: 'email',
-      } as never,
+      },
     })
     const found = (await unplacedMentions(viewer(plain))).filter(
       (item) => item.source.label === 'Mentions ambiguous',

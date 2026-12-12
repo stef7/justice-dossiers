@@ -1,6 +1,5 @@
 import type { Where } from 'payload'
 
-import type { Matter } from '../payload-types'
 import { matterLabel } from '../views/records'
 import { linkMentions, type MentionEntry, type TextPart, type Unplaced } from './mentions'
 import type { PeekViewer } from './peek'
@@ -46,8 +45,7 @@ export const mentionEntries = async (
   for (const doc of people.docs) {
     add({ id: doc.id, label: doc.name, type: 'people' }, doc.name, ...(doc.aliases ?? []))
   }
-  for (const doc of matters.docs) {
-    const matter = doc as Pick<Matter, 'id' | 'otherReferences' | 'reference' | 'title'>
+  for (const matter of matters.docs) {
     add(
       { id: matter.id, label: `${matterLabel(matter)} · ${matter.title}`, type: 'matters' },
       matter.reference,
@@ -64,8 +62,13 @@ export const mentionEntries = async (
 }
 
 type Citing = { citations?: { authority: unknown }[] | null }
-const idOf = (value: unknown) =>
-  value && typeof value === 'object' ? (value as { id: number }).id : (value as number)
+/** The id of a related record, whether it was fetched or left as a bare id. */
+const idOf = (value: unknown): number | undefined => {
+  if (typeof value === 'number') return value
+  if (typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'number')
+    return value.id
+  return undefined
+}
 
 /** The Acts a source cites, itself or through its matters, that the viewer can read. */
 export const citedActs = async (
@@ -74,7 +77,7 @@ export const citedActs = async (
 ): Promise<PeekRef[]> => {
   const matterIds = (Array.isArray(source.matter) ? source.matter : [source.matter])
     .map(idOf)
-    .filter(Boolean)
+    .filter((id) => id !== undefined)
   const matters = matterIds.length
     ? (
         await viewer.payload.find({
@@ -86,8 +89,9 @@ export const citedActs = async (
       ).docs
     : []
   const ids = [source, ...matters]
-    .flatMap((record) => (record as Citing).citations ?? [])
+    .flatMap((record: Citing) => record.citations ?? [])
     .map((citation) => idOf(citation.authority))
+    .filter((id) => id !== undefined)
   if (ids.length === 0) return []
   const where: Where = { and: [{ id: { in: ids } }, { kind: { equals: 'legislation' } }] }
   const { docs } = await viewer.payload.find({
