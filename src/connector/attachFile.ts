@@ -11,15 +11,31 @@ export const maxAttachBytes = 1024 * 1024
 
 const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
 
-type Args = {
-  alt: string
-  cases: number[]
-  contentBase64?: string
-  contentText?: string
-  filename: string
-  mimeType: string
-  sha256?: string
-}
+const parameters = z.object({
+  alt: z.string().min(1).describe('A short description of the file.'),
+  cases: z.array(z.number().int()).min(1).describe('The ids of the cases the file belongs to.'),
+  contentBase64: z
+    .string()
+    .min(1)
+    .optional()
+    .describe('The whole file, base64-encoded. Give this or contentText.'),
+  contentText: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      'The whole of a text file, exactly as written, line endings included; stored as UTF-8. Give this or contentBase64.',
+    ),
+  filename: z.string().min(1).describe('The file name, with its extension.'),
+  mimeType: z.string().min(1).describe('The MIME type, such as application/pdf.'),
+  sha256: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/)
+    .optional()
+    .describe('SHA-256 of the original file, as 64 hex characters.'),
+})
+
+type Args = z.infer<typeof parameters>
 
 const reply = (body: object, isError = false) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(body) }],
@@ -96,28 +112,6 @@ export const attachFileTool = {
   },
   description: `Store a small file (at most ${maxAttachBytes} bytes) so a source can link to it: send a text file (such as .txt, .eml, .csv or .md) as contentText, stored as UTF-8 exactly as given, and anything else as contentBase64. The same file cannot be stored twice: if it is already stored, find it with findMedia by sha256 instead. Give sha256 whenever you can work it out, so a copy that is not exact is refused. For larger files, use requestUpload.`,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
-    attachFile(args as Args, req),
-  parameters: z.object({
-    alt: z.string().min(1).describe('A short description of the file.'),
-    cases: z.array(z.number().int()).min(1).describe('The ids of the cases the file belongs to.'),
-    contentBase64: z
-      .string()
-      .min(1)
-      .optional()
-      .describe('The whole file, base64-encoded. Give this or contentText.'),
-    contentText: z
-      .string()
-      .min(1)
-      .optional()
-      .describe(
-        'The whole of a text file, exactly as written, line endings included; stored as UTF-8. Give this or contentBase64.',
-      ),
-    filename: z.string().min(1).describe('The file name, with its extension.'),
-    mimeType: z.string().min(1).describe('The MIME type, such as application/pdf.'),
-    sha256: z
-      .string()
-      .regex(/^[0-9a-fA-F]{64}$/)
-      .optional()
-      .describe('SHA-256 of the original file, as 64 hex characters.'),
-  }).shape,
+    attachFile(parameters.parse(args), req),
+  parameters: parameters.shape,
 }
