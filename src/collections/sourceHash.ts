@@ -7,7 +7,7 @@ import { type CollectionBeforeValidateHook, ValidationError } from 'payload'
  */
 export const hashFromFile: CollectionBeforeValidateHook = async ({ data, originalDoc, req }) => {
   if (!data) return data
-  const file = data.file !== undefined ? data.file : originalDoc?.file
+  const file = data.file === undefined ? originalDoc?.file : data.file
   if (!file) return data
 
   const media = await req.payload.findByID({

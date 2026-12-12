@@ -78,16 +78,17 @@ export const citedActs = async (
   const matterIds = (Array.isArray(source.matter) ? source.matter : [source.matter])
     .map(idOf)
     .filter((id) => id !== undefined)
-  const matters = matterIds.length
-    ? (
-        await viewer.payload.find({
-          ...asViewer(viewer),
-          collection: 'matters',
-          select: { citations: true },
-          where: { id: { in: matterIds } },
-        })
-      ).docs
-    : []
+  const matters =
+    matterIds.length > 0
+      ? (
+          await viewer.payload.find({
+            ...asViewer(viewer),
+            collection: 'matters',
+            select: { citations: true },
+            where: { id: { in: matterIds } },
+          })
+        ).docs
+      : []
   const ids = [source, ...matters]
     .flatMap((record: Citing) => record.citations ?? [])
     .map((citation) => idOf(citation.authority))

@@ -48,7 +48,7 @@ const decode = ({ contentBase64, contentText }: Args): Buffer | string => {
     return 'Give exactly one of contentBase64 or contentText. Nothing was saved.'
   }
   if (contentText !== undefined) return Buffer.from(contentText, 'utf8')
-  const content = (contentBase64 ?? '').replace(/\s+/g, '')
+  const content = (contentBase64 ?? '').replaceAll(/\s+/g, '')
   if (!base64.test(content)) return 'contentBase64 is not valid base64. Nothing was saved.'
   return Buffer.from(content, 'base64')
 }

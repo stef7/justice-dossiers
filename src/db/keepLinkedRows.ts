@@ -6,7 +6,7 @@ type DB = MigrateUpArgs['db']
 // deleted first. `empty`: dropping the parent only empties the link (SET NULL on a nullable column).
 type ForeignKey = { child: string; column: string; parent: string; effect: 'lose' | 'empty' }
 
-const quote = (name: string) => `\`${name.replace(/`/g, '``')}\``
+const quote = (name: string) => `\`${name.replaceAll('`', '``')}\``
 const keepName = (table: string) => `__keep_${table}`
 
 async function rows<T>(db: DB, query: string): Promise<T[]> {
@@ -64,7 +64,7 @@ export async function keepLinkedRows(db: DB, rebuilt: string[]): Promise<() => P
   // Tables to copy, in the order they are reached, so parents come back before their children.
   const kept: string[] = []
   const queue = [...rebuilt]
-  while (queue.length) {
+  while (queue.length > 0) {
     const parent = queue.shift()!
     for (const key of keys.filter((k) => k.parent === parent)) {
       if (!kept.includes(key.child)) kept.push(key.child)
@@ -78,7 +78,7 @@ export async function keepLinkedRows(db: DB, rebuilt: string[]): Promise<() => P
   // Restore parents before children: a table waits for every kept table it links to.
   const ordered: string[] = []
   const pending = [...kept]
-  while (pending.length) {
+  while (pending.length > 0) {
     const ready = pending.find((table) =>
       keys.every((k) => k.child !== table || k.parent === table || !pending.includes(k.parent)),
     )

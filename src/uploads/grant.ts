@@ -79,7 +79,7 @@ export const verifyGrant = async (
   now = Date.now(),
 ): Promise<UploadGrant | undefined> => {
   const [body, signature, ...rest] = token.split('.')
-  if (!body || !signature || rest.length) return undefined
+  if (!body || !signature || rest.length > 0) return undefined
   const signatureBytes = fromBase64Url(signature)
   if (!signatureBytes) return undefined
   // crypto.subtle.verify compares in constant time.

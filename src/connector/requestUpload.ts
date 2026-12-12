@@ -49,7 +49,7 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
     const mine =
       user.collection === 'users' ? (user.cases ?? []).map((row) => relationId(row.case)) : []
     const notMine = args.cases.filter((id) => !mine.some((own) => String(own) === String(id)))
-    if (notMine.length) {
+    if (notMine.length > 0) {
       return reply({ error: `You can't add files to case ${notMine.join(', ')}.` }, true)
     }
   }
