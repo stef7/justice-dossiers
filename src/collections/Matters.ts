@@ -5,7 +5,7 @@ import type { Matter } from '../payload-types'
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { refuseProtectedWords } from '../guards/pseudonym'
-import type { CheckIn } from './checkIn'
+import { type CheckIn, isBlank } from './checkIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { termField } from './Terms'
@@ -85,7 +85,7 @@ export const Matters: CollectionConfig = {
       type: 'date',
       admin: { date: { pickerAppearance: 'dayOnly' }, description: 'When the outcome was given.' },
       validate: ((value, { siblingData }) =>
-        value && !siblingData.outcome
+        !isBlank(value) && isBlank(siblingData.outcome)
           ? 'Give the outcome before its date.'
           : true) satisfies CheckIn<Matter, DateFieldValidation>,
     },

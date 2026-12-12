@@ -77,7 +77,7 @@ describe('citations', () => {
     await expect(
       // @ts-expect-error authority is required: the type checker refuses this too
       source('No authority', [{ pinpoint: 'para 1' }]),
-    ).rejects.toThrow(/authority/i)
+    ).rejects.toThrow(/authority/iu)
   })
 
   it('finds the sources that cite an authority', async () => {

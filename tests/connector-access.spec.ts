@@ -19,7 +19,7 @@ const othersKey = 'test-others-key-000000000000000000'
 
 /** Finds a key record by its key, the way the connector plugin's own resolver does. */
 const keyLookup = (req: PayloadRequest) => async (key?: null | string) => {
-  const raw = key ?? req.headers.get('authorization')?.replace(/^Bearer /, '') ?? null
+  const raw = key ?? req.headers.get('authorization')?.replace(/^Bearer /u, '') ?? null
   if (!raw) throw new UnauthorizedError()
   const index = crypto.createHmac('sha256', payload.secret).update(raw).digest('hex')
   const { docs } = await payload.find({
@@ -42,7 +42,7 @@ describe('connector through Cloudflare Access', () => {
     sign = fake.sign
     connect = async (headers) => {
       const req = { headers: new Headers(headers), payload } as PayloadRequest
-      return await accessAuth(() => fake.access)(req, keyLookup(req))
+      return accessAuth(() => fake.access)(req, keyLookup(req))
     }
 
     const me = await payload.create({
@@ -83,7 +83,7 @@ describe('connector through Cloudflare Access', () => {
   it('refuses someone else’s key', async () => {
     await expect(connect({ ...(await signedIn()), 'x-api-key': othersKey })).rejects.toMatchObject({
       status: 403,
-      message: expect.stringMatching(/another account/),
+      message: expect.stringMatching(/another account/u),
     })
   })
 
@@ -97,14 +97,14 @@ describe('connector through Cloudflare Access', () => {
     const token = await sign({ email: 'connector-me@example.com' }, { foreign: true })
     await expect(
       connect({ 'cf-access-jwt-assertion': token, 'x-api-key': ownKey }),
-    ).rejects.toThrow(/unauthorized/i)
+    ).rejects.toThrow(/unauthorized/iu)
   })
 
   it('refuses a token meant for another application', async () => {
     const token = await sign({ email: 'connector-me@example.com' }, { audience: 'other' })
     await expect(
       connect({ 'cf-access-jwt-assertion': token, 'x-api-key': ownKey }),
-    ).rejects.toThrow(/unauthorized/i)
+    ).rejects.toThrow(/unauthorized/iu)
   })
 
   it('without Access, takes the key from x-api-key or a Bearer header', async () => {

@@ -64,7 +64,7 @@ describe('sources', () => {
   it('refuses a source with no date, unless the date is unknown', async () => {
     const { occurredAt: _omitted, ...withoutDate } = valid()
     await expect(payload.create({ collection: 'sources', data: withoutDate })).rejects.toThrow(
-      /occurred/i,
+      /occurred/iu,
     )
     await expect(
       payload.create({ collection: 'sources', data: { ...withoutDate, datePrecision: 'unknown' } }),
@@ -78,13 +78,13 @@ describe('sources', () => {
         // @ts-expect-error not an allowed channel: the type checker refuses this too
         data: { ...valid(), channel: 'fax' },
       }),
-    ).rejects.toThrow(/channel/i)
+    ).rejects.toThrow(/channel/iu)
   })
 
   it('refuses a malformed hash', async () => {
     await expect(
       payload.create({ collection: 'sources', data: { ...valid(), sha256: 'not-a-hash' } }),
-    ).rejects.toThrow(/sha256/i)
+    ).rejects.toThrow(/sha256/iu)
   })
 
   it('accepts a second source with the same hash, as several can share one file', async () => {
@@ -118,7 +118,7 @@ describe('sources', () => {
           collection: 'sources',
           data: { ...valid(), file: media.id, sha256: 'b'.repeat(64) },
         }),
-      ).rejects.toThrow(/sha256/i)
+      ).rejects.toThrow(/sha256/iu)
     })
   })
 })

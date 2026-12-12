@@ -21,7 +21,7 @@ export const UnplacedMentionsView = async (props: AdminViewServerProps) => {
   return (
     <ViewFrame props={props} title="Mentions not linked">
       <p className="dossier-view__muted">
-        Names and sections in your sources' text and summaries that could not be linked to exactly
+        Names and sections in your sources’ text and summaries that could not be linked to exactly
         one record. Each says what would let it be linked.
       </p>
       {mentions.length === 0 ? (

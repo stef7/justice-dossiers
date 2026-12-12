@@ -22,7 +22,7 @@ export const shortestPhrase = 3
 /** "s 15", "s. 15(5)(b)", "section 24AB(6)", "ss 27": a section of an Act. */
 const section = String.raw`\b(?:ss?\.?|sections?)\s+(?<number>\d+[A-Z]{0,3}(?:\([0-9A-Za-z]{1,4}\))*)`
 
-const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const escape = (value: string) => value.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 const letterOrDigit = String.raw`[\p{L}\p{N}]`
 
 const sameRecord = (a: PeekRef, b: PeekRef) => a.type === b.type && a.id === b.id
@@ -42,16 +42,17 @@ export const linkMentions = (
 ): { parts: TextPart[]; unplaced: Unplaced[] } => {
   const byPhrase = new Map<string, PeekRef[]>()
   for (const { phrase, ref } of entries) {
-    const key = phrase.trim().replace(/\s+/g, ' ')
+    const key = phrase.trim().replaceAll(/\s+/gu, ' ')
     if (key.length < shortestPhrase) continue
     const refs = byPhrase.get(key) ?? []
     if (!refs.some((known) => sameRecord(known, ref))) refs.push(ref)
     byPhrase.set(key, refs)
   }
   const phrases = [...byPhrase.keys()].toSorted((a, b) => b.length - a.length)
-  const names = phrases.length
-    ? `(?<![\\p{L}\\p{N}])(?<name>${phrases.map((p) => escape(p).replace(/ /g, '\\s+')).join('|')})(?!${letterOrDigit})`
-    : undefined
+  const names =
+    phrases.length > 0
+      ? `(?<![\\p{L}\\p{N}])(?<name>${phrases.map((p) => escape(p).replaceAll(' ', '\\s+')).join('|')})(?!${letterOrDigit})`
+      : undefined
   const pattern = new RegExp([`(?<section>${section})`, names].filter(Boolean).join('|'), 'gu')
 
   const parts: TextPart[] = []
@@ -70,10 +71,10 @@ export const linkMentions = (
       if (acts.length === 1 && act) {
         ref = { ...act, label: `${act.label}, s ${match.groups.number}` }
       } else {
-        unplaced.push({ reason: acts.length ? 'several-acts' : 'no-act', text: words })
+        unplaced.push({ reason: acts.length > 0 ? 'several-acts' : 'no-act', text: words })
       }
     } else {
-      const refs = byPhrase.get(words.replace(/\s+/g, ' ')) ?? []
+      const refs = byPhrase.get(words.replaceAll(/\s+/gu, ' ')) ?? []
       if (refs.length === 1) ref = refs[0]
       else unplaced.push({ reason: 'ambiguous', text: words })
     }

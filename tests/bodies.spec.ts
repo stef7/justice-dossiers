@@ -25,13 +25,13 @@ describe('bodies', () => {
         // @ts-expect-error not an allowed kind: the type checker refuses this too
         data: { name: 'Example Club', kind: 'club' },
       }),
-    ).rejects.toThrow(/kind/i)
+    ).rejects.toThrow(/kind/iu)
   })
 
   it('refuses a duplicate name', async () => {
     await expect(
       payload.create({ collection: 'bodies', data: { name: 'Example Agency', kind: 'agency' } }),
-    ).rejects.toThrow(/name/i)
+    ).rejects.toThrow(/name/iu)
   })
 
   it('keeps a version for every change', async () => {

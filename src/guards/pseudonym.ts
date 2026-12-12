@@ -27,7 +27,7 @@ const hash = (secret: string, words: string[]) =>
 /** The stored form of protected entries, such as a name, an email address or a handle. */
 export const protectEntries = (secret: string, entries: string[]): string[] =>
   entries
-    .map(wordsOf)
+    .map((entry) => wordsOf(entry))
     .filter((words) => words.length > 0)
     .map((words) => hash(secret, words))
 
@@ -49,7 +49,7 @@ export const containsProtected = (secret: string, stored: string[], text: string
 export const textsOf = (value: unknown, path = ''): { path: string; text: string }[] => {
   if (typeof value === 'string') return [{ path, text: value }]
   if (Array.isArray(value)) return value.flatMap((item, index) => textsOf(item, `${path}.${index}`))
-  if (value && typeof value === 'object') {
+  if (typeof value === 'object' && value !== null) {
     return Object.entries(value).flatMap(([key, item]) =>
       textsOf(item, path ? `${path}.${key}` : key),
     )
@@ -60,10 +60,10 @@ export const textsOf = (value: unknown, path = ''): { path: string; text: string
 /** The protected hashes of the pseudonymous cases among these. */
 const storedFor = async (req: PayloadRequest, caseIds: unknown[]): Promise<string[]> => {
   const stored: string[] = []
-  for (const id of caseIds.map(relationId).filter((value) => value != null)) {
+  for (const id of caseIds.map((value) => relationId(value)).filter((value) => value != null)) {
     const found = await req.payload
       .findByID({ collection: 'cases', depth: 0, id, overrideAccess: true, req })
-      .catch(() => undefined)
+      .catch(() => {})
     if (found?.pseudonymous) stored.push(...(found.protectedWordHashes ?? []))
   }
   return stored

@@ -55,6 +55,6 @@ describe('users', () => {
         overrideAccess: false,
         user: { ...user, collection: 'users' },
       }),
-    ).rejects.toThrow(/not allowed/i)
+    ).rejects.toThrow(/not allowed/iu)
   })
 })

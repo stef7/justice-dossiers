@@ -25,8 +25,8 @@ describe('dates on the deadline and timeline screens', () => {
   })
 
   it('writes dates the Australian way, in Melbourne time', () => {
-    expect(formatDate('2020-01-29T13:00:00.000Z')).toMatch(/^Thu,? 30 Jan 2020$/)
-    expect(formatDateTime('2020-01-02T00:00:00.000Z')).toMatch(/^2 Jan 2020,? 11:00\s?am$/i)
+    expect(formatDate('2020-01-29T13:00:00.000Z')).toMatch(/^Thu,? 30 Jan 2020$/u)
+    expect(formatDateTime('2020-01-02T00:00:00.000Z')).toMatch(/^2 Jan 2020,? 11:00\s?am$/iu)
   })
 
   it('says how far a due day is from today', () => {

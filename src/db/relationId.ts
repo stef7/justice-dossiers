@@ -8,6 +8,7 @@ const isId = (value: unknown): value is Id => typeof value === 'number' || typeo
  */
 export const relationId = (value: unknown): Id | undefined => {
   if (isId(value)) return value
-  if (value && typeof value === 'object' && 'id' in value && isId(value.id)) return value.id
+  if (typeof value === 'object' && value !== null && 'id' in value && isId(value.id))
+    return value.id
   return undefined
 }

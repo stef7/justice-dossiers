@@ -15,7 +15,7 @@ const isParty = (item: unknown): item is Party =>
  * from another case. Bodies are shared, so any body will do.
  */
 const sameCase: CheckIn<Deadline | Source, Validate> = async (value, { req, siblingData }) => {
-  const parties = (Array.isArray(value) ? value : [value]).filter(isParty)
+  const parties = (Array.isArray(value) ? value : [value]).filter((item) => isParty(item))
   const caseId = relationId(siblingData.case)
   for (const party of parties) {
     if (party.relationTo !== 'people') continue
@@ -25,7 +25,9 @@ const sameCase: CheckIn<Deadline | Source, Validate> = async (value, { req, sibl
       .findByID({ collection: 'people', depth: 0, id: personId, req })
       .catch(() => undefined)
     if (!person) return 'No such person.'
-    const cases = (Array.isArray(person.case) ? person.case : [person.case]).map(relationId)
+    const cases = (Array.isArray(person.case) ? person.case : [person.case]).map((item) =>
+      relationId(item),
+    )
     if (caseId == null || !cases.some((id) => String(id) === String(caseId))) {
       return `${person.name} doesn't belong to this case.`
     }

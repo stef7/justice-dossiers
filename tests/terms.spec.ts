@@ -57,7 +57,7 @@ describe('terms', () => {
 
   it('refuses the same name twice in one list', async () => {
     await term('fidelity', 'Test verbatim')
-    await expect(term('fidelity', 'Test verbatim')).rejects.toThrow(/Name/)
+    await expect(term('fidelity', 'Test verbatim')).rejects.toThrow(/Name/u)
   })
 
   it('allows the same name in two lists', async () => {
@@ -81,15 +81,15 @@ describe('terms', () => {
 
   it('refuses a term from another list', async () => {
     const fidelity = await term('fidelity', 'Test summary only')
-    await expect(source({ kind: fidelity })).rejects.toThrow(/Kind/)
+    await expect(source({ kind: fidelity })).rejects.toThrow(/Kind/u)
   })
 
   it('refuses a summary over 300 characters', async () => {
-    await expect(source({ summary: 'x'.repeat(301) })).rejects.toThrow(/Summary/)
+    await expect(source({ summary: 'x'.repeat(301) })).rejects.toThrow(/Summary/u)
   })
 
   it('refuses a provenance link that is not a web address', async () => {
-    await expect(source({ provenanceLink: 'my inbox' })).rejects.toThrow(/Provenance Link/)
+    await expect(source({ provenanceLink: 'my inbox' })).rejects.toThrow(/Provenance Link/u)
   })
 
   it('starts every list with distinct names', () => {

@@ -13,13 +13,13 @@ describe('text limits', () => {
   it('refuses a body name over its limit', async () => {
     await expect(
       payload.create({ collection: 'bodies', data: { name: 'x'.repeat(121), kind: 'agency' } }),
-    ).rejects.toThrow(/name/i)
+    ).rejects.toThrow(/name/iu)
   })
 
   it('refuses a term name over its limit, while still checking repeats', async () => {
     await expect(
       payload.create({ collection: 'terms', data: { name: 'x'.repeat(61), list: 'fidelity' } }),
-    ).rejects.toThrow(/name/i)
+    ).rejects.toThrow(/name/iu)
     const term = await payload.create({
       collection: 'terms',
       data: { name: 'limit test term', list: 'fidelity' },
@@ -33,6 +33,6 @@ describe('text limits', () => {
         collection: 'cases',
         data: { name: 'Limit test case', pseudonymous: true, pseudonym: 'x'.repeat(41) },
       }),
-    ).rejects.toThrow(/pseudonym/i)
+    ).rejects.toThrow(/pseudonym/iu)
   })
 })

@@ -9,7 +9,7 @@ import { sha256Hex } from '../files/sha256'
  */
 export const maxAttachBytes = 1024 * 1024
 
-const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
+const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u
 
 const parameters = z.object({
   alt: z.string().min(1).describe('A short description of the file.'),
@@ -30,7 +30,7 @@ const parameters = z.object({
   mimeType: z.string().min(1).describe('The MIME type, such as application/pdf.'),
   sha256: z
     .string()
-    .regex(/^[0-9a-fA-F]{64}$/)
+    .regex(/^[0-9a-fA-F]{64}$/u)
     .optional()
     .describe('SHA-256 of the original file, as 64 hex characters.'),
 })
@@ -48,7 +48,7 @@ const decode = ({ contentBase64, contentText }: Args): Buffer | string => {
     return 'Give exactly one of contentBase64 or contentText. Nothing was saved.'
   }
   if (contentText !== undefined) return Buffer.from(contentText, 'utf8')
-  const content = (contentBase64 ?? '').replace(/\s+/g, '')
+  const content = (contentBase64 ?? '').replaceAll(/\s+/gu, '')
   if (!base64.test(content)) return 'contentBase64 is not valid base64. Nothing was saved.'
   return Buffer.from(content, 'base64')
 }

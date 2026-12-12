@@ -8,12 +8,17 @@ import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { refuseProtectedWords } from '../guards/pseudonym'
 import { sha256Hex } from '../files/sha256'
+import type { Media as MediaDoc } from '../payload-types'
 
 /**
  * Work out the file's SHA-256 from the file itself whenever one is uploaded.
  * Without a new file, keep the hash it had: nobody can type one in.
  */
-const hashUploadedFile: CollectionBeforeValidateHook = async ({ data, originalDoc, req }) => {
+const hashUploadedFile: CollectionBeforeValidateHook<MediaDoc> = async ({
+  data,
+  originalDoc,
+  req,
+}) => {
   if (!data) return data
   const file = req.file
   if (file) {
@@ -32,7 +37,7 @@ const notUploadedBefore: TextFieldSingleValidation = async (value, { id, req }) 
     collection: 'media',
     req,
     trash: true,
-    where: { sha256: { equals: value }, ...(id ? { id: { not_equals: id } } : {}) },
+    where: { sha256: { equals: value }, ...(id == null ? {} : { id: { not_equals: id } }) },
   })
   return totalDocs === 0 || 'This file is already uploaded (it has the same SHA-256).'
 }

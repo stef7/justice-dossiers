@@ -14,7 +14,7 @@ const parameters = z.object({
   mimeType: z.string().min(1).describe('The MIME type, such as application/pdf.'),
   sha256: z
     .string()
-    .regex(/^[0-9a-fA-F]{64}$/)
+    .regex(/^[0-9a-fA-F]{64}$/u)
     .describe('SHA-256 of the file, as 64 hex characters.'),
   size: z.number().int().describe('The file size in bytes.'),
 })
@@ -37,10 +37,12 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
   const user = req.user
   if (!user) return reply({ error: 'Not signed in.' }, true)
   const sha256 = args.sha256.toLowerCase()
+  // A byte count, not a collection's size, so a negative one is refused too.
+  const bytes = args.size
 
-  if (args.size < 1 || args.size > maxUploadBytes) {
+  if (bytes < 1 || bytes > maxUploadBytes) {
     return reply(
-      { error: `Files of 1 to ${maxUploadBytes} bytes can be uploaded; this one is ${args.size}.` },
+      { error: `Files of 1 to ${maxUploadBytes} bytes can be uploaded; this one is ${bytes}.` },
       true,
     )
   }
@@ -49,7 +51,7 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
     const mine =
       user.collection === 'users' ? (user.cases ?? []).map((row) => relationId(row.case)) : []
     const notMine = args.cases.filter((id) => !mine.some((own) => String(own) === String(id)))
-    if (notMine.length) {
+    if (notMine.length > 0) {
       return reply({ error: `You can't add files to case ${notMine.join(', ')}.` }, true)
     }
   }

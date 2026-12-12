@@ -57,7 +57,7 @@ describe('matters', () => {
         collection: 'matters',
         data: { reference: 'REQ-0002', title: 'No body', kind: 'request', case: caseId },
       }),
-    ).rejects.toThrow(/body/i)
+    ).rejects.toThrow(/body/iu)
   })
 
   it('refuses a link to a body that does not exist', async () => {
@@ -72,7 +72,7 @@ describe('matters', () => {
           case: caseId,
         },
       }),
-    ).rejects.toThrow(/body/i)
+    ).rejects.toThrow(/body/iu)
   })
 
   it('refuses a duplicate reference', async () => {
@@ -87,7 +87,7 @@ describe('matters', () => {
           case: caseId,
         },
       }),
-    ).rejects.toThrow(/reference/i)
+    ).rejects.toThrow(/reference/iu)
   })
 
   it('takes matters with no reference, as many as needed', async () => {

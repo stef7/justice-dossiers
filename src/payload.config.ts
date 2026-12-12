@@ -5,7 +5,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig, type PayloadLogger } from 'payload'
 import { fileURLToPath } from 'url'
 import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
-import { GetPlatformProxyOptions } from 'wrangler'
+import type { GetPlatformProxyOptions } from 'wrangler'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
 import { r2Storage } from '@payloadcms/storage-r2'
@@ -33,14 +33,20 @@ import { uploadEndpoint } from './uploads/endpoint'
 /** Only an owner may set this field. */
 const ownerField = ({ req }: { req: { user: Parameters<typeof isOwner>[0] } }) => isOwner(req.user)
 
+// Next bundles this file for Workers too. import.meta.url is known to survive that bundling;
+// import.meta.dirname and import.meta.filename have not been checked, so this keeps the long form.
+// oxlint-disable-next-line unicorn/prefer-import-meta-properties
 const filename = fileURLToPath(import.meta.url)
+// oxlint-disable-next-line unicorn/prefer-import-meta-properties
 const dirname = path.dirname(filename)
 const realpath = (value: string) => {
+  let real: string | undefined
   try {
-    return fs.existsSync(value) ? fs.realpathSync(value) : undefined
+    if (fs.existsSync(value)) real = fs.realpathSync(value)
   } catch {
-    return undefined
+    // A path that cannot be read counts as missing.
   }
+  return real
 }
 
 const isCLI = process.argv.some((value) => {
@@ -201,6 +207,9 @@ export default buildConfig({
 function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
   return import(/* webpackIgnore: true */ '__wrangler'.replaceAll('_', '')).then(
     ({ getPlatformProxy }) =>
+      // Typed, this call fails the type check: wrangler's ExecutionContext lacks the
+      // `tracing` that CloudflareContext needs. So it stays untyped, as in OpenNext's code.
+      // oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return
       getPlatformProxy({
         environment: process.env.CLOUDFLARE_ENV,
         // Tests get their own throwaway local database, separate from `pnpm dev` data.

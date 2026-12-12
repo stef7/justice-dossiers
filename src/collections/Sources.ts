@@ -10,7 +10,7 @@ import type { Source } from '../payload-types'
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { refuseProtectedWords } from '../guards/pseudonym'
-import type { CheckIn } from './checkIn'
+import { type CheckIn, isBlank } from './checkIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { hashFromFile } from './sourceHash'
@@ -74,8 +74,8 @@ export const Sources: CollectionConfig = {
       },
       validate: (value: unknown, { siblingData }: { siblingData: Partial<Source> }) => {
         const isRange = siblingData.datePrecision === 'range'
-        if (!isRange) return !value || 'Only for a range.'
-        if (!value) return 'Required for a range.'
+        if (!isRange) return isBlank(value) || 'Only for a range.'
+        if (isBlank(value)) return 'Required for a range.'
         const from = siblingData.occurredAt
         return (
           !from ||
@@ -140,7 +140,7 @@ export const Sources: CollectionConfig = {
       },
       index: true,
       validate: (value: null | string | undefined) =>
-        !value || /^[0-9a-f]{64}$/.test(value) || 'Must be 64 lowercase hex characters.',
+        !value || /^[0-9a-f]{64}$/u.test(value) || 'Must be 64 lowercase hex characters.',
     },
     {
       name: 'text',
@@ -166,7 +166,7 @@ export const Sources: CollectionConfig = {
       admin: { description: 'Where the copy came from: a web address or chat link.' },
       maxLength: 2048,
       validate: ((value, options) =>
-        !value || /^https?:\/\/\S+$/.test(value)
+        !value || /^https?:\/\/\S+$/u.test(value)
           ? text(value, options)
           : 'Must be a web address starting with http.') satisfies TextFieldSingleValidation,
     },

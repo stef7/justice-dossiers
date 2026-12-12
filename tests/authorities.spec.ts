@@ -22,7 +22,7 @@ describe('authorities', () => {
     await expect(
       // @ts-expect-error citation is required: the type checker refuses this too
       payload.create({ collection: 'authorities', data: { kind: 'decision' } }),
-    ).rejects.toThrow(/citation/i)
+    ).rejects.toThrow(/citation/iu)
   })
 
   it('refuses a duplicate citation', async () => {
@@ -31,6 +31,6 @@ describe('authorities', () => {
         collection: 'authorities',
         data: { citation: 'Example Act 2000 s 1', kind: 'legislation' },
       }),
-    ).rejects.toThrow(/citation/i)
+    ).rejects.toThrow(/citation/iu)
   })
 })

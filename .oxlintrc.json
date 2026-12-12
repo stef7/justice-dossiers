@@ -6,10 +6,40 @@
   "plugins": ["typescript", "react", "nextjs", "import", "unicorn", "vitest"],
   "categories": {
     "correctness": "error",
-    "suspicious": "warn"
+    "suspicious": "warn",
+    "pedantic": "warn"
   },
   "rules": {
     "react/react-in-jsx-scope": "off",
+    // Payload's own types are mutable, so readonly parameters would fight the framework.
+    "typescript/prefer-readonly-parameter-types": "off",
+    // `x == null` is the one loose comparison kept: it means "null or undefined" in one go.
+    "eqeqeq": ["warn", "always", { "null": "ignore" }],
+    // Off until the seven functions over 50 lines are split, in a PR of their own.
+    "max-lines-per-function": "off",
+    // A collection or the Payload config imports every part it is made of; splitting a file
+    // only to cut its imports would hide that.
+    "import/max-dependencies": "off",
+    // `onClick={() => setOpen(false)}` is the React idiom; only longer bodies must not return void.
+    "typescript/no-confusing-void-expression": ["warn", { "ignoreArrowShorthand": true }],
+    // webpack reads its instructions from inline comments such as /* webpackIgnore: true */.
+    "no-inline-comments": ["warn", { "ignorePattern": "webpack" }],
+    // An async function with no await still turns a throw into a rejected promise, which a
+    // caller awaiting it relies on, so `async` stays even when nothing inside waits.
+    "require-await": "off",
+    // tsconfig's noImplicitReturns does this job, and knows when a switch covers every case.
+    "consistent-return": "off",
+    "typescript/consistent-return": "off",
+    // `.catch(() => undefined)` says what the failure becomes; `() => {}` hides it.
+    "unicorn/no-useless-undefined": ["warn", { "checkArrowFunctionBody": false }],
+    // Payload stores an empty field as null, "" or false, and the app treats them all as "not
+    // set", so a nullable string or boolean may stand alone in a condition. Anything else may not.
+    "typescript/strict-boolean-expressions": [
+      "warn",
+      { "allowNullableBoolean": true, "allowNullableString": true }
+    ],
+    // `||` on purpose: an empty string should fall back too, as `??` would not.
+    "typescript/prefer-nullish-coalescing": ["warn", { "ignorePrimitives": { "string": true } }],
     "import/no-unassigned-import": [
       "warn",
       {
@@ -23,7 +53,16 @@
       "rules": {
         // Tests build fakes (a bare request, a user without every field) and send partial or
         // wrong data on purpose to see it refused; both need a cast that can't be proved.
-        "typescript/no-unsafe-type-assertion": "off"
+        "typescript/no-unsafe-type-assertion": "off",
+        // A describe block holds a whole file's tests, and a file a whole feature's: long by design.
+        "max-lines-per-function": "off",
+        "max-lines": "off",
+        // Flags every ?? and ternary that shapes data, not just branches that skip a check.
+        // no-conditional-expect stays on, and catches an expect that might not run.
+        "vitest/no-conditional-in-test": "off",
+        // Vitest types matchers such as expect.any(Number) as any on purpose, so they fit
+        // any field of an expected object.
+        "typescript/no-unsafe-assignment": "off"
       }
     }
   ],

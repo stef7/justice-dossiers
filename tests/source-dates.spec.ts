@@ -56,18 +56,18 @@ describe('source dates and channels', () => {
   })
 
   it('refuses a range with no end, or an end before its start', async () => {
-    await expect(source({ datePrecision: 'range' })).rejects.toThrow(/Occurred By/)
+    await expect(source({ datePrecision: 'range' })).rejects.toThrow(/Occurred By/u)
     await expect(
       source({ datePrecision: 'range', occurredBy: '2019-12-01T01:00:00.000Z' }),
-    ).rejects.toThrow(/Occurred By/)
+    ).rejects.toThrow(/Occurred By/u)
   })
 
   it('refuses an end date on anything but a range', async () => {
-    await expect(source({ occurredBy: '2020-01-16T01:00:00.000Z' })).rejects.toThrow(/Occurred By/)
+    await expect(source({ occurredBy: '2020-01-16T01:00:00.000Z' })).rejects.toThrow(/Occurred By/u)
   })
 
   it('needs a channel for anything sent or received, but not for a draft or an article', async () => {
-    await expect(source({ channel: undefined })).rejects.toThrow(/Channel/)
+    await expect(source({ channel: undefined })).rejects.toThrow(/Channel/u)
     await expect(source({ channel: undefined, direction: 'internal' })).resolves.toBeTruthy()
     await expect(source({ channel: undefined, direction: 'published' })).resolves.toBeTruthy()
   })

@@ -76,18 +76,19 @@ export const citedActs = async (
   source: Citing & { matter?: unknown },
 ): Promise<PeekRef[]> => {
   const matterIds = (Array.isArray(source.matter) ? source.matter : [source.matter])
-    .map(idOf)
+    .map((value) => idOf(value))
     .filter((id) => id !== undefined)
-  const matters = matterIds.length
-    ? (
-        await viewer.payload.find({
-          ...asViewer(viewer),
-          collection: 'matters',
-          select: { citations: true },
-          where: { id: { in: matterIds } },
-        })
-      ).docs
-    : []
+  const matters =
+    matterIds.length > 0
+      ? (
+          await viewer.payload.find({
+            ...asViewer(viewer),
+            collection: 'matters',
+            select: { citations: true },
+            where: { id: { in: matterIds } },
+          })
+        ).docs
+      : []
   const ids = [source, ...matters]
     .flatMap((record: Citing) => record.citations ?? [])
     .map((citation) => idOf(citation.authority))
@@ -114,7 +115,7 @@ export const sourceMentions = async (
   byCase: EntriesByCase = new Map(),
 ): Promise<{ parts: TextPart[]; unplaced: Unplaced[] }> => {
   const caseId = idOf(source.case)
-  if (!caseId || !text) return { parts: text ? [text] : [], unplaced: [] }
+  if (caseId == null || !text) return { parts: text ? [text] : [], unplaced: [] }
   if (!byCase.has(caseId)) byCase.set(caseId, mentionEntries(viewer, caseId))
   const [entries, acts] = await Promise.all([byCase.get(caseId)!, citedActs(viewer, source)])
   return linkMentions(text, entries, acts)

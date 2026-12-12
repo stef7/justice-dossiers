@@ -86,25 +86,25 @@ describe('protected words in a pseudonymous case', () => {
       collection: 'cases',
       where: { id: { equals: guarded } },
     })
-    expect(JSON.stringify(raw)).not.toMatch(/citizen|example/i)
+    expect(JSON.stringify(raw)).not.toMatch(/citizen|example/iu)
     expect(raw?.protectedWordHashes).toHaveLength(2)
     const versions = await payload.findVersions({
       collection: 'cases',
       where: { parent: { equals: guarded } },
     })
-    expect(JSON.stringify(versions.docs)).not.toMatch(/citizen|example/i)
+    expect(JSON.stringify(versions.docs)).not.toMatch(/citizen|example/iu)
   })
 
   it('refuses a record in the case that contains a protected word', async () => {
     await expect(source(guarded, matterId, { title: 'Letter from Jane Citizen' })).rejects.toThrow(
-      /title/,
+      /title/u,
     )
     await expect(
       source(guarded, matterId, { summary: 'Sent from JANE@EXAMPLE.COM' }),
-    ).rejects.toThrow(/summary/)
+    ).rejects.toThrow(/summary/u)
     await expect(
       payload.create({ collection: 'people', data: { name: 'Jane Citizen', case: [guarded] } }),
-    ).rejects.toThrow(/name/)
+    ).rejects.toThrow(/name/u)
     await expect(source(guarded, matterId, { title: 'Letter from Q R' })).resolves.toBeTruthy()
   })
 
@@ -117,7 +117,7 @@ describe('protected words in a pseudonymous case', () => {
   it("checks the case's own name, adds new words, and lets only an owner forget them", async () => {
     await expect(
       payload.update({ collection: 'cases', id: guarded, data: { summary: 'About Jane Citizen' } }),
-    ).rejects.toThrow(/summary/)
+    ).rejects.toThrow(/summary/u)
     const added = await payload.update({
       collection: 'cases',
       id: guarded,
