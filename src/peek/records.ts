@@ -43,7 +43,10 @@ const labelOf = (type: PeekType, doc: Named): string => {
       return `${matterLabel({ id: doc.id, reference: textOf(doc, 'reference') })} · ${textOf(doc, 'title') ?? ''}`
     case 'sources':
       return textOf(doc, 'title') ?? ''
-    default:
+    case 'bodies':
+    case 'cases':
+    case 'people':
+    case 'terms':
       return textOf(doc, 'name') ?? ''
   }
 }
@@ -88,12 +91,11 @@ const refs = (label: string, list: PeekRef[]): PeekFact => ({ label, refs: list 
 
 /** The words a select field shows for a stored value, taken from the field itself. */
 const optionLabel = (payload: Payload, type: PeekType, field: string, value: unknown) => {
-  if (typeof value !== 'string') return undefined
+  if (typeof value !== 'string') return
   const config = payload.collections[type]?.config.flattenedFields.find((f) => f.name === field)
   const options = config && 'options' in config ? config.options : []
   const option = options.find((o) => (typeof o === 'string' ? o : o.value) === value)
-  const label =
-    option && typeof option === 'object' && typeof option.label === 'string' ? option.label : ''
+  const label = typeof option === 'object' && typeof option.label === 'string' ? option.label : ''
   // A field listed as bare values shows them as stored, so they are made readable here.
   return label && label !== value ? label : readable(value)
 }
