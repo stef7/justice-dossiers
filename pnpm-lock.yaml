@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   '@payloadcms/plugin-mcp@3.95.0':
-    hash: 5d3785c3170cb13e4cb323779fa562d14f91651a0a036ca2e5206e0304e51a3c
+    hash: 2aca4dce660f31972c2f31fed9cc5d8e8cb9868cd0b4805251bd1b4fd878c459
     path: patches/@payloadcms__plugin-mcp@3.95.0.patch
 
 importers:
@@ -24,7 +24,7 @@ importers:
         version: 3.95.0(@types/react@19.2.14)(graphql@16.15.0)(monaco-editor@0.58.0)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(typescript@5.7.3)
       '@payloadcms/plugin-mcp':
         specifier: 3.95.0
-        version: 3.95.0(patch_hash=5d3785c3170cb13e4cb323779fa562d14f91651a0a036ca2e5206e0304e51a3c)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))
+        version: 3.95.0(patch_hash=2aca4dce660f31972c2f31fed9cc5d8e8cb9868cd0b4805251bd1b4fd878c459)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))
       '@payloadcms/plugin-multi-tenant':
         specifier: 3.95.0
         version: 3.95.0(@payloadcms/ui@3.95.0(@types/react@19.2.14)(monaco-editor@0.58.0)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(typescript@5.7.3))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))
@@ -6856,7 +6856,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@payloadcms/plugin-mcp@3.95.0(patch_hash=5d3785c3170cb13e4cb323779fa562d14f91651a0a036ca2e5206e0304e51a3c)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))':
+  '@payloadcms/plugin-mcp@3.95.0(patch_hash=2aca4dce660f31972c2f31fed9cc5d8e8cb9868cd0b4805251bd1b4fd878c459)(next@16.4.6(@types/node@22.19.9)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.95.0(graphql@16.15.0)(typescript@5.7.3))':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.0(zod@3.25.76)
       '@types/json-schema': 7.0.15

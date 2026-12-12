@@ -70,10 +70,17 @@ index 149192b27b0316f24b650e73333544670ed7e2fb..3b4a4c22d6de6df5e24febc54d57db3a
          }, async (params)=>{
              const { depth, draft, fallbackLocale, locale, select, ...rest } = params;
 diff --git a/dist/mcp/tools/resource/create.js b/dist/mcp/tools/resource/create.js
-index d09c15b66ec4772a58d656e30afa779ff6251d12..82c2f7dcde8c1615d6375ee886a3f1fb20527999 100644
+index d09c15b66ec4772a58d656e30afa779ff6251d12..6680b298f985ba9535b09fb694025027a808480b 100644
 --- a/dist/mcp/tools/resource/create.js
 +++ b/dist/mcp/tools/resource/create.js
-@@ -95,7 +95,16 @@ ${JSON.stringify(result)}
+@@ -1,5 +1,6 @@
+ import { z } from 'zod';
+ import { toCamelCase } from '../../../utils/camelCase.js';
++import { coerceArgs } from '../../../utils/coerceArgs.js';
+ import { getCollectionVirtualFieldNames, stripVirtualFields } from '../../../utils/getVirtualFieldNames.js';
+ import { convertCollectionSchemaToZod } from '../../../utils/schemaConversion/convertCollectionSchemaToZod.js';
+ import { transformPointDataToPayload } from '../../../utils/transformPointDataToPayload.js';
+@@ -95,10 +96,19 @@ ${JSON.stringify(result)}
          });
          server.registerTool(`create${collectionSlug.charAt(0).toUpperCase() + toCamelCase(collectionSlug).slice(1)}`, {
              description: `${collections?.[collectionSlug]?.description || toolSchemas.createResource.description.trim()}`,
@@ -90,7 +97,11 @@ index d09c15b66ec4772a58d656e30afa779ff6251d12..82c2f7dcde8c1615d6375ee886a3f1fb
 +            inputSchema: createResourceSchema.passthrough()
          }, async (params)=>{
              const { depth, draft, fallbackLocale, locale, select, ...fieldData } = params;
-             const data = JSON.stringify(fieldData);
+-            const data = JSON.stringify(fieldData);
++            const data = JSON.stringify(coerceArgs(req.payload, collectionSlug, fieldData));
+             return await tool(data, depth, draft, locale, fallbackLocale, select);
+         });
+     }
 diff --git a/dist/mcp/tools/resource/delete.js b/dist/mcp/tools/resource/delete.js
 index 9a134688f4964b51a65f07260f0e559baff58bfe..48d12da72a7a05ebca735d96f257a771d71f168a 100644
 --- a/dist/mcp/tools/resource/delete.js
@@ -126,10 +137,17 @@ index 6bd28fa6de671e6623c2f3198e91a7076ff62229..e2338639590c336da07719e1d1818dd3
          }, async ({ id, depth, draft, fallbackLocale, joins, limit, locale, page, pagination, populate, select, sort, trash, where })=>{
              return await tool(id, limit, page, sort, where, select, depth, locale, fallbackLocale, draft, populate, joins, trash, pagination);
 diff --git a/dist/mcp/tools/resource/update.js b/dist/mcp/tools/resource/update.js
-index ddcfadd366001b54970bd21c4b6201ceebd77115..1346b8a4fe9dbd0be633cbccad639a9f684dd7b6 100644
+index ddcfadd366001b54970bd21c4b6201ceebd77115..3c8a7461ed1fc073f199cb4bdb40f6421c504d52 100644
 --- a/dist/mcp/tools/resource/update.js
 +++ b/dist/mcp/tools/resource/update.js
-@@ -212,7 +212,16 @@ ${JSON.stringify(errors)}
+@@ -1,5 +1,6 @@
+ import { z } from 'zod';
+ import { toCamelCase } from '../../../utils/camelCase.js';
++import { coerceArgs } from '../../../utils/coerceArgs.js';
+ import { getCollectionVirtualFieldNames, stripVirtualFields } from '../../../utils/getVirtualFieldNames.js';
+ import { convertCollectionSchemaToZod } from '../../../utils/schemaConversion/convertCollectionSchemaToZod.js';
+ import { transformPointDataToPayload } from '../../../utils/transformPointDataToPayload.js';
+@@ -212,11 +213,20 @@ ${JSON.stringify(errors)}
          });
          server.registerTool(`update${collectionSlug.charAt(0).toUpperCase() + toCamelCase(collectionSlug).slice(1)}`, {
              description: `${collections?.[collectionSlug]?.description || toolSchemas.updateResource.description.trim()}`,
@@ -147,6 +165,11 @@ index ddcfadd366001b54970bd21c4b6201ceebd77115..1346b8a4fe9dbd0be633cbccad639a9f
          }, async (params)=>{
              const { id, depth, draft, fallbackLocale, locale, overrideLock, select, where, ...fieldData } = params;
              // Convert field data back to JSON string format expected by the tool
+-            const data = JSON.stringify(fieldData);
++            const data = JSON.stringify(coerceArgs(req.payload, collectionSlug, fieldData));
+             return await tool(data, id, where, draft, depth, overrideLock, locale, fallbackLocale, select);
+         });
+     }
 diff --git a/dist/types.d.ts b/dist/types.d.ts
 index 4d71adff1756e5bbdc880ac0edc6b6ad9fee1d4a..2e66061b6aa17492a782586371362b7407cd6c6b 100644
 --- a/dist/types.d.ts
@@ -170,6 +193,41 @@ index 4d71adff1756e5bbdc880ac0edc6b6ad9fee1d4a..2e66061b6aa17492a782586371362b74
              /**
               * Set the description of the tool. This is used by MCP clients to determine when to use the tool.
               */
+diff --git a/dist/utils/coerceArgs.d.ts b/dist/utils/coerceArgs.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..0711e775b2504f29f8f059b5d6ede11f58b5cf9d
+--- /dev/null
++++ b/dist/utils/coerceArgs.d.ts
+@@ -0,0 +1,2 @@
++import type { Payload } from 'payload';
++export declare const coerceArgs: (payload: Payload, collectionSlug: string, data: Record<string, unknown>) => Record<string, unknown>;
+diff --git a/dist/utils/coerceArgs.js b/dist/utils/coerceArgs.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..a1c56971b75e7732bb1f4b3a450bf49affc86581
+--- /dev/null
++++ b/dist/utils/coerceArgs.js
+@@ -0,0 +1,21 @@
++// Patched: a client that sees no input schema (see the create and update tools) sends every
++// field it has no type for as a string, such as "12" for a relationship or "[3]" for a list.
++// Payload would refuse those, so read back the fields whose values are not text.
++const structured = new Set(['array', 'blocks', 'checkbox', 'group', 'json', 'number', 'point', 'relationship', 'upload']);
++export const coerceArgs = (payload, collectionSlug, data)=>{
++    const fields = payload.collections[collectionSlug]?.config.flattenedFields ?? [];
++    const result = {
++        ...data
++    };
++    for (const field of fields){
++        const value = result[field.name];
++        if (typeof value !== 'string') continue;
++        if (!structured.has(field.type) && field.hasMany !== true) continue;
++        try {
++            result[field.name] = JSON.parse(value);
++        } catch  {
++        // Not JSON: leave it, and Payload says what is wrong with it.
++        }
++    }
++    return result;
++};
 diff --git a/dist/utils/schemaConversion/convertCollectionSchemaToZod.js b/dist/utils/schemaConversion/convertCollectionSchemaToZod.js
 index 504c0a041cacdefe438ceae9e2c59c6d3da5300f..8d7ba326cf5f214c1a0f01d47c34941a1d20958b 100644
 --- a/dist/utils/schemaConversion/convertCollectionSchemaToZod.js
