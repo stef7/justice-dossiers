@@ -51,9 +51,9 @@ const coreOnlyByCore = (async (value, options) => {
   const { req, siblingData } = options
   // No user means the app itself is writing, such as a migration or a test.
   if (value !== 'core' || !req.user || isOwner(req.user)) return select(value, options)
-  const mine = coreCases(req.user).map(String)
+  const mine = new Set(coreCases(req.user).map(String))
   const cases = [siblingData.case].flat().map((item) => relationId(item))
-  return cases.length > 0 && cases.every((id) => mine.includes(String(id)))
+  return cases.length > 0 && cases.every((id) => mine.has(String(id)))
     ? select(value, options)
     : "Only the case's core group can mark a record core."
 }) satisfies CheckIn<Deadline | Matter | Media | Person | Source, SelectFieldSingleValidation>

@@ -40,10 +40,12 @@ async function foreignKeys(db: DB): Promise<ForeignKey[]> {
       db,
       `SELECT "from", "table", on_delete FROM pragma_foreign_key_list('${child}')`,
     )
-    const required = (await columnInfo(db, child)).filter((c) => c.notnull).map((c) => c.name)
+    const required = new Set(
+      (await columnInfo(db, child)).filter((c) => c.notnull).map((c) => c.name),
+    )
     for (const key of list) {
       const onDelete = key.on_delete.toUpperCase()
-      const empties = onDelete === 'SET NULL' && !required.includes(key.from)
+      const empties = onDelete === 'SET NULL' && !required.has(key.from)
       keys.push({ child, column: key.from, parent: key.table, effect: empties ? 'empty' : 'lose' })
     }
   }
@@ -58,8 +60,7 @@ function reach(keys: ForeignKey[], rebuilt: string[]) {
   const losing = new Set(rebuilt)
   const kept: string[] = []
   const queue = [...rebuilt]
-  while (queue.length > 0) {
-    const parent = queue.shift()!
+  for (let parent = queue.shift(); parent !== undefined; parent = queue.shift()) {
     for (const key of keys.filter((k) => k.parent === parent)) {
       if (!kept.includes(key.child)) kept.push(key.child)
       if (key.effect === 'lose' && !losing.has(key.child)) {
@@ -149,8 +150,7 @@ export async function keepLinkedRows(db: DB, rebuilt: string[]): Promise<() => P
     await db.run(sql.raw(`CREATE TABLE ${quote(keepName(table))} AS SELECT * FROM ${quote(table)}`))
   }
   // Delete the rows that would block a drop, deepest tables first so nothing below blocks them.
-  for (let i = ordered.length - 1; i >= 0; i--) {
-    const table = ordered[i]!
+  for (const table of ordered.toReversed()) {
     for (const key of links(table)) {
       if (key.effect === 'lose') {
         await db.run(sql.raw(`DELETE FROM ${quote(table)} WHERE ${quote(key.column)} IS NOT NULL`))
