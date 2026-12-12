@@ -17,6 +17,20 @@ const term = async (list: string, name: string) =>
     })
   ).id
 
+const source = (extra: Record<string, unknown>) =>
+  payload.create({
+    collection: 'sources',
+    data: {
+      title: 'Example',
+      matter: [matterId],
+      case: caseId,
+      occurredAt: '2020-01-02T03:04:00.000Z',
+      direction: 'received',
+      channel: 'email',
+      ...extra,
+    },
+  })
+
 describe('terms', () => {
   beforeAll(async () => {
     payload = await testPayload()
@@ -38,20 +52,6 @@ describe('terms', () => {
       })
     ).id
   })
-
-  const source = (extra: Record<string, unknown>) =>
-    payload.create({
-      collection: 'sources',
-      data: {
-        title: 'Example',
-        matter: [matterId],
-        case: caseId,
-        occurredAt: '2020-01-02T03:04:00.000Z',
-        direction: 'received',
-        channel: 'email',
-        ...extra,
-      },
-    })
 
   it('refuses the same name twice in one list', async () => {
     await term('fidelity', 'Test verbatim')

@@ -12,6 +12,21 @@ let me: number
 let stranger: number
 let rule: number
 
+const deadline = (data: Record<string, unknown>) =>
+  payload.create({
+    collection: 'deadlines',
+    data: {
+      summary: 'Deadline test',
+      matter: [matterId],
+      case: caseId,
+      owedBy: { relationTo: 'bodies', value: bodyId },
+      setBy: sourceId,
+      setOn: '2020-01-02T00:00:00.000Z',
+      dueOn: '2020-01-30T00:00:00.000Z',
+      ...data,
+    } as never,
+  })
+
 describe('deadlines', () => {
   beforeAll(async () => {
     payload = await testPayload()
@@ -65,23 +80,8 @@ describe('deadlines', () => {
     ).id
   })
 
-  const deadline = (data: Record<string, unknown>) =>
-    payload.create({
-      collection: 'deadlines',
-      data: {
-        summary: 'Deadline test',
-        matter: [matterId],
-        case: caseId,
-        owedBy: { relationTo: 'bodies', value: bodyId },
-        setBy: sourceId,
-        setOn: '2020-01-02T00:00:00.000Z',
-        dueOn: '2020-01-30T00:00:00.000Z',
-        ...data,
-      } as never,
-    })
-
   it('accepts a valid deadline and lets a source meet it', async () => {
-    const deadline = await payload.create({
+    const created = await payload.create({
       collection: 'deadlines',
       data: {
         summary: 'Respond to notice',
@@ -93,12 +93,12 @@ describe('deadlines', () => {
         dueOn: '2020-01-30T00:00:00.000Z',
       },
     })
-    expect(deadline.metBy ?? null).toBeNull()
-    expect(deadline.owedBy).toMatchObject({ relationTo: 'people', value: { id: me } })
+    expect(created.metBy ?? null).toBeNull()
+    expect(created.owedBy).toMatchObject({ relationTo: 'people', value: { id: me } })
 
     const met = await payload.update({
       collection: 'deadlines',
-      id: deadline.id,
+      id: created.id,
       data: { metBy: sourceId },
     })
     expect(met.metBy).toMatchObject({ id: sourceId })
