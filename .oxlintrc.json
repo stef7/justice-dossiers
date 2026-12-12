@@ -1,5 +1,8 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "options": {
+    "typeAware": true
+  },
   "plugins": ["typescript", "react", "nextjs", "import", "unicorn", "vitest"],
   "categories": {
     "correctness": "error",
@@ -14,6 +17,16 @@
       }
     ]
   },
+  "overrides": [
+    {
+      "files": ["tests/**"],
+      "rules": {
+        // Tests build fakes (a bare request, a user without every field) and send partial or
+        // wrong data on purpose to see it refused; both need a cast that can't be proved.
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ],
   "ignorePatterns": [
     ".next",
     ".open-next",
