@@ -4,7 +4,13 @@ import Link from 'next/link'
 
 import { channels } from '../collections/sourceOptions'
 import { formatWhen } from './dates'
-import { matterLabel, missingOriginals, sourcesWithOriginals } from './records'
+import {
+  matterLabel,
+  type MissingOriginal,
+  missingOriginals,
+  sourcesWithOriginals,
+  type Viewer,
+} from './records'
 import { PeekLink } from '../peek/PeekLink'
 import { casePeek, matterPeek } from './peekRefs'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
@@ -26,6 +32,37 @@ const Progress = ({ missing, total }: { missing: number; total: number }) => {
     </div>
   )
 }
+
+/** One source still missing its original, with a link to add the file. */
+const MissingRow = ({ source, viewer }: { source: MissingOriginal; viewer: Viewer }) => (
+  <tr>
+    <td className="dossier-view__nowrap">{formatWhen(source.when)}</td>
+    <td>
+      <PeekLink to={{ id: source.id, label: source.title, type: 'sources' }} />
+      {source.matter && source.case ? (
+        <div className="dossier-view__muted">
+          <PeekLink
+            href={adminPath(viewer, `/timeline?case=${source.case.id}&matter=${source.matter.id}`)}
+            to={matterPeek(source.matter)}
+          >
+            {matterLabel(source.matter)}
+          </PeekLink>{' '}
+          {source.matter.title}
+        </div>
+      ) : null}
+    </td>
+    <td>{source.channel ? channels[source.channel].label : null}</td>
+    <td>{source.case ? <PeekLink to={casePeek(source.case)} /> : null}</td>
+    <td>
+      <Link
+        className="dossier-view__action"
+        href={adminPath(viewer, `/collections/sources/${source.id}`)}
+      >
+        Add file
+      </Link>
+    </td>
+  </tr>
+)
 
 /**
  * Every source whose original is not stored yet: a to-do list of files to upload, and a measure
@@ -61,38 +98,9 @@ export const MissingOriginalsView = async (props: AdminViewServerProps) => {
               </tr>
             </thead>
             <tbody>
-              {sources.map((source) => {
-                const sourcePath = adminPath(viewer, `/collections/sources/${source.id}`)
-                return (
-                  <tr key={source.id}>
-                    <td className="dossier-view__nowrap">{formatWhen(source.when)}</td>
-                    <td>
-                      <PeekLink to={{ id: source.id, label: source.title, type: 'sources' }} />
-                      {source.matter && source.case ? (
-                        <div className="dossier-view__muted">
-                          <PeekLink
-                            href={adminPath(
-                              viewer,
-                              `/timeline?case=${source.case.id}&matter=${source.matter.id}`,
-                            )}
-                            to={matterPeek(source.matter)}
-                          >
-                            {matterLabel(source.matter)}
-                          </PeekLink>{' '}
-                          {source.matter.title}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td>{source.channel ? channels[source.channel].label : null}</td>
-                    <td>{source.case ? <PeekLink to={casePeek(source.case)} /> : null}</td>
-                    <td>
-                      <Link className="dossier-view__action" href={sourcePath}>
-                        Add file
-                      </Link>
-                    </td>
-                  </tr>
-                )
-              })}
+              {sources.map((source) => (
+                <MissingRow key={source.id} source={source} viewer={viewer} />
+              ))}
             </tbody>
           </table>
         </>
