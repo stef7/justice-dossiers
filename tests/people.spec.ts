@@ -88,8 +88,8 @@ describe('people', () => {
       bcc: [],
     })
     const read = await payload.findByID({ collection: 'sources', id: created.id, depth: 0 })
-    expect(read.from).toEqual({ relationTo: 'people', value: sender })
-    expect(read.cc).toEqual([{ relationTo: 'people', value: copied }])
+    expect(read.from).toStrictEqual({ relationTo: 'people', value: sender })
+    expect(read.cc).toStrictEqual([{ relationTo: 'people', value: copied }])
   })
 
   it('refuses a person from another case', async () => {

@@ -67,7 +67,7 @@ describe('cases', () => {
     const asUser = { overrideAccess: false, user: { ...user, collection: 'users' as const } }
 
     const visible = await payload.find({ collection: 'matters', ...asUser })
-    expect(visible.docs.map((doc) => doc.reference)).toEqual(['CASE-0001'])
+    expect(visible.docs.map((doc) => doc.reference)).toStrictEqual(['CASE-0001'])
 
     await expect(
       payload.create({ collection: 'matters', data: matter('CASE-0003', other.id), ...asUser }),

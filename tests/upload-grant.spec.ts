@@ -19,7 +19,9 @@ const grant = (overrides: Partial<UploadGrant> = {}): UploadGrant => ({
 describe('upload grants', () => {
   it('reads back what was signed', async () => {
     const signed = grant()
-    await expect(verifyGrant(await signGrant(signed, secret), secret)).resolves.toEqual(signed)
+    await expect(verifyGrant(await signGrant(signed, secret), secret)).resolves.toStrictEqual(
+      signed,
+    )
   })
 
   it('refuses an expired grant', async () => {

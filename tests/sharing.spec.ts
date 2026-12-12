@@ -94,7 +94,7 @@ describe('sharing between matters, sources and files', () => {
     const titles = (read.contains?.docs ?? []).map((doc) =>
       typeof doc === 'object' ? doc.title : doc,
     )
-    expect(titles).toEqual(expect.arrayContaining(['Document 1', 'Document 2']))
+    expect(titles).toStrictEqual(expect.arrayContaining(['Document 1', 'Document 2']))
   })
 
   it('refuses a source inside itself or inside one of its own parts', async () => {

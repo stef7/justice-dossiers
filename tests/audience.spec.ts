@@ -85,8 +85,8 @@ describe('records only the core group can see', () => {
   })
 
   it('shows core records only to the core group', async () => {
-    await expect(titles(plain)).resolves.toEqual(['Open'])
-    await expect(titles(core)).resolves.toEqual(['Inside', 'Open', 'Secret'])
+    await expect(titles(plain)).resolves.toStrictEqual(['Open'])
+    await expect(titles(core)).resolves.toStrictEqual(['Inside', 'Open', 'Secret'])
   })
 
   it('hides core people, who can belong to several cases, from everyone else', async () => {
@@ -102,8 +102,8 @@ describe('records only the core group can see', () => {
           ...as(user),
         })
       ).docs.map((doc) => doc.name)
-    await expect(names(plain)).resolves.toEqual([])
-    await expect(names(core)).resolves.toEqual(['Audience Core Person'])
+    await expect(names(plain)).resolves.toStrictEqual([])
+    await expect(names(core)).resolves.toStrictEqual(['Audience Core Person'])
   })
 
   it('hides core records from the timeline and from what a source contains', async () => {
@@ -111,7 +111,7 @@ describe('records only the core group can see', () => {
       caseId,
       today: '2020-02-01',
     })
-    expect(timeline.map((entry) => entry.kind === 'source' && entry.title)).toEqual(['Open'])
+    expect(timeline.map((entry) => entry.kind === 'source' && entry.title)).toStrictEqual(['Open'])
     const parent = await payload.findByID({
       collection: 'sources',
       id: open,

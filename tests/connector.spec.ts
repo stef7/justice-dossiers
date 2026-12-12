@@ -85,9 +85,11 @@ describe('connector', () => {
 
   it('offers find, create and update for records, and never delete', async () => {
     const names = (await tools()).map((t) => t.name)
-    expect(names).toEqual(expect.arrayContaining(['findBodies', 'createBodies', 'updateBodies']))
+    expect(names).toStrictEqual(
+      expect.arrayContaining(['findBodies', 'createBodies', 'updateBodies']),
+    )
     expect(names).toContain('findHistory')
-    expect(names.filter((name) => /delete/iu.test(name))).toEqual([])
+    expect(names.filter((name) => /delete/iu.test(name))).toStrictEqual([])
   })
 
   it('marks finding tools read-only and creating or updating tools as writes', async () => {
@@ -218,7 +220,7 @@ describe('connector', () => {
     const history = answer(
       await asLimited('findHistory', { id: hidden.id, type: 'matters' }),
     ) as History
-    expect(history).toEqual({ total: 0, versions: [] })
+    expect(history).toStrictEqual({ total: 0, versions: [] })
   })
 
   it('does not accept a connector key on the ordinary API', async () => {
@@ -248,7 +250,9 @@ describe('connector', () => {
 
     it('finds and updates files, attaches small ones, and never creates or deletes them otherwise', async () => {
       const names = (await tools()).map((t) => t.name)
-      expect(names).toEqual(expect.arrayContaining(['findMedia', 'updateMedia', 'attachFile']))
+      expect(names).toStrictEqual(
+        expect.arrayContaining(['findMedia', 'updateMedia', 'attachFile']),
+      )
       expect(names).not.toContain('createMedia')
       expect(names).not.toContain('deleteMedia')
     })
@@ -342,7 +346,7 @@ describe('connector', () => {
       expect(text(result)).toMatch(/case/u)
       await expect(
         payload.count({ collection: 'media', where: { alt: { equals: 'Not my case' } } }),
-      ).resolves.toEqual({ totalDocs: 0 })
+      ).resolves.toStrictEqual({ totalDocs: 0 })
     })
   })
 

@@ -127,7 +127,7 @@ describe('files', () => {
           file: { ...file('twice'), name: 'other-name.txt' },
         }),
       ),
-    ).resolves.toEqual([expect.stringMatching(/already uploaded/iu)])
+    ).resolves.toStrictEqual([expect.stringMatching(/already uploaded/iu)])
 
     await payload.update({
       collection: 'media',
@@ -142,6 +142,6 @@ describe('files', () => {
           file: { ...file('twice'), name: 'third-name.txt' },
         }),
       ),
-    ).resolves.toEqual([expect.stringMatching(/already uploaded/iu)])
+    ).resolves.toStrictEqual([expect.stringMatching(/already uploaded/iu)])
   })
 })

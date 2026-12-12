@@ -65,7 +65,7 @@ describe('deleting a case', () => {
 
     const shared = await payload.findByID({ collection: 'media', depth: 0, id: sharedFile.id })
     expect(shared.deletedAt ?? null).toBeNull()
-    expect(shared.case).toEqual([kept.id])
+    expect(shared.case).toStrictEqual([kept.id])
   })
 
   it('keeps everything when the case says so', async () => {

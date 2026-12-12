@@ -75,7 +75,7 @@ describe('upload links', () => {
     expect(result.body.sha256).toBe(hashOf('uploaded-by-link'))
     const media = await payload.findByID({ collection: 'media', id: Number(result.body.id) })
     expect(media.alt).toBe('uploaded-by-link')
-    expect(media.case).toEqual([expect.objectContaining({ id: caseA })])
+    expect(media.case).toStrictEqual([expect.objectContaining({ id: caseA })])
   })
 
   it('answers a forged, altered or expired link with a bare 404', async () => {

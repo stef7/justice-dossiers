@@ -117,7 +117,7 @@ describe('missing originals', () => {
         'In the trash',
       ].includes(t),
     )
-    expect(ours).toEqual(['Early email', 'In another case', 'Later letter'])
+    expect(ours).toStrictEqual(['Early email', 'In another case', 'Later letter'])
   })
 
   it("shows a collaborator only their own cases' gaps", async () => {

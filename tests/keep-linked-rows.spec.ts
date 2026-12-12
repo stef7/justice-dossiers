@@ -63,25 +63,25 @@ describe('keeping linked rows through a table rebuild', () => {
     await run('ALTER TABLE __new_zz_parent RENAME TO zz_parent')
     await restore()
 
-    await expect(all('SELECT id, parent_id FROM zz_cascade ORDER BY id')).resolves.toEqual([
+    await expect(all('SELECT id, parent_id FROM zz_cascade ORDER BY id')).resolves.toStrictEqual([
       { id: 10, parent_id: 1 },
       { id: 11, parent_id: 2 },
     ])
-    await expect(all('SELECT id, cascade_id FROM zz_grandchild')).resolves.toEqual([
+    await expect(all('SELECT id, cascade_id FROM zz_grandchild')).resolves.toStrictEqual([
       { id: 20, cascade_id: 10 },
     ])
-    await expect(all('SELECT id, parent_id FROM zz_optional ORDER BY id')).resolves.toEqual([
+    await expect(all('SELECT id, parent_id FROM zz_optional ORDER BY id')).resolves.toStrictEqual([
       { id: 30, parent_id: 1 },
       { id: 31, parent_id: null },
     ])
-    await expect(all('SELECT id, parent_id FROM zz_required')).resolves.toEqual([
+    await expect(all('SELECT id, parent_id FROM zz_required')).resolves.toStrictEqual([
       { id: 40, parent_id: 2 },
     ])
-    await expect(all('SELECT id, parent_id FROM zz_blocking')).resolves.toEqual([
+    await expect(all('SELECT id, parent_id FROM zz_blocking')).resolves.toStrictEqual([
       { id: 50, parent_id: 1 },
     ])
     await expect(
       all(`SELECT name FROM sqlite_master WHERE name LIKE '\\_\\_keep%' ESCAPE '\\'`),
-    ).resolves.toEqual([])
+    ).resolves.toStrictEqual([])
   })
 })

@@ -98,7 +98,7 @@ beforeAll(async () => {
 describe('peeks at linked records', () => {
   it('shows a matter with its kind, status and body, each body a reference to peek at', async () => {
     const seen = await peek(viewer(plain), 'matters', matterId)
-    expect(seen?.ref).toEqual({
+    expect(seen?.ref).toStrictEqual({
       id: matterId,
       label: 'PEEK-0001 · A peek request',
       type: 'matters',
@@ -106,7 +106,7 @@ describe('peeks at linked records', () => {
     expect(seen?.kind).toBe('Matter')
     expect(seen?.facts).toContainEqual({ label: 'Kind', text: 'Request' })
     expect(seen?.facts).toContainEqual({ label: 'Status', text: 'Open' })
-    expect(refsIn(seen!.facts, 'Body')).toEqual([
+    expect(refsIn(seen!.facts, 'Body')).toStrictEqual([
       { id: bodyId, label: 'Peek Test Agency', type: 'bodies' },
     ])
   })
@@ -114,9 +114,9 @@ describe('peeks at linked records', () => {
   it('opens a peek on every record a peek refers to', async () => {
     const seen = await peek(viewer(plain), 'sources', open)
     const refs = seen!.facts.flatMap((fact) => ('refs' in fact ? fact.refs : []))
-    expect(refs.map((ref) => ref.type).toSorted()).toEqual(['bodies', 'matters'])
+    expect(refs.map((ref) => ref.type).toSorted()).toStrictEqual(['bodies', 'matters'])
     for (const ref of refs) {
-      expect((await peek(viewer(plain), ref.type, ref.id))?.ref).toEqual(ref)
+      expect((await peek(viewer(plain), ref.type, ref.id))?.ref).toStrictEqual(ref)
     }
   })
 
@@ -150,7 +150,7 @@ describe('peeks at linked records', () => {
     expect(plainPeek?.facts.map((fact) => fact.label)).not.toContain('Met by')
     expect(JSON.stringify(plainPeek)).not.toContain('Peek secret')
     const corePeek = await peek(viewer(core), 'deadlines', deadline.id)
-    expect(refsIn(corePeek!.facts, 'Met by').map((ref) => ref.label)).toEqual(['Peek secret'])
+    expect(refsIn(corePeek!.facts, 'Met by').map((ref) => ref.label)).toStrictEqual(['Peek secret'])
   })
 
   it('finds nothing in a case the viewer is not on, nor for someone not signed in', async () => {
@@ -231,7 +231,7 @@ describe('the peek address', () => {
     ] as const) {
       const response = await ask(path, auth)
       expect(response.status).toBe(404)
-      await expect(response.json()).resolves.toEqual({ error: 'Not found.' })
+      await expect(response.json()).resolves.toStrictEqual({ error: 'Not found.' })
     }
   })
 })

@@ -86,7 +86,7 @@ describe('citations', () => {
       collection: 'sources',
       where: { 'citations.authority': { equals: decisionId } },
     })
-    expect(found.docs.map((doc) => doc.title)).toEqual(['Cites two'])
+    expect(found.docs.map((doc) => doc.title)).toStrictEqual(['Cites two'])
   })
 
   it('keeps earlier citations in the history', async () => {
@@ -112,11 +112,11 @@ describe('citations', () => {
     const titles = (act.citedBySources?.docs ?? []).map((doc) =>
       typeof doc === 'object' ? doc.title : doc,
     )
-    expect(titles).toEqual(expect.arrayContaining(['Cites two', 'Cites the act only']))
+    expect(titles).toStrictEqual(expect.arrayContaining(['Cites two', 'Cites the act only']))
     expect(titles).not.toContain('Changes its mind')
     const matters = (act.citedByMatters?.docs ?? []).map((doc) =>
       typeof doc === 'object' ? doc.id : doc,
     )
-    expect(matters).toEqual([matterId])
+    expect(matters).toStrictEqual([matterId])
   })
 })
