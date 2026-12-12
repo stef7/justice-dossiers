@@ -3,6 +3,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { containsProtected, protectEntries, wordsOf } from '@/guards/pseudonym'
 
+import type { Case } from '@/payload-types'
+
 import { testPayload } from './helpers/payload'
 
 let payload: Payload
@@ -36,7 +38,7 @@ describe('protected words in a pseudonymous case', () => {
           pseudonymous: true,
           pseudonym: 'Q R',
           protectWords: ['Jane Citizen', 'jane@example.com'],
-        } as never,
+        },
       })
     ).id
     open = (await payload.create({ collection: 'cases', data: { name: 'Pseudonym open case' } })).id
@@ -80,14 +82,12 @@ describe('protected words in a pseudonymous case', () => {
     expect(read).toMatchObject({ protectedWordCount: 2 })
     expect(read).not.toHaveProperty('protectWords')
     expect(read).not.toHaveProperty('protectedWordHashes')
-    const raw = await payload.db.findOne({
+    const raw = await payload.db.findOne<Case>({
       collection: 'cases',
       where: { id: { equals: guarded } },
     })
     expect(JSON.stringify(raw)).not.toMatch(/citizen|example/i)
-    expect((raw as unknown as { protectedWordHashes: string[] }).protectedWordHashes).toHaveLength(
-      2,
-    )
+    expect(raw?.protectedWordHashes).toHaveLength(2)
     const versions = await payload.findVersions({
       collection: 'cases',
       where: { parent: { equals: guarded } },
@@ -121,7 +121,7 @@ describe('protected words in a pseudonymous case', () => {
     const added = await payload.update({
       collection: 'cases',
       id: guarded,
-      data: { protectWords: ['@janec'] } as never,
+      data: { protectWords: ['@janec'] },
     })
     expect(added).toMatchObject({ protectedWordCount: 3 })
     const user = await payload.create({
@@ -135,7 +135,7 @@ describe('protected words in a pseudonymous case', () => {
     const tried = await payload.update({
       collection: 'cases',
       id: guarded,
-      data: { forgetProtectedWords: true } as never,
+      data: { forgetProtectedWords: true },
       overrideAccess: false,
       user: { ...user, collection: 'users' },
     })
@@ -143,7 +143,7 @@ describe('protected words in a pseudonymous case', () => {
     const forgot = await payload.update({
       collection: 'cases',
       id: guarded,
-      data: { forgetProtectedWords: true } as never,
+      data: { forgetProtectedWords: true },
     })
     expect(forgot).toMatchObject({ protectedWordCount: 0 })
   })

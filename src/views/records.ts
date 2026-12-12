@@ -29,8 +29,8 @@ const matterRef = (value: unknown, prefer?: number): MatterRef | undefined => {
   )
   return matters.find((matter) => matter.id === prefer) ?? matters[0]
 }
-const caseRef = (value: unknown): CaseRef | undefined =>
-  typeof value === 'object' && value ? (value as CaseRef) : undefined
+const caseRef = (value: number | CaseRef | null | undefined): CaseRef | undefined =>
+  typeof value === 'object' && value ? value : undefined
 
 /** Who owes a deadline, by name: a person in the case or a body. */
 export type PartyRef = { id: number; kind: 'body' | 'person'; name: string }

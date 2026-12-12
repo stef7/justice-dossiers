@@ -8,7 +8,7 @@ import { fakeAccess } from './helpers/access'
 import { testPayload } from './helpers/payload'
 
 let payload: Payload
-let signIn: (assertion?: string) => Promise<null | Record<string, unknown>>
+let signIn: (assertion?: string) => Promise<unknown>
 let sign: Awaited<ReturnType<typeof fakeAccess>>['sign']
 
 describe('signing in through Cloudflare Access', () => {
@@ -20,7 +20,7 @@ describe('signing in through Cloudflare Access', () => {
     signIn = async (assertion) => {
       const headers = new Headers(assertion ? { 'Cf-Access-Jwt-Assertion': assertion } : {})
       const { user } = await strategy.authenticate({ canSetHeaders: false, headers, payload })
-      return user as null | Record<string, unknown>
+      return user
     }
     await payload.create({
       collection: 'users',

@@ -66,7 +66,7 @@ export const loadPeek = (
       .catch(() => null)
     fetched.set(key, found)
     // A failed fetch is not kept, so the next look tries again.
-    found.then((peek) => peek ?? fetched.delete(key))
+    void found.then((peek) => peek ?? fetched.delete(key))
   }
   return found
 }
@@ -77,7 +77,7 @@ export const usePeek = (ref: Pick<PeekRef, 'id' | 'type'>, wanted = true) => {
   const { id, type } = ref
   const [peek, setPeek] = useState<Peek | null | undefined>(undefined)
   useEffect(() => {
-    if (!wanted) return
+    if (!wanted) return undefined
     let current = true
     void loadPeek(endpoint, { id, type }).then((found) => current && setPeek(found))
     return () => {
@@ -148,7 +148,7 @@ export const PeekLink = ({
   }
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
-    if (!open) return
+    if (!open) return undefined
     const close = () => {
       setOpen(false)
       if (anchor.current?.parentElement?.contains(document.activeElement)) anchor.current.focus()

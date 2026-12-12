@@ -40,7 +40,7 @@ const send = async (token: string, content: string) => {
     }),
     { params: Promise.resolve({ slug: ['uploads', token] }) },
   )
-  return { body: (await response.json()) as Record<string, unknown>, status: response.status }
+  return { body: await response.json<Record<string, unknown>>(), status: response.status }
 }
 
 const upload = async (content: string, overrides: Partial<UploadGrant> = {}, sent = content) =>

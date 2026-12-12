@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 /**
  * An upload grant: permission to upload one exact file, to given cases, as one person, until it
  * expires. It is signed with the app's secret and carried in the upload link, so the app keeps no
@@ -20,6 +22,18 @@ export type UploadGrant = {
   /** The person the file is stored as. */
   user: number
 }
+
+/** The grant's shape, checked again when a link comes back. */
+const grantSchema = z.object({
+  alt: z.string(),
+  cases: z.array(z.number()),
+  expires: z.number(),
+  filename: z.string(),
+  mimeType: z.string(),
+  sha256: z.string(),
+  size: z.number(),
+  user: z.number(),
+}) satisfies z.ZodType<UploadGrant>
 
 /** How long an upload link works. */
 export const grantLifetimeSeconds = 15 * 60
@@ -78,6 +92,8 @@ export const verifyGrant = async (
   if (!valid) return undefined
   const bodyBytes = fromBase64Url(body)
   if (!bodyBytes) return undefined
-  const grant = JSON.parse(new TextDecoder().decode(bodyBytes)) as UploadGrant
+  const parsed = grantSchema.safeParse(JSON.parse(new TextDecoder().decode(bodyBytes)))
+  if (!parsed.success) return undefined
+  const grant = parsed.data
   return grant.expires * 1000 > now ? grant : undefined
 }

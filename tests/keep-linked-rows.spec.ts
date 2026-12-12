@@ -8,8 +8,7 @@ import { testPayload } from './helpers/payload'
 
 let payload: Payload
 const run = (query: string) => payload.db.drizzle.run(sql.raw(query))
-const all = async (query: string) =>
-  (await payload.db.drizzle.all(sql.raw(query))) as Record<string, unknown>[]
+const all = (query: string) => payload.db.drizzle.all<Record<string, unknown>>(sql.raw(query))
 
 describe('keeping linked rows through a table rebuild', () => {
   beforeAll(async () => {

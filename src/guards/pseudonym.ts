@@ -3,7 +3,9 @@ import { createHmac } from 'node:crypto'
 import type { CollectionBeforeChangeHook, PayloadRequest } from 'payload'
 import { ValidationError } from 'payload'
 
+import type { Case } from '../payload-types'
 import { isOwner } from '../access/owner'
+import { relationId } from '../db/relationId'
 
 /**
  * Protected words are kept only as keyed hashes, so nobody reading the database, or Claude,
@@ -55,18 +57,13 @@ export const textsOf = (value: unknown, path = ''): { path: string; text: string
   return []
 }
 
-type GuardedCase = { protectedWordHashes?: string[] | null; pseudonymous?: boolean | null }
-
-const idOf = (value: unknown) =>
-  value && typeof value === 'object' ? (value as { id: number | string }).id : value
-
 /** The protected hashes of the pseudonymous cases among these. */
 const storedFor = async (req: PayloadRequest, caseIds: unknown[]): Promise<string[]> => {
   const stored: string[] = []
-  for (const id of caseIds.map(idOf).filter((value) => value != null)) {
-    const found = (await req.payload
-      .findByID({ collection: 'cases', depth: 0, id: id as number, overrideAccess: true, req })
-      .catch(() => undefined)) as GuardedCase | undefined
+  for (const id of caseIds.map(relationId).filter((value) => value != null)) {
+    const found = await req.payload
+      .findByID({ collection: 'cases', depth: 0, id, overrideAccess: true, req })
+      .catch(() => undefined)
     if (found?.pseudonymous) stored.push(...(found.protectedWordHashes ?? []))
   }
   return stored
@@ -87,13 +84,16 @@ const refuse = (collection: string, paths: string[], req: PayloadRequest) => {
  * Refuses a write to a record in a pseudonymous case when any of its text contains one of
  * the case's protected words.
  */
-export const refuseProtectedWords: CollectionBeforeChangeHook = async ({
+/** Any record that belongs to one or more cases. */
+type InCase = { case?: unknown; id: number | string }
+
+export const refuseProtectedWords: CollectionBeforeChangeHook<InCase> = async ({
   collection,
   data,
   originalDoc,
   req,
 }) => {
-  const caseValue = data.case ?? (originalDoc as { case?: unknown } | undefined)?.case
+  const caseValue = data.case ?? originalDoc?.case
   const stored = await storedFor(req, [caseValue].flat())
   if (stored.length === 0) return data
   const hits = textsOf(data)
@@ -103,33 +103,26 @@ export const refuseProtectedWords: CollectionBeforeChangeHook = async ({
   return data
 }
 
-type CaseData = GuardedCase & {
-  forgetProtectedWords?: boolean | null
-  name?: unknown
-  protectWords?: string[] | null
-  summary?: unknown
-}
-
 /**
  * Keeps a case's protected words as hashes only: words typed into `protectWords` are hashed
  * and added, and never stored. Only an owner can forget them all. Then the case's own name
  * and summary get the same check as its records.
  */
-export const guardCase: CollectionBeforeChangeHook = async ({
+export const guardCase: CollectionBeforeChangeHook<Case> = async ({
   collection,
   data,
   operation,
   originalDoc,
   req,
 }) => {
-  const incoming = data as CaseData
-  const before =
+  const incoming = data
+  const before: Partial<Case> =
     operation === 'update' && originalDoc
-      ? (((await req.payload.db.findOne({
+      ? ((await req.payload.db.findOne<Case>({
           collection: 'cases',
           req,
-          where: { id: { equals: (originalDoc as { id: number }).id } },
-        })) ?? {}) as GuardedCase)
+          where: { id: { equals: originalDoc.id } },
+        })) ?? {})
       : {}
   const forget = Boolean(incoming.forgetProtectedWords) && (!req.user || isOwner(req.user))
   const kept = forget ? [] : (before.protectedWordHashes ?? [])

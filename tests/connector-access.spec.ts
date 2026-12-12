@@ -12,7 +12,7 @@ import { testPayload } from './helpers/payload'
 
 let payload: Payload
 let sign: Awaited<ReturnType<typeof fakeAccess>>['sign']
-let connect: (headers: Record<string, string>) => Promise<Record<string, unknown>>
+let connect: (headers: Record<string, string>) => Promise<MCPAccessSettings>
 
 const ownKey = 'test-own-key-0000000000000000000000'
 const othersKey = 'test-others-key-000000000000000000'
@@ -42,10 +42,7 @@ describe('connector through Cloudflare Access', () => {
     sign = fake.sign
     connect = async (headers) => {
       const req = { headers: new Headers(headers), payload } as PayloadRequest
-      return (await accessAuth(() => fake.access)(req, keyLookup(req))) as unknown as Record<
-        string,
-        unknown
-      >
+      return await accessAuth(() => fake.access)(req, keyLookup(req))
     }
 
     const me = await payload.create({

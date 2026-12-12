@@ -18,13 +18,7 @@ import { matterField } from './matterField'
 import { partOfFields } from './partOf'
 import { termField } from './Terms'
 import { partyField } from './parties'
-import {
-  channelNames,
-  type Direction,
-  directions,
-  directionsWithChannel,
-  optionsOf,
-} from './sourceOptions'
+import { channels, directions, directionsWithChannel, optionsOf } from './sourceOptions'
 
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
@@ -85,7 +79,7 @@ export const Sources: CollectionConfig = {
         const from = siblingData.occurredAt
         return (
           !from ||
-          Date.parse(String(value)) > Date.parse(String(from)) ||
+          (typeof value === 'string' && Date.parse(value) > Date.parse(from)) ||
           'Must be after the earliest date.'
         )
       },
@@ -117,12 +111,13 @@ export const Sources: CollectionConfig = {
       name: 'channel',
       type: 'select',
       admin: { description: 'How it was sent or received. Needed for anything sent or received.' },
-      options: optionsOf(channelNames),
+      options: optionsOf(channels),
       validate: ((value, options) => {
         const direction = options.siblingData.direction
         if (!value) {
           return (
-            !directionsWithChannel.includes(direction as Direction) ||
+            !direction ||
+            !directionsWithChannel.includes(direction) ||
             'Required for anything sent or received.'
           )
         }
@@ -131,9 +126,9 @@ export const Sources: CollectionConfig = {
     },
     partyField('from', 'Who sent or made it.'),
     partyField('onBehalfOf', 'Whom the sender acted for, such as "as authorised agent for".'),
-    partyField('to', 'Who it was sent to.', true),
-    partyField('cc', 'Who was copied in.', true),
-    partyField('bcc', 'Who was blind copied.', true),
+    partyField('to', 'Who it was sent to.', { many: true }),
+    partyField('cc', 'Who was copied in.', { many: true }),
+    partyField('bcc', 'Who was blind copied.', { many: true }),
     { name: 'file', type: 'upload', relationTo: 'media' },
     ...partOfFields,
     {

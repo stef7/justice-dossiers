@@ -1,20 +1,25 @@
 import type { PayloadRequest } from 'payload'
 
-import { getUserTenantIDs } from '@payloadcms/plugin-multi-tenant/utilities'
 import { z } from 'zod'
 
 import { isOwner } from '../access/owner'
 import { grantLifetimeSeconds, signGrant } from '../uploads/grant'
+import { relationId } from '../db/relationId'
 import { maxUploadBytes } from '../uploads/endpoint'
 
-type Args = {
-  alt: string
-  cases: number[]
-  filename: string
-  mimeType: string
-  sha256: string
-  size: number
-}
+const parameters = z.object({
+  alt: z.string().min(1).describe('A short description of the file.'),
+  cases: z.array(z.number().int()).min(1).describe('The ids of the cases the file belongs to.'),
+  filename: z.string().min(1).describe('The file name, with its extension.'),
+  mimeType: z.string().min(1).describe('The MIME type, such as application/pdf.'),
+  sha256: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/)
+    .describe('SHA-256 of the file, as 64 hex characters.'),
+  size: z.number().int().describe('The file size in bytes.'),
+})
+
+type Args = z.infer<typeof parameters>
 
 const reply = (body: object, isError = false) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(body) }],
@@ -41,10 +46,8 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
   }
 
   if (!isOwner(user)) {
-    const mine = getUserTenantIDs(user as never, {
-      tenantsArrayFieldName: 'cases',
-      tenantsArrayTenantFieldName: 'case',
-    })
+    const mine =
+      user.collection === 'users' ? (user.cases ?? []).map((row) => relationId(row.case)) : []
     const notMine = args.cases.filter((id) => !mine.some((own) => String(own) === String(id)))
     if (notMine.length) {
       return reply({ error: `You can't add files to case ${notMine.join(', ')}.` }, true)
@@ -93,7 +96,7 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
       mimeType: args.mimeType,
       sha256,
       size: args.size,
-      user: Number(user.id),
+      user: user.id,
     },
     req.payload.secret,
   )
@@ -124,16 +127,6 @@ export const requestUploadTool = {
   },
   description: `Get a link to upload one file of up to ${maxUploadBytes} bytes straight into the app, for a file you can reach from a code sandbox or terminal. Work out its size and SHA-256 first. Send it with the returned curl command (a PUT of the raw bytes) within 15 minutes; the reply gives the stored file's id, for a source's file field. If the file is already stored, you get its id instead of a link.`,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
-    requestUpload(args as Args, req),
-  parameters: z.object({
-    alt: z.string().min(1).describe('A short description of the file.'),
-    cases: z.array(z.number().int()).min(1).describe('The ids of the cases the file belongs to.'),
-    filename: z.string().min(1).describe('The file name, with its extension.'),
-    mimeType: z.string().min(1).describe('The MIME type, such as application/pdf.'),
-    sha256: z
-      .string()
-      .regex(/^[0-9a-fA-F]{64}$/)
-      .describe('SHA-256 of the file, as 64 hex characters.'),
-    size: z.number().int().describe('The file size in bytes.'),
-  }).shape,
+    requestUpload(parameters.parse(args), req),
+  parameters: parameters.shape,
 }

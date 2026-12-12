@@ -3,17 +3,19 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { termSeeds } from '@/collections/termSeeds'
 
+import type { Term } from '@/payload-types'
+
 import { testPayload } from './helpers/payload'
 
 let payload: Payload
 let caseId: number
 let matterId: number
 
-const term = async (list: string, name: string) =>
+const term = async (list: Term['list'], name: string) =>
   (
     await payload.create({
       collection: 'terms',
-      data: { list: list as 'fidelity', name },
+      data: { list, name },
     })
   ).id
 

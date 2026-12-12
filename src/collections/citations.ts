@@ -1,7 +1,7 @@
-import type { Field } from 'payload'
+import type { ArrayField } from 'payload'
 
 /** The laws, decisions and guidelines a record cites, each with an optional pinpoint. */
-export const citations: Field = {
+export const citations: ArrayField = {
   name: 'citations',
   type: 'array',
   admin: {

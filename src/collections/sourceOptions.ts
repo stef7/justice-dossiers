@@ -37,10 +37,8 @@ export type Channel = keyof typeof channels
 export const channelsWithoutOriginals: readonly Channel[] = ['phone', 'in-person']
 
 /** Select options for a field, in the order listed above. */
-export const optionsOf = <Value extends string>(labels: Record<Value, string>) =>
-  (Object.keys(labels) as Value[]).map((value) => ({ label: labels[value], value }))
-
-/** Each channel's name, for select options and tables. */
-export const channelNames = Object.fromEntries(
-  Object.entries(channels).map(([value, { label }]) => [value, label]),
-) as Record<Channel, string>
+export const optionsOf = (labels: Record<string, string | { label: string }>) =>
+  Object.entries(labels).map(([value, label]) => ({
+    label: typeof label === 'string' ? label : label.label,
+    value,
+  }))
