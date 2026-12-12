@@ -4,6 +4,7 @@ import type { CollectionBeforeChangeHook, PayloadRequest } from 'payload'
 import { ValidationError } from 'payload'
 
 import { isOwner } from '../access/owner'
+import { relationId } from '../db/relationId'
 
 /**
  * Protected words are kept only as keyed hashes, so nobody reading the database, or Claude,
@@ -57,15 +58,12 @@ export const textsOf = (value: unknown, path = ''): { path: string; text: string
 
 type GuardedCase = { protectedWordHashes?: string[] | null; pseudonymous?: boolean | null }
 
-const idOf = (value: unknown) =>
-  value && typeof value === 'object' ? (value as { id: number | string }).id : value
-
 /** The protected hashes of the pseudonymous cases among these. */
 const storedFor = async (req: PayloadRequest, caseIds: unknown[]): Promise<string[]> => {
   const stored: string[] = []
-  for (const id of caseIds.map(idOf).filter((value) => value != null)) {
+  for (const id of caseIds.map(relationId).filter((value) => value != null)) {
     const found = (await req.payload
-      .findByID({ collection: 'cases', depth: 0, id: id as number, overrideAccess: true, req })
+      .findByID({ collection: 'cases', depth: 0, id, overrideAccess: true, req })
       .catch(() => undefined)) as GuardedCase | undefined
     if (found?.pseudonymous) stored.push(...(found.protectedWordHashes ?? []))
   }

@@ -2,28 +2,26 @@ import type { Field, Validate } from 'payload'
 
 import type { Source } from '../payload-types'
 import type { CheckIn } from './checkIn'
-
-const idOf = (value: unknown) =>
-  value && typeof value === 'object' ? (value as { id: number | string }).id : value
+import { relationId } from '../db/relationId'
 
 /** A source can sit inside another, but never inside itself or one of its own parts. */
 const noLoop: CheckIn<Source, Validate> = async (value, { id, req, siblingData }) => {
   if (value == null) return true
-  let current = idOf(value)
+  let current = relationId(value)
   for (let step = 0; current != null; step++) {
     if (id != null && String(current) === String(id)) return 'A source cannot sit inside itself.'
     if (step > 50) return 'Too many levels of sources inside sources.'
     const parent = await req.payload
-      .findByID({ collection: 'sources', depth: 0, id: current as number, req, trash: true })
+      .findByID({ collection: 'sources', depth: 0, id: current, req, trash: true })
       .catch(() => undefined)
     if (!parent) return 'No such source.'
     if (step === 0) {
-      const caseId = idOf(siblingData.case)
-      if (caseId != null && String(idOf(parent.case)) !== String(caseId)) {
+      const caseId = relationId(siblingData.case)
+      if (caseId != null && String(relationId(parent.case)) !== String(caseId)) {
         return 'That source is in another case.'
       }
     }
-    current = idOf(parent.partOf)
+    current = relationId(parent.partOf)
   }
   return true
 }

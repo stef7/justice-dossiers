@@ -7,6 +7,7 @@ import type { CheckIn } from './checkIn'
 
 import { signedInOnly } from '../access/signedIn'
 import { keepAllVersions } from './history'
+import { relationId } from '../db/relationId'
 
 /** The lists a term can belong to. Each list fills one kind of field. */
 export const termLists = [
@@ -85,7 +86,8 @@ export const termField = (
   relationTo: 'terms',
   validate: async (value, { req }) => {
     if (value == null) return true
-    const id = typeof value === 'object' ? (value as unknown as { id: number | string }).id : value
+    const id = relationId(value)
+    if (id === undefined) return 'No such term.'
     const term = await req.payload
       .findByID({ collection: 'terms', id, depth: 0, req })
       .catch(() => undefined)

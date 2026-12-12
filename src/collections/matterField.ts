@@ -3,21 +3,20 @@ import { peekCell } from '../peek/cell'
 
 import type { Deadline, Source } from '../payload-types'
 import type { CheckIn } from './checkIn'
-
-const idOf = (value: unknown) =>
-  value && typeof value === 'object' ? (value as { id: number | string }).id : value
+import { relationId } from '../db/relationId'
 
 /** Every matter a record belongs to must be in the record's own case. */
 const inSameCase: CheckIn<Deadline | Source, Validate> = async (value, { req, siblingData }) => {
-  const ids = (Array.isArray(value) ? value : value ? [value] : []).map(idOf)
+  const ids = (Array.isArray(value) ? value : value ? [value] : []).map(relationId)
   if (ids.length === 0) return 'At least one matter is required.'
-  const caseId = idOf(siblingData.case)
+  const caseId = relationId(siblingData.case)
   for (const id of ids) {
+    if (id === undefined) return 'No such matter.'
     const matter = await req.payload
-      .findByID({ collection: 'matters', depth: 0, id: id as number, req })
+      .findByID({ collection: 'matters', depth: 0, id, req })
       .catch(() => undefined)
     if (!matter) return 'No such matter.'
-    if (caseId != null && String(idOf(matter.case)) !== String(caseId)) {
+    if (caseId != null && String(relationId(matter.case)) !== String(caseId)) {
       return `${matter.reference || matter.title} is in another case.`
     }
   }
