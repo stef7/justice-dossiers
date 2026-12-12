@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 import type { User } from '@/payload-types'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { caseTimeline } from '@/views/records'
+import { caseTimeline } from '@/views/timeline'
 
 import { testPayload } from './helpers/payload'
 
@@ -21,7 +21,7 @@ const as = (user: User) => ({
 })
 const viewer = (user: User) => ({ payload, user: { ...user, collection: 'users' as const } })
 
-const source = (title: string, data: Record<string, unknown> = {}, user?: User) =>
+const source = async (title: string, data: Record<string, unknown> = {}, user?: User) =>
   payload.create({
     collection: 'sources',
     data: {
@@ -85,8 +85,8 @@ describe('records only the core group can see', () => {
   })
 
   it('shows core records only to the core group', async () => {
-    expect(await titles(plain)).toEqual(['Open'])
-    expect(await titles(core)).toEqual(['Inside', 'Open', 'Secret'])
+    await expect(titles(plain)).resolves.toStrictEqual(['Open'])
+    await expect(titles(core)).resolves.toStrictEqual(['Inside', 'Open', 'Secret'])
   })
 
   it('hides core people, who can belong to several cases, from everyone else', async () => {
@@ -102,8 +102,8 @@ describe('records only the core group can see', () => {
           ...as(user),
         })
       ).docs.map((doc) => doc.name)
-    expect(await names(plain)).toEqual([])
-    expect(await names(core)).toEqual(['Audience Core Person'])
+    await expect(names(plain)).resolves.toStrictEqual([])
+    await expect(names(core)).resolves.toStrictEqual(['Audience Core Person'])
   })
 
   it('hides core records from the timeline and from what a source contains', async () => {
@@ -111,7 +111,7 @@ describe('records only the core group can see', () => {
       caseId,
       today: '2020-02-01',
     })
-    expect(timeline.map((entry) => entry.kind === 'source' && entry.title)).toEqual(['Open'])
+    expect(timeline.map((entry) => entry.kind === 'source' && entry.title)).toStrictEqual(['Open'])
     const parent = await payload.findByID({
       collection: 'sources',
       id: open,
@@ -126,7 +126,7 @@ describe('records only the core group can see', () => {
   it('hides the history of a record that is core now, even versions saved before', async () => {
     const later = await source('Later')
     await payload.update({ collection: 'sources', id: later.id, data: { audience: 'core' } })
-    const history = (user: User, id: number) =>
+    const history = async (user: User, id: number) =>
       payload.findVersions({
         collection: 'sources',
         where: { parent: { equals: id } },

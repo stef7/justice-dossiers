@@ -1,8 +1,10 @@
 'use client'
 
-import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 
-import { isPeek, type Peek, type PeekRef } from './shape'
+import { isPeek } from './shape'
+import type { Peek, PeekRef } from './shape'
 
 /**
  * Where peeks come from and where a record opens. The admin screen uses the defaults; a public
@@ -29,10 +31,17 @@ export const Depth = createContext(0)
 
 export const PeekSettings = ({
   children,
-  ...value
-}: Partial<PeekSettingsValue> & { children: ReactNode }) => (
-  <Settings.Provider value={{ ...defaults, ...value }}>{children}</Settings.Provider>
-)
+  endpoint = defaults.endpoint,
+  maxDepth = defaults.maxDepth,
+  recordBase = defaults.recordBase,
+}: Partial<PeekSettingsValue> & { children: ReactNode }) => {
+  // The same object while the settings stay the same, so links using them don't re-render.
+  const value = useMemo(
+    () => ({ endpoint, maxDepth, recordBase }),
+    [endpoint, maxDepth, recordBase],
+  )
+  return <Settings.Provider value={value}>{children}</Settings.Provider>
+}
 
 export const recordHref = (settings: PeekSettingsValue, ref: Pick<PeekRef, 'id' | 'type'>) =>
   `${settings.recordBase}/${ref.type}/${ref.id}`
@@ -40,7 +49,7 @@ export const recordHref = (settings: PeekSettingsValue, ref: Pick<PeekRef, 'id' 
 /** Peeks already fetched on this page, so going back up a chain costs nothing. */
 const fetched = new Map<string, Promise<Peek | null>>()
 
-export const loadPeek = (
+export const loadPeek = async (
   endpoint: string,
   ref: Pick<PeekRef, 'id' | 'type'>,
 ): Promise<Peek | null> => {

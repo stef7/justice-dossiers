@@ -1,7 +1,7 @@
 import type { MCPAccessSettings } from '@payloadcms/plugin-mcp'
 import type { Payload, PayloadRequest } from 'payload'
 
-import crypto from 'crypto'
+import crypto from 'node:crypto'
 import { UnauthorizedError } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 

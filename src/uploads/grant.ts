@@ -57,7 +57,7 @@ const fromBase64Url = (text: string): Uint8Array<ArrayBuffer> | undefined => {
 }
 
 /** A signing key for upload grants only, so a grant can never pass for anything else signed with the secret. */
-const signingKey = (secret: string) =>
+const signingKey = async (secret: string) =>
   crypto.subtle.importKey(
     'raw',
     encoder.encode(`upload-grant\u0000${secret}`),

@@ -4,13 +4,8 @@ import Link from 'next/link'
 
 import { channels } from '../collections/sourceOptions'
 import { formatWhen } from './dates'
-import {
-  matterLabel,
-  type MissingOriginal,
-  missingOriginals,
-  sourcesWithOriginals,
-  type Viewer,
-} from './records'
+import { matterLabel, missingOriginals, sourcesWithOriginals } from './records'
+import type { MissingOriginal, Viewer } from './records'
 import { PeekLink } from '../peek/PeekLink'
 import { casePeek, matterPeek } from './peekRefs'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'

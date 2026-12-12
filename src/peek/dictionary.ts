@@ -1,7 +1,8 @@
 import type { Where } from 'payload'
 
 import { matterLabel } from '../views/records'
-import { linkMentions, type MentionEntry, type TextPart, type Unplaced } from './mentions'
+import { linkMentions } from './mentions'
+import type { MentionEntry, TextPart, Unplaced } from './mentions'
 import type { PeekViewer } from './peek'
 import type { PeekRef } from './shape'
 
@@ -116,8 +117,12 @@ export const sourceMentions = async (
 ): Promise<{ parts: TextPart[]; unplaced: Unplaced[] }> => {
   const caseId = idOf(source.case)
   if (caseId == null || !text) return { parts: text ? [text] : [], unplaced: [] }
-  if (!byCase.has(caseId)) byCase.set(caseId, mentionEntries(viewer, caseId))
-  const [entries, acts] = await Promise.all([byCase.get(caseId)!, citedActs(viewer, source)])
+  let cached = byCase.get(caseId)
+  if (!cached) {
+    cached = mentionEntries(viewer, caseId)
+    byCase.set(caseId, cached)
+  }
+  const [entries, acts] = await Promise.all([cached, citedActs(viewer, source)])
   return linkMentions(text, entries, acts)
 }
 

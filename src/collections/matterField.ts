@@ -2,7 +2,8 @@ import type { RelationshipField, Validate } from 'payload'
 import { peekCell } from '../peek/cell'
 
 import type { Deadline, Source } from '../payload-types'
-import { type CheckIn, isBlank } from './checkIn'
+import { isBlank } from './checkIn'
+import type { CheckIn } from './checkIn'
 import { relationId } from '../db/relationId'
 
 /** Every matter a record belongs to must be in the record's own case. */
@@ -16,7 +17,7 @@ const inSameCase: CheckIn<Deadline | Source, Validate> = async (value, { req, si
     if (id === undefined) return 'No such matter.'
     const matter = await req.payload
       .findByID({ collection: 'matters', depth: 0, id, req })
-      .catch(() => {})
+      .catch(() => undefined)
     if (!matter) return 'No such matter.'
     if (caseId != null && String(relationId(matter.case)) !== String(caseId)) {
       return `${matter.reference || matter.title} is in another case.`

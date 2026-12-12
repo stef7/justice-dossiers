@@ -59,13 +59,13 @@ describe('deleting a case', () => {
 
     const trashed = async (collection: 'matters' | 'media' | 'sources', id: number) =>
       (await payload.findByID({ collection, depth: 0, id, trash: true })).deletedAt
-    expect(await trashed('matters', matter.id)).toBeTruthy()
-    expect(await trashed('sources', source.id)).toBeTruthy()
-    expect(await trashed('media', ownFile.id)).toBeTruthy()
+    await expect(trashed('matters', matter.id)).resolves.toBeTruthy()
+    await expect(trashed('sources', source.id)).resolves.toBeTruthy()
+    await expect(trashed('media', ownFile.id)).resolves.toBeTruthy()
 
     const shared = await payload.findByID({ collection: 'media', depth: 0, id: sharedFile.id })
     expect(shared.deletedAt ?? null).toBeNull()
-    expect(shared.case).toEqual([kept.id])
+    expect(shared.case).toStrictEqual([kept.id])
   })
 
   it('keeps everything when the case says so', async () => {

@@ -12,7 +12,7 @@ let me: number
 let stranger: number
 let rule: number
 
-const deadline = (data: Record<string, unknown>) =>
+const deadline = async (data: Record<string, unknown>) =>
   payload.create({
     collection: 'deadlines',
     data: {

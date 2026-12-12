@@ -1,7 +1,9 @@
 import type { MCPAccessSettings } from '@payloadcms/plugin-mcp'
-import { APIError, type PayloadRequest, UnauthorizedError } from 'payload'
+import { APIError, UnauthorizedError } from 'payload'
+import type { PayloadRequest } from 'payload'
 
-import { type AccessOptions, accessEmail, accessFromEnv, verifyAccess } from '../auth/access'
+import { accessEmail, accessFromEnv, verifyAccess } from '../auth/access'
+import type { AccessOptions } from '../auth/access'
 
 export type { AccessOptions }
 

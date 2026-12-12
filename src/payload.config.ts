@@ -1,9 +1,10 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import { buildConfig, type PayloadLogger } from 'payload'
-import { fileURLToPath } from 'url'
+import { buildConfig } from 'payload'
+import type { PayloadLogger } from 'payload'
+import { fileURLToPath } from 'node:url'
 import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
 import type { GetPlatformProxyOptions } from 'wrangler'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
@@ -74,6 +75,8 @@ const createLog =
 
 // Payload wants a whole pino Logger; on Workers this console-backed subset stands in for it,
 // as in Payload's Cloudflare template.
+// Workers send what reaches the console to their logs, so this logger writes there on purpose.
+/* oxlint-disable no-console */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion
 const cloudflareLogger = {
   level: process.env.PAYLOAD_LOG_LEVEL || 'info',
@@ -83,8 +86,9 @@ const cloudflareLogger = {
   warn: createLog('warn', console.warn),
   error: createLog('error', console.error),
   fatal: createLog('fatal', console.error),
-  silent: () => {},
+  silent: () => undefined,
 } as unknown as PayloadLogger
+/* oxlint-enable no-console */
 
 const cloudflare =
   isCLI || !isProduction
@@ -204,8 +208,8 @@ export default buildConfig({
 })
 
 // Adapted from https://github.com/opennextjs/opennextjs-cloudflare/blob/d00b3a13e42e65aad76fba41774815726422cc39/packages/cloudflare/src/api/cloudflare-context.ts#L328C36-L328C46
-function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
-  return import(/* webpackIgnore: true */ '__wrangler'.replaceAll('_', '')).then(
+async function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
+  return import(/* webpackIgnore: true */ '__wrangler'.replaceAll('_', '')).then<CloudflareContext>(
     ({ getPlatformProxy }) =>
       // Typed, this call fails the type check: wrangler's ExecutionContext lacks the
       // `tracing` that CloudflareContext needs. So it stays untyped, as in OpenNext's code.

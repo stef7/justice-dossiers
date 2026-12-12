@@ -3,7 +3,7 @@
   "options": {
     "typeAware": true
   },
-  "plugins": ["typescript", "react", "nextjs", "import", "unicorn", "vitest"],
+  "plugins": ["typescript", "react", "nextjs", "import", "unicorn", "vitest", "promise", "node"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
@@ -11,6 +11,22 @@
   },
   "rules": {
     "react/react-in-jsx-scope": "off",
+    // Picked from the perf, style and restriction categories: rules that catch mistakes or make
+    // code say what it means, not rules of taste.
+    "import/consistent-type-specifier-style": ["warn", "prefer-top-level"],
+    "no-console": "warn",
+    "no-empty-function": "warn",
+    // A `.then()` whose result is thrown away (`void p.then(...)`) need not return anything.
+    "promise/always-return": ["warn", { "ignoreLastCallback": true }],
+    "react/jsx-no-constructed-context-values": "warn",
+    "typescript/no-non-null-assertion": "warn",
+    "typescript/promise-function-async": "warn",
+    "typescript/use-unknown-in-catch-callback-variable": "warn",
+    "unicorn/prefer-node-protocol": "warn",
+    "unicorn/prefer-set-has": "warn",
+    "unicorn/switch-case-braces": "warn",
+    "vitest/prefer-expect-resolves": "warn",
+    "vitest/prefer-strict-equal": "warn",
     // Payload's own types are mutable, so readonly parameters would fight the framework.
     "typescript/prefer-readonly-parameter-types": "off",
     // `x == null` is the one loose comparison kept: it means "null or undefined" in one go.

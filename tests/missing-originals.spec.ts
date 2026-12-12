@@ -68,7 +68,7 @@ describe('missing originals', () => {
       },
     })
 
-    const source = (
+    const source = async (
       title: string,
       matterId: number,
       caseId: number,
@@ -117,7 +117,7 @@ describe('missing originals', () => {
         'In the trash',
       ].includes(t),
     )
-    expect(ours).toEqual(['Early email', 'In another case', 'Later letter'])
+    expect(ours).toStrictEqual(['Early email', 'In another case', 'Later letter'])
   })
 
   it("shows a collaborator only their own cases' gaps", async () => {
@@ -128,6 +128,6 @@ describe('missing originals', () => {
 
   it('counts sources that should have an original, and recorded calls or meetings', async () => {
     // The email, the letter, the one with its file and the recorded meeting; not the bare call.
-    expect(await sourcesWithOriginals(asUser(collaborator))).toBe(4)
+    await expect(sourcesWithOriginals(asUser(collaborator))).resolves.toBe(4)
   })
 })

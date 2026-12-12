@@ -34,24 +34,24 @@ describe('signing in through Cloudflare Access', () => {
   })
 
   it('lets nobody in who has no account, even past Access', async () => {
-    expect(await signIn(await sign({ email: 'stranger@example.com' }))).toBeNull()
+    await expect(signIn(await sign({ email: 'stranger@example.com' }))).resolves.toBeNull()
   })
 
   it('ignores a token Access did not sign', async () => {
     const token = await sign({ email: 'signed-in@example.com' }, { foreign: true })
-    expect(await signIn(token)).toBeNull()
+    await expect(signIn(token)).resolves.toBeNull()
   })
 
   it('ignores a token meant for another application', async () => {
     const token = await sign({ email: 'signed-in@example.com' }, { audience: 'other' })
-    expect(await signIn(token)).toBeNull()
+    await expect(signIn(token)).resolves.toBeNull()
   })
 
   it('signs in nobody for a service token, which names no person', async () => {
-    expect(await signIn(await sign({ common_name: 'service.example' }))).toBeNull()
+    await expect(signIn(await sign({ common_name: 'service.example' }))).resolves.toBeNull()
   })
 
   it('signs in nobody without a token', async () => {
-    expect(await signIn()).toBeNull()
+    await expect(signIn()).resolves.toBeNull()
   })
 })
