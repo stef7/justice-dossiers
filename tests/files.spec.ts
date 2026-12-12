@@ -25,8 +25,10 @@ const file = (name: string) => ({
 const refusal = async (promise: Promise<unknown>) =>
   promise.then(
     () => [] as string[],
-    (error: { data?: { errors?: { message: string }[] } }) =>
-      error.data?.errors?.map(({ message }) => message) ?? [],
+    (error: unknown) =>
+      (error as { data?: { errors?: { message: string }[] } }).data?.errors?.map(
+        ({ message }) => message,
+      ) ?? [],
   )
 
 const collaborator = async (email: string, caseId: number): Promise<AsUser> => {
