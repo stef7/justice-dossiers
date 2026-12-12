@@ -52,7 +52,7 @@ const EntryRow = ({ entry, viewer }: { entry: TimelineEntry; viewer: Viewer }) =
           {directionLabel[entry.direction]} {entry.channel ? channelLabel[entry.channel] : null}
         </div>
       </td>
-      <td title={entry.matter?.title}>{entry.matter ? matterLabel(entry.matter) : null}</td>
+      <td title={entry.matter?.title}>{matterLabel(entry.matter)}</td>
     </tr>
   ) : (
     <tr>
@@ -67,7 +67,7 @@ const EntryRow = ({ entry, viewer }: { entry: TimelineEntry; viewer: Viewer }) =
           {entry.owedBy ? `${entry.owedBy.name} acts` : null}
         </div>
       </td>
-      <td title={entry.matter?.title}>{entry.matter ? matterLabel(entry.matter) : null}</td>
+      <td title={entry.matter?.title}>{matterLabel(entry.matter)}</td>
     </tr>
   )
 

@@ -96,5 +96,6 @@ describe('matters', () => {
     expect(second.id).not.toBe(first.id)
     expect(matterLabel(first)).toBe(`Matter #${first.id}`)
     expect(matterLabel({ id: 1, reference: 'REQ-0001' })).toBe('REQ-0001')
+    expect(matterLabel(null)).toBeNull()
   })
 })

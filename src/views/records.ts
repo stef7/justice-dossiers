@@ -10,9 +10,12 @@ const asViewer = ({ user }: Viewer) => ({ depth: 1, overrideAccess: false, user 
 
 type MatterRef = Pick<Matter, 'id' | 'reference' | 'title'>
 
-/** What to call a matter in a list: the body's reference, or its number here if it gave none. */
-export const matterLabel = (matter: Pick<Matter, 'id' | 'reference'>) =>
-  matter.reference || `Matter #${matter.id}`
+/**
+ * What to call a matter in a list: the body's reference, or its number here if it gave none.
+ * Nothing when there is no matter.
+ */
+export const matterLabel = (matter: Pick<Matter, 'id' | 'reference'> | null | undefined) =>
+  matter ? matter.reference || `Matter #${matter.id}` : null
 type CaseRef = Pick<Case, 'id' | 'name'>
 
 /**
