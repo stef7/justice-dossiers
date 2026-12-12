@@ -18,13 +18,7 @@ import { matterField } from './matterField'
 import { partOfFields } from './partOf'
 import { termField } from './Terms'
 import { partyField } from './parties'
-import {
-  channelNames,
-  type Direction,
-  directions,
-  directionsWithChannel,
-  optionsOf,
-} from './sourceOptions'
+import { channelNames, directions, directionsWithChannel, optionsOf } from './sourceOptions'
 
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
@@ -85,7 +79,7 @@ export const Sources: CollectionConfig = {
         const from = siblingData.occurredAt
         return (
           !from ||
-          Date.parse(String(value)) > Date.parse(String(from)) ||
+          (typeof value === 'string' && Date.parse(value) > Date.parse(from)) ||
           'Must be after the earliest date.'
         )
       },
@@ -122,7 +116,8 @@ export const Sources: CollectionConfig = {
         const direction = options.siblingData.direction
         if (!value) {
           return (
-            !directionsWithChannel.includes(direction as Direction) ||
+            !direction ||
+            !directionsWithChannel.includes(direction) ||
             'Required for anything sent or received.'
           )
         }
