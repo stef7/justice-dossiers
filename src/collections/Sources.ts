@@ -152,6 +152,12 @@ export const Sources: CollectionConfig = {
       type: 'textarea',
       admin: { description: 'The full text, exactly as written.' },
     },
+    {
+      // Shown, never stored: the text as saved, with what it mentions as peek links.
+      name: 'textWithMentions',
+      type: 'ui',
+      admin: { components: { Field: '/peek/SourceText#SourceText' } },
+    },
     { name: 'url', type: 'text', maxLength: 2048 },
     termField(
       'fidelity',

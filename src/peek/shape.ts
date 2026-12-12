@@ -6,6 +6,8 @@
  * Nothing here knows about the admin screen, so a public page can show the same peeks.
  */
 
+import type { TextPart } from './mentions'
+
 /** The record types that can be peeked at. */
 export const peekTypes = [
   'authorities',
@@ -39,6 +41,8 @@ export type Peek = {
   facts: PeekFact[]
   /** A short passage of our own words about the record, such as a summary or a note. */
   excerpt?: string
+  /** The excerpt split into words and mentions of other records, when it mentions any. */
+  excerptParts?: TextPart[]
 }
 
 /** Whether a reply from the peek address is a peek, as far as the card needs to know. */

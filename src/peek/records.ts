@@ -7,6 +7,7 @@ import type {
 
 import { deadlineStatus, matterLabel } from '../views/records'
 import { formatDay, formatWhen, melbourneDay } from '../views/dates'
+import { sourceMentions } from './dictionary'
 import type { PeekViewer } from './peek'
 import type { Peek, PeekFact, PeekRef, PeekType } from './shape'
 
@@ -230,7 +231,10 @@ export const peekRecords: Record<PeekType, PeekRecord> = {
   sources: record(
     'sources',
     {
+      // The case, matters and citations say what the summary's mentions can be.
+      case: true,
       channel: true,
+      citations: true,
       datePrecision: true,
       direction: true,
       from: true,
@@ -243,23 +247,29 @@ export const peekRecords: Record<PeekType, PeekRecord> = {
       title: true,
       to: true,
     },
-    (doc, { payload }) => ({
-      kind: 'Source',
-      facts: facts(
-        text(
-          'When',
-          formatWhen({ at: doc.occurredAt, by: doc.occurredBy, precision: doc.datePrecision }),
+    async (doc, viewer) => {
+      const excerpt = excerptOf(doc.summary)
+      // Mentions in a source's summary are peek links too, found as this viewer may see them.
+      const { parts } = excerpt ? await sourceMentions(viewer, doc, excerpt) : { parts: [] }
+      return {
+        kind: 'Source',
+        facts: facts(
+          text(
+            'When',
+            formatWhen({ at: doc.occurredAt, by: doc.occurredBy, precision: doc.datePrecision }),
+          ),
+          refs('Kind', refsOf('terms', doc.kind)),
+          text('Direction', optionLabel(viewer.payload, 'sources', 'direction', doc.direction)),
+          text('Channel', optionLabel(viewer.payload, 'sources', 'channel', doc.channel)),
+          refs('From', partyRefs(doc.from)),
+          refs('To', partyRefs(doc.to ?? [])),
+          refs('Matters', refsOf('matters', doc.matter)),
+          refs('Part of', refsOf('sources', doc.partOf)),
         ),
-        refs('Kind', refsOf('terms', doc.kind)),
-        text('Direction', optionLabel(payload, 'sources', 'direction', doc.direction)),
-        text('Channel', optionLabel(payload, 'sources', 'channel', doc.channel)),
-        refs('From', partyRefs(doc.from)),
-        refs('To', partyRefs(doc.to ?? [])),
-        refs('Matters', refsOf('matters', doc.matter)),
-        refs('Part of', refsOf('sources', doc.partOf)),
-      ),
-      excerpt: excerptOf(doc.summary),
-    }),
+        excerpt,
+        ...(parts.some((part) => typeof part !== 'string') ? { excerptParts: parts } : {}),
+      }
+    },
   ),
   terms: record('terms', { list: true, meaning: true, name: true }, (doc, { payload }) => ({
     kind: 'Term',

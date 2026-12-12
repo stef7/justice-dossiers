@@ -76,3 +76,19 @@
   border-top: 1px solid var(--theme-elevation-100, #eee);
   padding-top: 0.35rem;
 }
+
+/* A source's text with its mentions linked, under the text field. */
+.peek-text__body {
+  border: 1px solid var(--theme-elevation-150, #ccc);
+  border-radius: 4px;
+  max-height: 32rem;
+  overflow: auto;
+  padding: 0.75rem;
+  white-space: pre-wrap;
+}
+
+.peek-text__unplaced {
+  color: var(--theme-elevation-500, #666);
+  font-size: 0.8125rem;
+  margin-top: 0.4rem;
+}
