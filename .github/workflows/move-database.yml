@@ -63,7 +63,7 @@ jobs:
         run: |
           from=$(grep -o '"database_name": *"[^"]*"' wrangler.jsonc | head -1 | cut -d'"' -f4)
           bucket=$(grep -o '"bucket_name": *"[^"]*"' wrangler.jsonc | head -1 | cut -d'"' -f4)
-          : "${from:?no database_name in wrangler.jsonc}" "${bucket:?no bucket_name in wrangler.jsonc}"
+          : "${from:?}" "${bucket:?}"
           {
             echo "from=$from"
             echo "to=$from-$LOCATION"
@@ -82,7 +82,7 @@ jobs:
           from_id=$(jq -r --arg n "$FROM" '.[] | select(.name == $n) | .uuid' list.json)
           to_id=$(jq -r --arg n "$TO" '.[] | select(.name == $n) | .uuid' list.json)
           rm list.json
-          : "${from_id:?no database named $FROM}"
+          : "${from_id:?}"
           echo "Found $FROM"
           echo "target_exists=$([ -n "$to_id" ] && echo yes || echo no)" | tee -a "$GITHUB_OUTPUT"
 
