@@ -1,6 +1,8 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, TextFieldSingleValidation } from 'payload'
 
+import { isOwner } from '../access/owner'
 import { signedInOnly } from '../access/signedIn'
+import { guardCase } from '../guards/pseudonym'
 import { trashWhatOnlyThisCaseUses } from './caseDeletion'
 import { keepAllVersions } from './history'
 
@@ -25,8 +27,64 @@ export const Cases: CollectionConfig = {
         { label: 'Keep everything', value: 'keep' },
       ],
     },
+    {
+      name: 'pseudonymous',
+      type: 'checkbox',
+      admin: { description: 'The case runs under a pseudonym. Protected words are then refused.' },
+      defaultValue: false,
+    },
+    {
+      name: 'pseudonym',
+      type: 'text',
+      admin: {
+        condition: (data) => Boolean(data?.pseudonymous),
+        description: 'The name the case runs under, such as initials.',
+      },
+      validate: ((value, { siblingData }) =>
+        (siblingData as { pseudonymous?: boolean }).pseudonymous && !value
+          ? 'Give the pseudonym the case runs under.'
+          : true) satisfies TextFieldSingleValidation,
+    },
+    {
+      name: 'protectWords',
+      type: 'text',
+      access: { read: () => false },
+      admin: {
+        condition: (data) => Boolean(data?.pseudonymous),
+        description:
+          'Each real name, email address, phone number or handle to keep out of this case, one per entry. They are kept only as a keyed hash, so nobody can read them back. Any record in the case that contains one is refused.',
+      },
+      hasMany: true,
+      virtual: true,
+    },
+    {
+      name: 'protectedWordCount',
+      type: 'number',
+      admin: {
+        condition: (data) => Boolean(data?.pseudonymous),
+        description: 'How many protected words the case has. Kept up to date by the app.',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'forgetProtectedWords',
+      type: 'checkbox',
+      access: { create: ({ req }) => isOwner(req.user), update: ({ req }) => isOwner(req.user) },
+      admin: {
+        condition: (data) => Boolean(data?.pseudonymous),
+        description: 'Forget every protected word, to type the list again.',
+      },
+      virtual: true,
+    },
+    {
+      name: 'protectedWordHashes',
+      type: 'text',
+      access: { read: () => false },
+      admin: { hidden: true },
+      hasMany: true,
+    },
   ],
   trash: true,
-  hooks: { beforeDelete: [trashWhatOnlyThisCaseUses] },
+  hooks: { beforeChange: [guardCase], beforeDelete: [trashWhatOnlyThisCaseUses] },
   versions: keepAllVersions,
 }

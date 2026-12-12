@@ -16,6 +16,7 @@ import * as migration_20261211_141856_source_dates from './20261211_141856_sourc
 import * as migration_20261211_143339_sharing from './20261211_143339_sharing';
 import * as migration_20261211_152706_matter_status from './20261211_152706_matter_status';
 import * as migration_20261211_153543_audience from './20261211_153543_audience';
+import * as migration_20261211_154225_pseudonym from './20261211_154225_pseudonym';
 
 export const migrations = [
   {
@@ -106,6 +107,11 @@ export const migrations = [
   {
     up: migration_20261211_153543_audience.up,
     down: migration_20261211_153543_audience.down,
-    name: '20261211_153543_audience'
+    name: '20261211_153543_audience',
+  },
+  {
+    up: migration_20261211_154225_pseudonym.up,
+    down: migration_20261211_154225_pseudonym.down,
+    name: '20261211_154225_pseudonym'
   },
 ];

@@ -5,6 +5,7 @@ import type { Source } from '../payload-types'
 
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
+import { refuseProtectedWords } from '../guards/pseudonym'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { hashFromFile } from './sourceHash'
@@ -165,7 +166,7 @@ export const Sources: CollectionConfig = {
     },
     citations,
   ],
-  hooks: { beforeValidate: [hashFromFile] },
+  hooks: { beforeChange: [refuseProtectedWords], beforeValidate: [hashFromFile] },
   trash: true,
   versions: keepAllVersions,
 }

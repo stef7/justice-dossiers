@@ -2,6 +2,7 @@ import type { CollectionConfig, DateFieldValidation } from 'payload'
 
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
+import { refuseProtectedWords } from '../guards/pseudonym'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { termField } from './Terms'
@@ -74,6 +75,7 @@ export const Matters: CollectionConfig = {
     },
     citations,
   ],
+  hooks: { beforeChange: [refuseProtectedWords] },
   trash: true,
   versions: keepAllVersions,
 }
