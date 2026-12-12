@@ -5,81 +5,12 @@ import type {
   TypedCollectionSelect,
 } from 'payload'
 
-import { deadlineStatus, matterLabel } from '../views/records'
+import { deadlineStatus } from '../views/records'
 import { formatDay, formatWhen, melbourneDay } from '../views/dates'
 import { sourceMentions } from './dictionary'
+import { labelFields, partyRefs, refsOf, selfRef } from './labels'
 import type { PeekViewer } from './peek'
 import type { Peek, PeekFact, PeekRef, PeekType } from './shape'
-
-/** The fields that name a record of each type, which is all a reference to it needs. */
-export const labelFields = {
-  authorities: { citation: true },
-  bodies: { name: true },
-  cases: { name: true },
-  deadlines: { summary: true },
-  matters: { reference: true, title: true },
-  people: { name: true },
-  sources: { title: true },
-  terms: { name: true },
-} as const satisfies Record<PeekType, Record<string, true>>
-
-/** Any record, as Payload returns it: an object with an id. */
-type Named = object & { id: number }
-
-/** A text field of a record, if it has one. */
-const textOf = (doc: object, field: 'citation' | 'name' | 'reference' | 'summary' | 'title') => {
-  const value: unknown = Object.getOwnPropertyDescriptor(doc, field)?.value
-  return typeof value === 'string' ? value : undefined
-}
-
-/** What to call a record when another record refers to it. */
-const labelOf = (type: PeekType, doc: Named): string => {
-  switch (type) {
-    case 'authorities': {
-      return textOf(doc, 'citation') ?? ''
-    }
-    case 'deadlines': {
-      return textOf(doc, 'summary') ?? ''
-    }
-    case 'matters': {
-      return `${matterLabel({ id: doc.id, reference: textOf(doc, 'reference') ?? null })} · ${textOf(doc, 'title') ?? ''}`
-    }
-    case 'sources': {
-      return textOf(doc, 'title') ?? ''
-    }
-    case 'bodies':
-    case 'cases':
-    case 'people':
-    case 'terms': {
-      return textOf(doc, 'name') ?? ''
-    }
-  }
-}
-
-/** A related record that was fetched, rather than left as a bare id. */
-const isNamed = (value: unknown): value is Named =>
-  typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'number'
-
-/**
- * A reference to a related record, or nothing if it was not filled in. A related record the
- * viewer may not read comes back as a bare id, and is left out: a peek never hints at it.
- */
-export const refOf = (type: PeekType, value: unknown): PeekRef | undefined =>
-  isNamed(value) ? { id: value.id, label: labelOf(type, value), type } : undefined
-
-/** References to a list of related records of one type. */
-const refsOf = (type: PeekType, values: unknown): PeekRef[] =>
-  (Array.isArray(values) ? values : [values])
-    .map((value) => refOf(type, value))
-    .filter((ref): ref is PeekRef => Boolean(ref))
-
-/** A person or a body, as stored by a field that can point at either. */
-type Party = { relationTo: 'bodies' | 'people'; value: unknown } | null | undefined
-
-const partyRefs = (values: Party | Party[]): PeekRef[] =>
-  (Array.isArray(values) ? values : [values])
-    .map((party) => (party ? refOf(party.relationTo, party.value) : undefined))
-    .filter((ref): ref is PeekRef => Boolean(ref))
 
 /** Facts with nothing in them are left out. */
 const facts = (...all: (PeekFact | false | null | undefined | '')[]): PeekFact[] =>
@@ -235,6 +166,20 @@ export const peekRecords: Record<PeekType, PeekRecord> = {
       refs('With', refsOf('bodies', doc.body)),
     ),
   })),
+  provisions: record(
+    'provisions',
+    { authority: true, reminder: true, section: true, subsections: true, url: true, what: true },
+    (doc) => ({
+      kind: 'Section',
+      gist: doc.reminder,
+      facts: facts(
+        refs('Of', refsOf('authorities', doc.authority)),
+        ...(doc.subsections ?? []).map((item) => text(item.pinpoint, item.reminder)),
+        text('Link', doc.url),
+      ),
+      excerpt: excerptOf(doc.what),
+    }),
+  ),
   sources: record(
     'sources',
     {
@@ -285,10 +230,3 @@ export const peekRecords: Record<PeekType, PeekRecord> = {
     excerpt: excerptOf(doc.meaning),
   })),
 }
-
-/** The record's own reference, the heading of its peek. */
-export const selfRef = (type: PeekType, doc: Named): PeekRef => ({
-  id: doc.id,
-  label: labelOf(type, doc),
-  type,
-})

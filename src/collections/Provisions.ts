@@ -8,6 +8,7 @@ import type { CheckIn } from './checkIn'
 import { signedInOnly } from '../access/signedIn'
 import { relationId } from '../db/relationId'
 import { keepAllVersions } from './history'
+import { peekCell } from '../peek/cell'
 
 /**
  * One section, rule or schedule of an Act or other authority, with a reminder of a few words and
@@ -25,7 +26,10 @@ export const Provisions: CollectionConfig = {
     {
       name: 'authority',
       type: 'relationship',
-      admin: { description: 'The Act, rules or other authority this is part of.' },
+      admin: {
+        components: peekCell,
+        description: 'The Act, rules or other authority this is part of.',
+      },
       relationTo: 'authorities',
       required: true,
     },
