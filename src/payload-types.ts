@@ -77,6 +77,7 @@ export interface Config {
     sources: Source;
     deadlines: Deadline;
     authorities: Authority;
+    provisions: Provision;
     terms: Term;
     'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
@@ -89,6 +90,11 @@ export interface Config {
       contains: 'sources';
     };
     authorities: {
+      provisions: 'provisions';
+      citedBySources: 'sources';
+      citedByMatters: 'matters';
+    };
+    provisions: {
       citedBySources: 'sources';
       citedByMatters: 'matters';
     };
@@ -103,6 +109,7 @@ export interface Config {
     sources: SourcesSelect<false> | SourcesSelect<true>;
     deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
     authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
+    provisions: ProvisionsSelect<false> | ProvisionsSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -328,6 +335,10 @@ export interface Matter {
          * Such as "para 17" or "s 11A(5)".
          */
         pinpoint?: string | null;
+        /**
+         * The recorded section the pinpoint names, if it is recorded.
+         */
+        provision?: (number | null) | Provision;
         id?: string | null;
       }[]
     | null;
@@ -363,8 +374,72 @@ export interface Authority {
   citation: string;
   kind: 'legislation' | 'decision' | 'guideline' | 'other';
   title?: string | null;
+  /**
+   * What it is called for short, such as "FOI Act".
+   */
+  shortName?: string | null;
   url?: string | null;
   note?: string | null;
+  provisions?: {
+    docs?: (number | Provision)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  citedBySources?: {
+    docs?: (number | Source)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  citedByMatters?: {
+    docs?: (number | Matter)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * Sections of Acts and other authorities, each with a reminder of what it says.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "provisions".
+ */
+export interface Provision {
+  id: number;
+  /**
+   * The Act, rules or other authority this is part of.
+   */
+  authority: number | Authority;
+  /**
+   * As it is cited, without "s": such as "17", "49J", "Sch 2" or "Chapter 1, Rule 2".
+   */
+  section: string;
+  /**
+   * A few words on what it says, such as "what a valid request needs".
+   */
+  reminder: string;
+  /**
+   * In our own words, what it does: not the heading in the Act.
+   */
+  what?: string | null;
+  /**
+   * A reminder for a subsection, shown when a mention names it, such as "17(2)".
+   */
+  subsections?:
+    | {
+        /**
+         * Such as "(2)" or "(1)(b)".
+         */
+        pinpoint: string;
+        reminder: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Its own page, if the authority's link does not lead to it.
+   */
+  url?: string | null;
   citedBySources?: {
     docs?: (number | Source)[];
     hasNextPage?: boolean;
@@ -547,6 +622,10 @@ export interface Source {
          * Such as "para 17" or "s 11A(5)".
          */
         pinpoint?: string | null;
+        /**
+         * The recorded section the pinpoint names, if it is recorded.
+         */
+        provision?: (number | null) | Provision;
         id?: string | null;
       }[]
     | null;
@@ -637,6 +716,10 @@ export interface Deadline {
          * Such as "para 17" or "s 11A(5)".
          */
         pinpoint?: string | null;
+        /**
+         * The recorded section the pinpoint names, if it is recorded.
+         */
+        provision?: (number | null) | Provision;
         id?: string | null;
       }[]
     | null;
@@ -745,6 +828,20 @@ export interface PayloadMcpApiKey {
     create?: boolean | null;
     /**
      * Allow clients to update people.
+     */
+    update?: boolean | null;
+  };
+  provisions?: {
+    /**
+     * Allow clients to find provisions.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create provisions.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update provisions.
      */
     update?: boolean | null;
   };
@@ -867,6 +964,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'authorities';
         value: number | Authority;
+      } | null)
+    | ({
+        relationTo: 'provisions';
+        value: number | Provision;
       } | null)
     | ({
         relationTo: 'terms';
@@ -1031,6 +1132,7 @@ export interface MattersSelect<T extends boolean = true> {
     | {
         authority?: T;
         pinpoint?: T;
+        provision?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1090,6 +1192,7 @@ export interface SourcesSelect<T extends boolean = true> {
     | {
         authority?: T;
         pinpoint?: T;
+        provision?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1116,6 +1219,7 @@ export interface DeadlinesSelect<T extends boolean = true> {
     | {
         authority?: T;
         pinpoint?: T;
+        provision?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1130,8 +1234,33 @@ export interface AuthoritiesSelect<T extends boolean = true> {
   citation?: T;
   kind?: T;
   title?: T;
+  shortName?: T;
   url?: T;
   note?: T;
+  provisions?: T;
+  citedBySources?: T;
+  citedByMatters?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "provisions_select".
+ */
+export interface ProvisionsSelect<T extends boolean = true> {
+  authority?: T;
+  section?: T;
+  reminder?: T;
+  what?: T;
+  subsections?:
+    | T
+    | {
+        pinpoint?: T;
+        reminder?: T;
+        id?: T;
+      };
+  url?: T;
   citedBySources?: T;
   citedByMatters?: T;
   updatedAt?: T;
@@ -1194,6 +1323,13 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         update?: T;
       };
   people?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  provisions?:
     | T
     | {
         find?: T;
