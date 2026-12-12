@@ -2,7 +2,7 @@ import type { AdminViewServerProps } from 'payload'
 
 import Link from 'next/link'
 
-import { channelNames } from '../collections/sourceOptions'
+import { channels } from '../collections/sourceOptions'
 import { formatWhen } from './dates'
 import { matterLabel, missingOriginals, sourcesWithOriginals } from './records'
 import { PeekLink } from '../peek/PeekLink'
@@ -83,7 +83,7 @@ export const MissingOriginalsView = async (props: AdminViewServerProps) => {
                         </div>
                       ) : null}
                     </td>
-                    <td>{source.channel ? channelNames[source.channel] : null}</td>
+                    <td>{source.channel ? channels[source.channel].label : null}</td>
                     <td>{source.case ? <PeekLink to={casePeek(source.case)} /> : null}</td>
                     <td>
                       <Link className="dossier-view__action" href={sourcePath}>

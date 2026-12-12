@@ -18,7 +18,7 @@ import { matterField } from './matterField'
 import { partOfFields } from './partOf'
 import { termField } from './Terms'
 import { partyField } from './parties'
-import { channelNames, directions, directionsWithChannel, optionsOf } from './sourceOptions'
+import { channels, directions, directionsWithChannel, optionsOf } from './sourceOptions'
 
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
@@ -111,7 +111,7 @@ export const Sources: CollectionConfig = {
       name: 'channel',
       type: 'select',
       admin: { description: 'How it was sent or received. Needed for anything sent or received.' },
-      options: optionsOf(channelNames),
+      options: optionsOf(channels),
       validate: ((value, options) => {
         const direction = options.siblingData.direction
         if (!value) {
