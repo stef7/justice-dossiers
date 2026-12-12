@@ -231,7 +231,8 @@ const PeekBody = ({ href, peek, to }: { href: string; peek?: Peek | null; to: Pe
     <>
       <span className="peek__kind">{peek.kind}</span>
       <a className="peek__title" href={href}>
-        {peek.ref.label || to.label}
+        {/* A section keeps its pinpoint: "Act, s 12(3)" rather than just the Act. */}
+        {to.label.startsWith(peek.ref.label) ? to.label : peek.ref.label}
       </a>
       {peek.gist ? <span className="peek__gist">{peek.gist}</span> : null}
       {peek.facts.length > 0 ? (
