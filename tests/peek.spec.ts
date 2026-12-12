@@ -114,7 +114,7 @@ describe('peeks at linked records', () => {
   it('opens a peek on every record a peek refers to', async () => {
     const seen = await peek(viewer(plain), 'sources', open)
     const refs = seen!.facts.flatMap((fact) => ('refs' in fact ? fact.refs : []))
-    expect(refs.map((ref) => ref.type).sort()).toEqual(['bodies', 'matters'])
+    expect(refs.map((ref) => ref.type).toSorted()).toEqual(['bodies', 'matters'])
     for (const ref of refs) {
       expect((await peek(viewer(plain), ref.type, ref.id))?.ref).toEqual(ref)
     }

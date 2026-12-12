@@ -48,7 +48,7 @@ export const linkMentions = (
     if (!refs.some((known) => sameRecord(known, ref))) refs.push(ref)
     byPhrase.set(key, refs)
   }
-  const phrases = [...byPhrase.keys()].sort((a, b) => b.length - a.length)
+  const phrases = [...byPhrase.keys()].toSorted((a, b) => b.length - a.length)
   const names = phrases.length
     ? `(?<![\\p{L}\\p{N}])(?<name>${phrases.map((p) => escape(p).replace(/ /g, '\\s+')).join('|')})(?!${letterOrDigit})`
     : undefined

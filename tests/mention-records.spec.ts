@@ -19,6 +19,8 @@ let plain: User
 
 const viewer = (user: User) => ({ payload, user: { ...user, collection: 'users' as const } })
 const owner = () => ({ payload, user: { ...plain, allCases: true, collection: 'users' as const } })
+/** A source in case A, as the mention checks read it. */
+const source = () => ({ case: caseA, matter: [matterId], citations: [] })
 
 const linked = (parts: TextPart[]) => parts.filter((part) => typeof part !== 'string')
 
@@ -76,8 +78,6 @@ describe('mentions of the records in a case', () => {
       },
     })
   })
-
-  const source = () => ({ case: caseA, matter: [matterId], citations: [] })
 
   it("links people from the text's own case only, even for someone who sees both cases", async () => {
     const { parts, unplaced } = await sourceMentions(
