@@ -5,7 +5,7 @@ import { DefaultTemplate } from '@payloadcms/next/templates'
 import { Gutter } from '@payloadcms/ui'
 import { redirect } from 'next/navigation'
 
-import { PeekSettings } from '../peek/PeekLink'
+import { PeekSettings } from '../peek/usePeek'
 import type { Viewer } from './records'
 import './views.scss'
 

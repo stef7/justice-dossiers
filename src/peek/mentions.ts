@@ -27,6 +27,29 @@ const letterOrDigit = String.raw`[\p{L}\p{N}]`
 
 const sameRecord = (a: PeekRef, b: PeekRef) => a.type === b.type && a.id === b.id
 
+/** Each name, with its spacing tidied, and the records it can stand for. */
+const recordsByPhrase = (entries: MentionEntry[]) => {
+  const byPhrase = new Map<string, PeekRef[]>()
+  for (const { phrase, ref } of entries) {
+    const key = phrase.trim().replaceAll(/\s+/gu, ' ')
+    if (key.length < shortestPhrase) continue
+    const refs = byPhrase.get(key) ?? []
+    if (!refs.some((known) => sameRecord(known, ref))) refs.push(ref)
+    byPhrase.set(key, refs)
+  }
+  return byPhrase
+}
+
+/** One pattern for sections and every name, longest name first so it wins an overlap. */
+const mentionPattern = (phrases: Iterable<string>) => {
+  const longestFirst = [...phrases].toSorted((a, b) => b.length - a.length)
+  const names =
+    longestFirst.length > 0
+      ? `(?<![\\p{L}\\p{N}])(?<name>${longestFirst.map((p) => escape(p).replaceAll(' ', '\\s+')).join('|')})(?!${letterOrDigit})`
+      : undefined
+  return new RegExp([`(?<section>${section})`, names].filter(Boolean).join('|'), 'gu')
+}
+
 /**
  * The text split into plain words and mentions, with the mentions that could not be placed.
  *
@@ -40,20 +63,8 @@ export const linkMentions = (
   entries: MentionEntry[],
   acts: PeekRef[] = [],
 ): { parts: TextPart[]; unplaced: Unplaced[] } => {
-  const byPhrase = new Map<string, PeekRef[]>()
-  for (const { phrase, ref } of entries) {
-    const key = phrase.trim().replaceAll(/\s+/gu, ' ')
-    if (key.length < shortestPhrase) continue
-    const refs = byPhrase.get(key) ?? []
-    if (!refs.some((known) => sameRecord(known, ref))) refs.push(ref)
-    byPhrase.set(key, refs)
-  }
-  const phrases = [...byPhrase.keys()].toSorted((a, b) => b.length - a.length)
-  const names =
-    phrases.length > 0
-      ? `(?<![\\p{L}\\p{N}])(?<name>${phrases.map((p) => escape(p).replaceAll(' ', '\\s+')).join('|')})(?!${letterOrDigit})`
-      : undefined
-  const pattern = new RegExp([`(?<section>${section})`, names].filter(Boolean).join('|'), 'gu')
+  const byPhrase = recordsByPhrase(entries)
+  const pattern = mentionPattern(byPhrase.keys())
 
   const parts: TextPart[] = []
   const unplaced: Unplaced[] = []

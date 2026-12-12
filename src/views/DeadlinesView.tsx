@@ -9,6 +9,49 @@ import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 /** Deadlines due within this many days are listed as coming up. */
 const soonDays = 14
 
+/** One deadline, with links to peek at it, who acts, its matter and its case. */
+const DeadlineRow = ({
+  deadline,
+  today,
+  viewer,
+}: {
+  deadline: OutstandingDeadline
+  today: string
+  viewer: Viewer
+}) => {
+  const overdue = deadline.dueDay < today
+  return (
+    <tr>
+      <td className="dossier-view__nowrap">{formatDay(deadline.dueDay)}</td>
+      <td>
+        <span
+          className={`dossier-view__status dossier-view__status--${overdue ? 'overdue' : 'outstanding'}`}
+        >
+          {describeDue(deadline.dueDay, today)}
+        </span>
+      </td>
+      <td>
+        <PeekLink to={{ id: deadline.id, label: deadline.summary, type: 'deadlines' }} />
+      </td>
+      <td>{deadline.owedBy ? <PeekLink to={partyPeek(deadline.owedBy)} /> : null}</td>
+      <td>
+        {deadline.matter && deadline.case ? (
+          <PeekLink
+            href={adminPath(
+              viewer,
+              `/timeline?case=${deadline.case.id}&matter=${deadline.matter.id}`,
+            )}
+            to={matterPeek(deadline.matter)}
+          >
+            {matterLabel(deadline.matter)}
+          </PeekLink>
+        ) : null}
+      </td>
+      <td>{deadline.case ? <PeekLink to={casePeek(deadline.case)} /> : null}</td>
+    </tr>
+  )
+}
+
 const DeadlineTable = ({
   deadlines,
   today,
@@ -30,39 +73,9 @@ const DeadlineTable = ({
       </tr>
     </thead>
     <tbody>
-      {deadlines.map((deadline) => {
-        const overdue = deadline.dueDay < today
-        return (
-          <tr key={deadline.id}>
-            <td className="dossier-view__nowrap">{formatDay(deadline.dueDay)}</td>
-            <td>
-              <span
-                className={`dossier-view__status dossier-view__status--${overdue ? 'overdue' : 'outstanding'}`}
-              >
-                {describeDue(deadline.dueDay, today)}
-              </span>
-            </td>
-            <td>
-              <PeekLink to={{ id: deadline.id, label: deadline.summary, type: 'deadlines' }} />
-            </td>
-            <td>{deadline.owedBy ? <PeekLink to={partyPeek(deadline.owedBy)} /> : null}</td>
-            <td>
-              {deadline.matter && deadline.case ? (
-                <PeekLink
-                  href={adminPath(
-                    viewer,
-                    `/timeline?case=${deadline.case.id}&matter=${deadline.matter.id}`,
-                  )}
-                  to={matterPeek(deadline.matter)}
-                >
-                  {matterLabel(deadline.matter)}
-                </PeekLink>
-              ) : null}
-            </td>
-            <td>{deadline.case ? <PeekLink to={casePeek(deadline.case)} /> : null}</td>
-          </tr>
-        )
-      })}
+      {deadlines.map((deadline) => (
+        <DeadlineRow deadline={deadline} key={deadline.id} today={today} viewer={viewer} />
+      ))}
     </tbody>
   </table>
 )

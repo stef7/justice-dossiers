@@ -15,8 +15,6 @@
     "typescript/prefer-readonly-parameter-types": "off",
     // `x == null` is the one loose comparison kept: it means "null or undefined" in one go.
     "eqeqeq": ["warn", "always", { "null": "ignore" }],
-    // Off until the seven functions over 50 lines are split, in a PR of their own.
-    "max-lines-per-function": "off",
     // A collection or the Payload config imports every part it is made of; splitting a file
     // only to cut its imports would hide that.
     "import/max-dependencies": "off",
