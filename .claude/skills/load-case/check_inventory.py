@@ -82,7 +82,7 @@ LIMITS = {
     ('authorities', 'citation'): 120,
     ('authorities', 'title'): 150,
     ('bodies', 'name'): 120,
-    ('bodies', 'short_name'): 30,
+    ('bodies', 'short_name'): 40,
     ('deadlines', 'summary'): 150,
     ('matters', 'reference'): 40,
     ('matters', 'title'): 120,
