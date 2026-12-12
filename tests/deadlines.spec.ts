@@ -12,6 +12,21 @@ let me: number
 let stranger: number
 let rule: number
 
+const deadline = (data: Record<string, unknown>) =>
+  payload.create({
+    collection: 'deadlines',
+    data: {
+      summary: 'Deadline test',
+      matter: [matterId],
+      case: caseId,
+      owedBy: { relationTo: 'bodies', value: bodyId },
+      setBy: sourceId,
+      setOn: '2020-01-02T00:00:00.000Z',
+      dueOn: '2020-01-30T00:00:00.000Z',
+      ...data,
+    } as never,
+  })
+
 describe('deadlines', () => {
   beforeAll(async () => {
     payload = await testPayload()
@@ -64,21 +79,6 @@ describe('deadlines', () => {
       })
     ).id
   })
-
-  const deadline = (data: Record<string, unknown>) =>
-    payload.create({
-      collection: 'deadlines',
-      data: {
-        summary: 'Deadline test',
-        matter: [matterId],
-        case: caseId,
-        owedBy: { relationTo: 'bodies', value: bodyId },
-        setBy: sourceId,
-        setOn: '2020-01-02T00:00:00.000Z',
-        dueOn: '2020-01-30T00:00:00.000Z',
-        ...data,
-      } as never,
-    })
 
   it('accepts a valid deadline and lets a source meet it', async () => {
     const deadline = await payload.create({
