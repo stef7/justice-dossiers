@@ -31,7 +31,7 @@
     {
       "binding": "D1",
       "database_id": "DATABASE_ID",
-      "database_name": "dossiers",
+      "database_name": "dossiers-oc",
       "remote": true,
     },
   ],
@@ -45,7 +45,7 @@
   "r2_buckets": [
     {
       "binding": "R2",
-      "bucket_name": "dossiers",
+      "bucket_name": "dossiers-oc",
     },
     // Create a R2 binding with the binding name "NEXT_INC_CACHE_R2_BUCKET"
     // {
