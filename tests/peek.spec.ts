@@ -53,6 +53,12 @@ const refsIn = (facts: { label: string }[], label: string): PeekRef[] =>
 
 beforeAll(async () => {
   payload = await testPayload()
+  // The first account made becomes an owner, who sees everything: make it first, so the
+  // accounts below are ordinary ones.
+  await payload.create({
+    collection: 'users',
+    data: { email: 'peek-owner@example.com', password: 'a-long-test-password' },
+  })
   caseId = (await payload.create({ collection: 'cases', data: { name: 'Peek case' } })).id
   otherCase = (await payload.create({ collection: 'cases', data: { name: 'Peek other case' } })).id
   bodyId = (
