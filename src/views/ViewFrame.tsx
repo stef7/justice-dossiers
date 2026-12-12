@@ -21,12 +21,12 @@ export const ViewFrame = ({
 }) => (
   <DefaultTemplate
     i18n={initPageResult.req.i18n}
-    locale={initPageResult.locale}
-    params={params}
+    {...(initPageResult.locale ? { locale: initPageResult.locale } : {})}
+    {...(params ? { params } : {})}
     payload={initPageResult.req.payload}
     permissions={initPageResult.permissions}
-    searchParams={searchParams}
-    user={initPageResult.req.user ?? undefined}
+    {...(searchParams ? { searchParams } : {})}
+    {...(initPageResult.req.user ? { user: initPageResult.req.user } : {})}
     visibleEntities={initPageResult.visibleEntities}
   >
     <PeekSettings

@@ -42,7 +42,7 @@ const labelOf = (type: PeekType, doc: Named): string => {
       return textOf(doc, 'summary') ?? ''
     }
     case 'matters': {
-      return `${matterLabel({ id: doc.id, reference: textOf(doc, 'reference') })} · ${textOf(doc, 'title') ?? ''}`
+      return `${matterLabel({ id: doc.id, reference: textOf(doc, 'reference') ?? null })} · ${textOf(doc, 'title') ?? ''}`
     }
     case 'sources': {
       return textOf(doc, 'title') ?? ''

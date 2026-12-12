@@ -77,10 +77,10 @@ export const linkMentions = (
     const words = match[0]
     const index = match.index ?? 0
     let ref: PeekRef | undefined
-    if (match.groups?.section) {
+    if (match.groups?.['section']) {
       const [act] = acts
       if (acts.length === 1 && act) {
-        ref = { ...act, label: `${act.label}, s ${match.groups.number}` }
+        ref = { ...act, label: `${act.label}, s ${match.groups['number']}` }
       } else {
         unplaced.push({ reason: acts.length > 0 ? 'several-acts' : 'no-act', text: words })
       }

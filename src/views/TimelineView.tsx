@@ -136,7 +136,10 @@ export const TimelineView = async (props: AdminViewServerProps) => {
   const query = props.searchParams ?? {}
   const cases = await visibleCases(viewer)
   // The case asked for, else the one picked in the admin screen's case selector, else the first.
-  const wanted = [idParam(query.case), idParam(props.initPageResult.cookies.get('payload-tenant'))]
+  const wanted = [
+    idParam(query['case']),
+    idParam(props.initPageResult.cookies.get('payload-tenant')),
+  ]
   const current =
     wanted.map((id) => cases.find((c) => c.id === id)).find(Boolean) ?? cases[0] ?? undefined
 
@@ -149,7 +152,7 @@ export const TimelineView = async (props: AdminViewServerProps) => {
   }
 
   const matters = await caseMatters(viewer, current.id)
-  const matter = matters.find((m) => m.id === idParam(query.matter))
+  const matter = matters.find((m) => m.id === idParam(query['matter']))
   const entries = await caseTimeline(viewer, { caseId: current.id, matterId: matter?.id, today })
 
   return (

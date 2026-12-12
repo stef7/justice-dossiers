@@ -62,11 +62,11 @@ export const deadlineStatus = (
     : 'met'
 
 export type OutstandingDeadline = {
-  case?: CaseRef
+  case?: CaseRef | undefined
   dueDay: string
   id: number
-  matter?: MatterRef
-  owedBy?: PartyRef
+  matter?: MatterRef | undefined
+  owedBy?: PartyRef | undefined
   summary: string
 }
 
@@ -140,10 +140,10 @@ export const sourcesWithOriginals = async (viewer: Viewer): Promise<number> =>
   ).totalDocs
 
 export type MissingOriginal = {
-  case?: CaseRef
+  case?: CaseRef | undefined
   channel: Source['channel']
   id: number
-  matter?: MatterRef
+  matter?: MatterRef | undefined
   when: When
   title: string
 }

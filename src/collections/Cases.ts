@@ -41,7 +41,7 @@ export const Cases: CollectionConfig = {
       name: 'pseudonym',
       type: 'text',
       admin: {
-        condition: (data) => Boolean(data?.pseudonymous),
+        condition: (data) => Boolean(data?.['pseudonymous']),
         description: 'The name the case runs under, such as initials.',
       },
       maxLength: 40,
@@ -55,7 +55,7 @@ export const Cases: CollectionConfig = {
       type: 'text',
       access: { read: () => false },
       admin: {
-        condition: (data) => Boolean(data?.pseudonymous),
+        condition: (data) => Boolean(data?.['pseudonymous']),
         description:
           'Each real name, email address, phone number or handle to keep out of this case, one per entry. They are kept only as a keyed hash, so nobody can read them back. Any record in the case that contains one is refused.',
       },
@@ -66,7 +66,7 @@ export const Cases: CollectionConfig = {
       name: 'protectedWordCount',
       type: 'number',
       admin: {
-        condition: (data) => Boolean(data?.pseudonymous),
+        condition: (data) => Boolean(data?.['pseudonymous']),
         description: 'How many protected words the case has. Kept up to date by the app.',
         readOnly: true,
       },
@@ -76,7 +76,7 @@ export const Cases: CollectionConfig = {
       type: 'checkbox',
       access: { create: ({ req }) => isOwner(req.user), update: ({ req }) => isOwner(req.user) },
       admin: {
-        condition: (data) => Boolean(data?.pseudonymous),
+        condition: (data) => Boolean(data?.['pseudonymous']),
         description: 'Forget every protected word, to type the list again.',
       },
       virtual: true,

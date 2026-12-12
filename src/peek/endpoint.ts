@@ -15,8 +15,8 @@ export const peekEndpoint: Endpoint = {
   handler: async (req: PayloadRequest) => {
     const found = await peek(
       { payload: req.payload, user: req.user },
-      req.routeParams?.type,
-      req.routeParams?.id,
+      req.routeParams?.['type'],
+      req.routeParams?.['id'],
     )
     // A peek is about one person's view of a case: no shared cache may keep it.
     const headers = { 'cache-control': 'private, no-store' }

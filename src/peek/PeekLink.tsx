@@ -189,8 +189,10 @@ export const PeekLink = ({
   )
 }
 
+type PeekBodyProps = { href: string; peek: Peek | null | undefined; to: PeekRef }
+
 /** What a peek shows: its kind, its heading as a link, a few facts and a short passage. */
-const PeekBody = ({ href, peek, to }: { href: string; peek?: Peek | null; to: PeekRef }) => {
+const PeekBody = ({ href, peek, to }: PeekBodyProps) => {
   if (peek === undefined) return <span className="peek__muted">Loading…</span>
   if (peek === null) return <span className="peek__muted">Nothing to show for this record.</span>
   return (

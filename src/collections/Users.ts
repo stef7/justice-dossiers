@@ -19,10 +19,9 @@ export const Users: CollectionConfig = {
     // In production Cloudflare Access is the only way in: no password screen, no passwords to
     // leak. Development and tests keep email and password, as they run without Access. The
     // password columns stay either way, so both share one database schema.
-    disableLocalStrategy:
-      process.env.NODE_ENV === 'production'
-        ? { enableFields: true, optionalPassword: true }
-        : undefined,
+    ...(process.env.NODE_ENV === 'production'
+      ? { disableLocalStrategy: { enableFields: true, optionalPassword: true } }
+      : {}),
     strategies: [accessStrategy()],
   },
   fields: [

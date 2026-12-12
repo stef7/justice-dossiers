@@ -66,7 +66,7 @@ describe('connector through Cloudflare Access', () => {
 
   it('acts as the person Access signed in, with the permissions of the key they sent', async () => {
     const result = await connect({ ...(await signedIn()), 'x-api-key': ownKey })
-    expect(result.bodies).toMatchObject({ find: true })
+    expect(result['bodies']).toMatchObject({ find: true })
     expect(result.user).toMatchObject({ email: 'connector-me@example.com' })
   })
 

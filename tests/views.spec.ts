@@ -87,7 +87,7 @@ describe('deadline and timeline screens', () => {
           setBy,
           setOn: day('2020-01-02'),
           dueOn,
-          metBy,
+          ...(metBy === undefined ? {} : { metBy }),
         },
       })
     await deadline('Answered', firstMatter, mine, notice, day('2020-01-25'), reply)

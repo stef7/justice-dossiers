@@ -13,15 +13,15 @@ export type TimelineEntry =
       id: number
       kind: 'source'
       precision: Source['datePrecision']
-      matter?: MatterRef
+      matter?: MatterRef | undefined
       title: string
     }
   | {
       at: string
       id: number
       kind: 'deadline'
-      matter?: MatterRef
-      owedBy?: PartyRef
+      matter?: MatterRef | undefined
+      owedBy?: PartyRef | undefined
       status: DeadlineStatus
       summary: string
     }
@@ -94,7 +94,7 @@ const byTime = (a: TimelineEntry, b: TimelineEntry) =>
  */
 export const caseTimeline = async (
   viewer: Viewer,
-  { caseId, matterId, today }: { caseId: number; matterId?: number; today: string },
+  { caseId, matterId, today }: { caseId: number; matterId?: number | undefined; today: string },
 ): Promise<TimelineEntry[]> => {
   const where: Where = {
     and: [
