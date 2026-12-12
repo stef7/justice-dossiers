@@ -11,6 +11,7 @@ import * as migration_20261211_085020_connector_attach_file from './20261211_085
 import * as migration_20261211_091354_connector_request_upload from './20261211_091354_connector_request_upload';
 import * as migration_20261211_140317_terms from './20261211_140317_terms';
 import * as migration_20261211_140400_seed_terms from './20261211_140400_seed_terms';
+import * as migration_20261211_141010_people from './20261211_141010_people';
 
 export const migrations = [
   {
@@ -77,5 +78,10 @@ export const migrations = [
     up: migration_20261211_140400_seed_terms.up,
     down: migration_20261211_140400_seed_terms.down,
     name: '20261211_140400_seed_terms',
+  },
+  {
+    up: migration_20261211_141010_people.up,
+    down: migration_20261211_141010_people.down,
+    name: '20261211_141010_people'
   },
 ];

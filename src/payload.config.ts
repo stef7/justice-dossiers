@@ -17,6 +17,7 @@ import { Cases } from './collections/Cases'
 import { Deadlines } from './collections/Deadlines'
 import { Matters } from './collections/Matters'
 import { Media } from './collections/Media'
+import { People } from './collections/People'
 import { Sources } from './collections/Sources'
 import { Terms } from './collections/Terms'
 import { Users } from './collections/Users'
@@ -99,7 +100,18 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Cases, Bodies, Matters, Sources, Deadlines, Authorities, Terms],
+  collections: [
+    Users,
+    Media,
+    Cases,
+    Bodies,
+    Matters,
+    People,
+    Sources,
+    Deadlines,
+    Authorities,
+    Terms,
+  ],
   editor: lexicalEditor(),
   // Lets an assistant upload a file with a link from the connector's requestUpload tool.
   endpoints: [uploadEndpoint],
@@ -123,6 +135,8 @@ export default buildConfig({
         // A file can be used by several cases, such as an Act as it stood on a
         // given date, so it is uploaded once and belongs to one or more cases.
         media: { tenantFieldOverrides: { hasMany: true, label: 'Cases' } },
+        // One person can turn up in several cases, but is shown only in those listed.
+        people: { tenantFieldOverrides: { hasMany: true, label: 'Cases' } },
         sources: {},
       },
       tenantField: { name: 'case', label: 'Case' },

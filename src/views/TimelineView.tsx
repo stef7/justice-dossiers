@@ -7,7 +7,13 @@ import { formatDate, formatDateTime, formatDay, melbourneDay } from './dates'
 import { caseMatters, caseTimeline, type TimelineEntry, type Viewer, visibleCases } from './records'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 
-const directionLabel = { internal: 'Internal note', received: 'Received', sent: 'Sent' } as const
+const directionLabel = {
+  'between-others': 'Between others',
+  internal: 'Internal note',
+  published: 'Published',
+  received: 'Received',
+  sent: 'Sent',
+} as const
 const channelLabel = {
   email: 'by email',
   'in-person': 'in person',
