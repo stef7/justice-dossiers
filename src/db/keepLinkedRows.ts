@@ -24,20 +24,8 @@ async function columns(db: DB, table: string): Promise<string[]> {
   return (await columnInfo(db, table)).map((c) => c.name)
 }
 
-/**
- * Keeps the rows that link to tables a migration rebuilds, and returns a step that puts them back.
- *
- * A generated SQLite migration rebuilds a table by creating a copy, dropping the original and
- * renaming the copy. D1 ignores `PRAGMA foreign_keys=OFF`, so dropping the original runs every
- * `ON DELETE` action against it: linked rows are deleted (CASCADE), their links are emptied
- * (SET NULL), or the drop fails (NO ACTION, or SET NULL on a required column). `PRAGMA defer_foreign_keys` doesn't stop
- * CASCADE either. So before the rebuild this copies every table that links to a rebuilt table
- * (and every table that links to those, where a cascade would reach it), clears the rows that
- * would block the drop, and afterwards restores missing rows and emptied links.
- *
- * Call it before the first statement of the migration and await the returned step after the last.
- */
-export async function keepLinkedRows(db: DB, rebuilt: string[]): Promise<() => Promise<void>> {
+/** Every foreign key in the database, and what dropping its parent table does to its rows. */
+async function foreignKeys(db: DB): Promise<ForeignKey[]> {
   const tables = (
     await rows<{ name: string }>(
       db,
@@ -58,10 +46,15 @@ export async function keepLinkedRows(db: DB, rebuilt: string[]): Promise<() => P
       keys.push({ child, column: key.from, parent: key.table, effect: empties ? 'empty' : 'lose' })
     }
   }
+  return keys
+}
 
-  // Tables whose rows the drops can remove: the rebuilt ones, and anything a cascade reaches.
+/**
+ * The tables to copy, in the order they are reached so parents come before their children, and
+ * the tables whose rows the drops can remove: the rebuilt ones, and anything a cascade reaches.
+ */
+function reach(keys: ForeignKey[], rebuilt: string[]) {
   const losing = new Set(rebuilt)
-  // Tables to copy, in the order they are reached, so parents come back before their children.
   const kept: string[] = []
   const queue = [...rebuilt]
   while (queue.length > 0) {
@@ -74,8 +67,11 @@ export async function keepLinkedRows(db: DB, rebuilt: string[]): Promise<() => P
       }
     }
   }
+  return { kept, losing }
+}
 
-  // Restore parents before children: a table waits for every kept table it links to.
+/** Restore parents before children: a table waits for every kept table it links to. */
+function restoreOrder(keys: ForeignKey[], kept: string[]): string[] {
   const ordered: string[] = []
   const pending = [...kept]
   while (pending.length > 0) {
@@ -89,8 +85,60 @@ export async function keepLinkedRows(db: DB, rebuilt: string[]): Promise<() => P
     ordered.push(ready)
     pending.splice(pending.indexOf(ready), 1)
   }
+  return ordered
+}
 
-  const links = (table: string) => keys.filter((k) => k.child === table && losing.has(k.parent))
+/** Put back the kept rows that are missing, and the links that were emptied, then tidy up. */
+async function restore(
+  db: DB,
+  { kept, links, ordered }: { kept: string[]; links: Links; ordered: string[] },
+) {
+  for (const table of ordered) {
+    const now = await columns(db, table)
+    const before = await columns(db, keepName(table))
+    const shared = now
+      .filter((c) => before.includes(c))
+      .map((name) => quote(name))
+      .join(', ')
+    await db.run(
+      sql.raw(
+        `INSERT INTO ${quote(table)} (${shared}) SELECT ${shared} FROM ${quote(keepName(table))} WHERE id NOT IN (SELECT id FROM ${quote(table)})`,
+      ),
+    )
+    for (const key of links(table).filter((k) => k.effect === 'empty')) {
+      if (!now.includes(key.column) || !before.includes(key.column)) continue
+      const column = quote(key.column)
+      await db.run(
+        sql.raw(
+          `UPDATE ${quote(table)} SET ${column} = (SELECT k.${column} FROM ${quote(keepName(table))} k WHERE k.id = ${quote(table)}.id) WHERE ${column} IS NULL AND id IN (SELECT id FROM ${quote(keepName(table))} WHERE ${column} IS NOT NULL)`,
+        ),
+      )
+    }
+  }
+  for (const table of kept) await db.run(sql.raw(`DROP TABLE ${quote(keepName(table))}`))
+}
+
+/** A table's links to tables whose rows the drops can remove. */
+type Links = (table: string) => ForeignKey[]
+
+/**
+ * Keeps the rows that link to tables a migration rebuilds, and returns a step that puts them back.
+ *
+ * A generated SQLite migration rebuilds a table by creating a copy, dropping the original and
+ * renaming the copy. D1 ignores `PRAGMA foreign_keys=OFF`, so dropping the original runs every
+ * `ON DELETE` action against it: linked rows are deleted (CASCADE), their links are emptied
+ * (SET NULL), or the drop fails (NO ACTION, or SET NULL on a required column). `PRAGMA defer_foreign_keys` doesn't stop
+ * CASCADE either. So before the rebuild this copies every table that links to a rebuilt table
+ * (and every table that links to those, where a cascade would reach it), clears the rows that
+ * would block the drop, and afterwards restores missing rows and emptied links.
+ *
+ * Call it before the first statement of the migration and await the returned step after the last.
+ */
+export async function keepLinkedRows(db: DB, rebuilt: string[]): Promise<() => Promise<void>> {
+  const keys = await foreignKeys(db)
+  const { kept, losing } = reach(keys, rebuilt)
+  const ordered = restoreOrder(keys, kept)
+  const links: Links = (table) => keys.filter((k) => k.child === table && losing.has(k.parent))
 
   for (const table of kept) {
     if (!(await columns(db, table)).includes('id')) {
@@ -109,29 +157,5 @@ export async function keepLinkedRows(db: DB, rebuilt: string[]): Promise<() => P
     }
   }
 
-  return async () => {
-    for (const table of ordered) {
-      const now = await columns(db, table)
-      const before = await columns(db, keepName(table))
-      const shared = now
-        .filter((c) => before.includes(c))
-        .map((name) => quote(name))
-        .join(', ')
-      await db.run(
-        sql.raw(
-          `INSERT INTO ${quote(table)} (${shared}) SELECT ${shared} FROM ${quote(keepName(table))} WHERE id NOT IN (SELECT id FROM ${quote(table)})`,
-        ),
-      )
-      for (const key of links(table).filter((k) => k.effect === 'empty')) {
-        if (!now.includes(key.column) || !before.includes(key.column)) continue
-        const column = quote(key.column)
-        await db.run(
-          sql.raw(
-            `UPDATE ${quote(table)} SET ${column} = (SELECT k.${column} FROM ${quote(keepName(table))} k WHERE k.id = ${quote(table)}.id) WHERE ${column} IS NULL AND id IN (SELECT id FROM ${quote(keepName(table))} WHERE ${column} IS NOT NULL)`,
-          ),
-        )
-      }
-    }
-    for (const table of kept) await db.run(sql.raw(`DROP TABLE ${quote(keepName(table))}`))
-  }
+  return () => restore(db, { kept, links, ordered })
 }
