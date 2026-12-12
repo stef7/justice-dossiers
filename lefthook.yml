@@ -10,7 +10,7 @@ pre-commit:
       stage_fixed: true
     - name: lint
       glob: '*.{ts,tsx,js,mjs}'
-      run: pnpm exec oxlint --no-error-on-unmatched-pattern {staged_files}
+      run: pnpm run lint --no-error-on-unmatched-pattern {staged_files}
 
 pre-push:
   parallel: true
