@@ -37,10 +37,12 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
   const user = req.user
   if (!user) return reply({ error: 'Not signed in.' }, true)
   const sha256 = args.sha256.toLowerCase()
+  // A byte count, not a collection's size, so a negative one is refused too.
+  const bytes = args.size
 
-  if (args.size < 1 || args.size > maxUploadBytes) {
+  if (bytes < 1 || bytes > maxUploadBytes) {
     return reply(
-      { error: `Files of 1 to ${maxUploadBytes} bytes can be uploaded; this one is ${args.size}.` },
+      { error: `Files of 1 to ${maxUploadBytes} bytes can be uploaded; this one is ${bytes}.` },
       true,
     )
   }
