@@ -13,7 +13,7 @@ let open: number
 let matterId: number
 let openMatter: number
 
-const source = (caseId: number, matter: number, data: Record<string, unknown>) =>
+const source = async (caseId: number, matter: number, data: Record<string, unknown>) =>
   payload.create({
     collection: 'sources',
     data: {
@@ -46,7 +46,7 @@ describe('protected words in a pseudonymous case', () => {
       collection: 'bodies',
       data: { name: 'Pseudonym Test Agency', kind: 'agency' },
     })
-    const matter = (reference: string, caseId: number) =>
+    const matter = async (reference: string, caseId: number) =>
       payload.create({
         collection: 'matters',
         data: { reference, title: reference, kind: 'request', body: body.id, case: caseId },
@@ -57,7 +57,7 @@ describe('protected words in a pseudonymous case', () => {
 
   it('matches whole runs of words, whatever their case, accents or punctuation', () => {
     const stored = protectEntries('secret', ['Jane Citizen', 'jane@example.com'])
-    expect(wordsOf('Ms JANE  citizen, FOI')).toEqual(['ms', 'jane', 'citizen', 'foi'])
+    expect(wordsOf('Ms JANE  citizen, FOI')).toStrictEqual(['ms', 'jane', 'citizen', 'foi'])
     expect(containsProtected('secret', stored, 'Reply to Jane Citizen.')).toBe(true)
     expect(containsProtected('secret', stored, 'Write to Jane@Example.com today')).toBe(true)
     expect(containsProtected('secret', stored, 'Jane wrote to a citizen')).toBe(false)

@@ -7,7 +7,7 @@ let payload: Payload
 let caseId: number
 let matterId: number
 
-const source = (data: Record<string, unknown>) =>
+const source = async (data: Record<string, unknown>) =>
   payload.create({
     collection: 'sources',
     data: {

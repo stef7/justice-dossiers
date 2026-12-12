@@ -35,19 +35,24 @@ const textOf = (doc: object, field: 'citation' | 'name' | 'reference' | 'summary
 /** What to call a record when another record refers to it. */
 const labelOf = (type: PeekType, doc: Named): string => {
   switch (type) {
-    case 'authorities':
+    case 'authorities': {
       return textOf(doc, 'citation') ?? ''
-    case 'deadlines':
+    }
+    case 'deadlines': {
       return textOf(doc, 'summary') ?? ''
-    case 'matters':
+    }
+    case 'matters': {
       return `${matterLabel({ id: doc.id, reference: textOf(doc, 'reference') })} · ${textOf(doc, 'title') ?? ''}`
-    case 'sources':
+    }
+    case 'sources': {
       return textOf(doc, 'title') ?? ''
+    }
     case 'bodies':
     case 'cases':
     case 'people':
-    case 'terms':
+    case 'terms': {
       return textOf(doc, 'name') ?? ''
+    }
   }
 }
 

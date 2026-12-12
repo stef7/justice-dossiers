@@ -2,7 +2,8 @@ import type { AdminViewServerProps } from 'payload'
 
 import { PeekLink } from '../peek/PeekLink'
 import { daysBetween, describeDue, formatDay, melbourneDay } from './dates'
-import { matterLabel, type OutstandingDeadline, outstandingDeadlines, type Viewer } from './records'
+import { matterLabel, outstandingDeadlines } from './records'
+import type { OutstandingDeadline, Viewer } from './records'
 import { casePeek, matterPeek, partyPeek } from './peekRefs'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 

@@ -1,7 +1,8 @@
 import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { caseMatters, caseTimeline, outstandingDeadlines, visibleCases } from '@/views/records'
+import { caseMatters, outstandingDeadlines, visibleCases } from '@/views/records'
+import { caseTimeline } from '@/views/timeline'
 
 import { testPayload } from './helpers/payload'
 
@@ -103,7 +104,7 @@ describe('deadline and timeline screens', () => {
 
   it('lists every outstanding deadline in every case for an owner, soonest first', async () => {
     const list = await outstandingDeadlines(asUser(owner))
-    expect(list.map((d) => d.summary)).toEqual(['Late reply', 'Other case', 'Next step'])
+    expect(list.map((d) => d.summary)).toStrictEqual(['Late reply', 'Other case', 'Next step'])
     expect(list[0]).toMatchObject({
       case: { name: 'Views case one' },
       dueDay: '2020-01-30',
@@ -114,8 +115,8 @@ describe('deadline and timeline screens', () => {
 
   it('lists only the assigned cases for anyone else', async () => {
     const list = await outstandingDeadlines(asUser(collaborator))
-    expect(list.map((d) => d.summary)).toEqual(['Late reply', 'Next step'])
-    expect((await visibleCases(asUser(collaborator))).map((c) => c.name)).toEqual([
+    expect(list.map((d) => d.summary)).toStrictEqual(['Late reply', 'Next step'])
+    expect((await visibleCases(asUser(collaborator))).map((c) => c.name)).toStrictEqual([
       'Views case one',
     ])
   })
@@ -124,7 +125,7 @@ describe('deadline and timeline screens', () => {
     const timeline = await caseTimeline(asUser(owner), { caseId: mine, today: '2020-02-01' })
     expect(
       timeline.map((e) => (e.kind === 'source' ? e.title : `${e.summary}: ${e.status}`)),
-    ).toEqual([
+    ).toStrictEqual([
       'Notice',
       'Letter',
       'Reply',
@@ -140,8 +141,8 @@ describe('deadline and timeline screens', () => {
       matterId: secondMatter,
       today: '2020-02-01',
     })
-    expect(timeline.map((e) => e.matter?.reference)).toEqual(['VIEW-0002', 'VIEW-0002'])
-    expect((await caseMatters(asUser(owner), mine)).map((m) => m.reference)).toEqual([
+    expect(timeline.map((e) => e.matter?.reference)).toStrictEqual(['VIEW-0002', 'VIEW-0002'])
+    expect((await caseMatters(asUser(owner), mine)).map((m) => m.reference)).toStrictEqual([
       'VIEW-0001',
       'VIEW-0002',
     ])
@@ -152,7 +153,7 @@ describe('deadline and timeline screens', () => {
       caseId: theirs,
       today: '2020-02-01',
     })
-    expect(timeline).toEqual([])
-    expect(await caseMatters(asUser(collaborator), theirs)).toEqual([])
+    expect(timeline).toStrictEqual([])
+    await expect(caseMatters(asUser(collaborator), theirs)).resolves.toStrictEqual([])
   })
 })

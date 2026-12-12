@@ -90,7 +90,7 @@ export const termField = (
     if (id === undefined) return 'No such term.'
     const term = await req.payload
       .findByID({ collection: 'terms', id, depth: 0, req })
-      .catch(() => {})
+      .catch(() => undefined)
     if (!term) return 'No such term.'
     return term.list === list || `Must be a term from the ${list} list.`
   },

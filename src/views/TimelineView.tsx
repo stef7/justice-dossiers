@@ -5,14 +5,10 @@ import { Fragment } from 'react'
 import { PeekLink } from '../peek/PeekLink'
 
 import { formatDate, formatDay, formatWhen, melbourneDay } from './dates'
-import {
-  caseMatters,
-  caseTimeline,
-  matterLabel,
-  type TimelineEntry,
-  type Viewer,
-  visibleCases,
-} from './records'
+import { caseMatters, matterLabel, visibleCases } from './records'
+import type { Viewer } from './records'
+import { caseTimeline } from './timeline'
+import type { TimelineEntry } from './timeline'
 import { channels, directions } from '../collections/sourceOptions'
 import { matterPeek, partyPeek } from './peekRefs'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'

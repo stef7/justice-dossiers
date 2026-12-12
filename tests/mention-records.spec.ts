@@ -85,8 +85,8 @@ describe('mentions of the records in a case', () => {
       source(),
       'Dr Sample wrote to the MTO about MEN-0001.',
     )
-    expect(unplaced).toEqual([])
-    expect(linked(parts).map((part) => [part.text, part.ref.type])).toEqual([
+    expect(unplaced).toStrictEqual([])
+    expect(linked(parts).map((part) => [part.text, part.ref.type])).toStrictEqual([
       ['Dr Sample', 'people'],
       ['MTO', 'bodies'],
       ['MEN-0001', 'matters'],
@@ -96,7 +96,7 @@ describe('mentions of the records in a case', () => {
 
   it('links a section to the Act its matter cites', async () => {
     const { parts } = await sourceMentions(viewer(plain), source(), 'refused under s 12(3)')
-    expect(linked(parts)).toEqual([
+    expect(linked(parts)).toStrictEqual([
       {
         ref: { id: actId, label: 'Mentions Test Act 2001, s 12(3)', type: 'authorities' },
         text: 's 12(3)',
@@ -106,8 +106,8 @@ describe('mentions of the records in a case', () => {
 
   it('never links a record the viewer cannot read', async () => {
     const { parts, unplaced } = await sourceMentions(viewer(plain), source(), 'Kim Hidden called.')
-    expect(parts).toEqual(['Kim Hidden called.'])
-    expect(unplaced).toEqual([])
+    expect(parts).toStrictEqual(['Kim Hidden called.'])
+    expect(unplaced).toStrictEqual([])
   })
 
   it("links what a source's summary mentions inside its peek", async () => {
@@ -125,7 +125,9 @@ describe('mentions of the records in a case', () => {
     })
     const seen = await peek(viewer(plain), 'sources', created.id)
     expect(seen?.excerpt).toBe('Dr Sample refused it under s 9.')
-    expect(linked(seen?.excerptParts ?? []).map((part) => [part.text, part.ref.type])).toEqual([
+    expect(
+      linked(seen?.excerptParts ?? []).map((part) => [part.text, part.ref.type]),
+    ).toStrictEqual([
       ['Dr Sample', 'people'],
       ['s 9', 'authorities'],
     ])
@@ -151,7 +153,7 @@ describe('mentions of the records in a case', () => {
     const found = (await unplacedMentions(viewer(plain))).filter(
       (item) => item.source.label === 'Mentions ambiguous',
     )
-    expect(found).toEqual([
+    expect(found).toStrictEqual([
       {
         field: 'text',
         reason: 'ambiguous',

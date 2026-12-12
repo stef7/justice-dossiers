@@ -1,17 +1,7 @@
 'use client'
 
-import {
-  type MouseEvent,
-  type PointerEvent,
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react'
+import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
+import type { MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { Peek, PeekRef } from './shape'

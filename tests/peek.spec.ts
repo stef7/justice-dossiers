@@ -27,7 +27,7 @@ const viewer = (user?: User) => ({
   user: user ? { ...user, collection: 'users' as const } : null,
 })
 
-const source = (title: string, data: Record<string, unknown> = {}) =>
+const source = async (title: string, data: Record<string, unknown> = {}) =>
   payload.create({
     collection: 'sources',
     data: {
@@ -42,7 +42,7 @@ const source = (title: string, data: Record<string, unknown> = {}) =>
     },
   })
 
-const user = (email: string, cases: { case: number; core?: boolean }[]) =>
+const user = async (email: string, cases: { case: number; core?: boolean }[]) =>
   payload.create({
     collection: 'users',
     data: { email, password: 'a-long-test-password', cases },
@@ -98,7 +98,7 @@ beforeAll(async () => {
 describe('peeks at linked records', () => {
   it('shows a matter with its kind, status and body, each body a reference to peek at', async () => {
     const seen = await peek(viewer(plain), 'matters', matterId)
-    expect(seen?.ref).toEqual({
+    expect(seen?.ref).toStrictEqual({
       id: matterId,
       label: 'PEEK-0001 · A peek request',
       type: 'matters',
@@ -106,17 +106,17 @@ describe('peeks at linked records', () => {
     expect(seen?.kind).toBe('Matter')
     expect(seen?.facts).toContainEqual({ label: 'Kind', text: 'Request' })
     expect(seen?.facts).toContainEqual({ label: 'Status', text: 'Open' })
-    expect(refsIn(seen!.facts, 'Body')).toEqual([
+    expect(refsIn(seen?.facts ?? [], 'Body')).toStrictEqual([
       { id: bodyId, label: 'Peek Test Agency', type: 'bodies' },
     ])
   })
 
   it('opens a peek on every record a peek refers to', async () => {
     const seen = await peek(viewer(plain), 'sources', open)
-    const refs = seen!.facts.flatMap((fact) => ('refs' in fact ? fact.refs : []))
-    expect(refs.map((ref) => ref.type).toSorted()).toEqual(['bodies', 'matters'])
+    const refs = (seen?.facts ?? []).flatMap((fact) => ('refs' in fact ? fact.refs : []))
+    expect(refs.map((ref) => ref.type).toSorted()).toStrictEqual(['bodies', 'matters'])
     for (const ref of refs) {
-      expect((await peek(viewer(plain), ref.type, ref.id))?.ref).toEqual(ref)
+      expect((await peek(viewer(plain), ref.type, ref.id))?.ref).toStrictEqual(ref)
     }
   })
 
@@ -127,8 +127,8 @@ describe('peeks at linked records', () => {
   })
 
   it('finds nothing for a core record outside the core group, as if it were not there', async () => {
-    expect(await peek(viewer(plain), 'sources', secret)).toBeUndefined()
-    expect(await peek(viewer(plain), 'sources', 999999)).toBeUndefined()
+    await expect(peek(viewer(plain), 'sources', secret)).resolves.toBeUndefined()
+    await expect(peek(viewer(plain), 'sources', 999999)).resolves.toBeUndefined()
     expect((await peek(viewer(core), 'sources', secret))?.ref.label).toBe('Peek secret')
   })
 
@@ -150,13 +150,15 @@ describe('peeks at linked records', () => {
     expect(plainPeek?.facts.map((fact) => fact.label)).not.toContain('Met by')
     expect(JSON.stringify(plainPeek)).not.toContain('Peek secret')
     const corePeek = await peek(viewer(core), 'deadlines', deadline.id)
-    expect(refsIn(corePeek!.facts, 'Met by').map((ref) => ref.label)).toEqual(['Peek secret'])
+    expect(refsIn(corePeek?.facts ?? [], 'Met by').map((ref) => ref.label)).toStrictEqual([
+      'Peek secret',
+    ])
   })
 
   it('finds nothing in a case the viewer is not on, nor for someone not signed in', async () => {
-    expect(await peek(viewer(outsider), 'matters', matterId)).toBeUndefined()
-    expect(await peek(viewer(), 'matters', matterId)).toBeUndefined()
-    expect(await peek(viewer(), 'bodies', bodyId)).toBeUndefined()
+    await expect(peek(viewer(outsider), 'matters', matterId)).resolves.toBeUndefined()
+    await expect(peek(viewer(), 'matters', matterId)).resolves.toBeUndefined()
+    await expect(peek(viewer(), 'bodies', bodyId)).resolves.toBeUndefined()
   })
 
   it('finds nothing for a record in the trash', async () => {
@@ -166,14 +168,14 @@ describe('peeks at linked records', () => {
       id: gone.id,
       data: { deletedAt: new Date().toISOString() },
     })
-    expect(await peek(viewer(plain), 'sources', gone.id)).toBeUndefined()
+    await expect(peek(viewer(plain), 'sources', gone.id)).resolves.toBeUndefined()
   })
 
   it('refuses record types it does not show and ids that are not record numbers', async () => {
-    expect(await peek(viewer(core), 'users', core.id)).toBeUndefined()
-    expect(await peek(viewer(core), 'media', 1)).toBeUndefined()
-    expect(await peek(viewer(core), 'matters', '1 or 1=1')).toBeUndefined()
-    expect(await peek(viewer(core), 'matters', -1)).toBeUndefined()
+    await expect(peek(viewer(core), 'users', core.id)).resolves.toBeUndefined()
+    await expect(peek(viewer(core), 'media', 1)).resolves.toBeUndefined()
+    await expect(peek(viewer(core), 'matters', '1 or 1=1')).resolves.toBeUndefined()
+    await expect(peek(viewer(core), 'matters', -1)).resolves.toBeUndefined()
   })
 
   it('shows a pseudonymous case by its pseudonym and never sends its protected words', async () => {
@@ -197,7 +199,7 @@ describe('peeks at linked records', () => {
 
 describe('the peek address', () => {
   const get = REST_GET(config)
-  const ask = (path: string, token?: string) =>
+  const ask = async (path: string, token?: string) =>
     get(
       new Request(`http://localhost/api/peek/${path}`, {
         headers: token ? { Authorization: `JWT ${token}` } : {},
@@ -213,7 +215,7 @@ describe('the peek address', () => {
     const response = await ask(`matters/${matterId}`, token)
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
-    expect(await response.json()).toMatchObject({
+    await expect(response.json()).resolves.toMatchObject({
       ref: { label: 'PEEK-0001 · A peek request' },
     })
   })
@@ -231,7 +233,7 @@ describe('the peek address', () => {
     ] as const) {
       const response = await ask(path, auth)
       expect(response.status).toBe(404)
-      expect(await response.json()).toEqual({ error: 'Not found.' })
+      await expect(response.json()).resolves.toStrictEqual({ error: 'Not found.' })
     }
   })
 })

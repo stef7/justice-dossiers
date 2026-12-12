@@ -6,7 +6,8 @@ import { REST_PUT } from '@payloadcms/next/routes'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
-import { grantLifetimeSeconds, signGrant, type UploadGrant } from '@/uploads/grant'
+import { grantLifetimeSeconds, signGrant } from '@/uploads/grant'
+import type { UploadGrant } from '@/uploads/grant'
 
 import { testPayload } from './helpers/payload'
 
@@ -74,7 +75,7 @@ describe('upload links', () => {
     expect(result.body.sha256).toBe(hashOf('uploaded-by-link'))
     const media = await payload.findByID({ collection: 'media', id: Number(result.body.id) })
     expect(media.alt).toBe('uploaded-by-link')
-    expect(media.case).toEqual([expect.objectContaining({ id: caseA })])
+    expect(media.case).toStrictEqual([expect.objectContaining({ id: caseA })])
   })
 
   it('answers a forged, altered or expired link with a bare 404', async () => {

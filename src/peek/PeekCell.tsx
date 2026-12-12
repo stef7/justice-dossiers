@@ -4,7 +4,8 @@ import type { DefaultCellComponentProps } from 'payload'
 
 import { PeekLink } from './PeekLink'
 import { usePeek } from './usePeek'
-import { isPeekType, type PeekRef } from './shape'
+import { isPeekType } from './shape'
+import type { PeekRef } from './shape'
 
 /** As many related records as a list cell shows, like Payload's own cell. */
 const shown = 3

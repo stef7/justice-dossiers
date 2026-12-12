@@ -18,7 +18,7 @@ const everyDirection: Record<Source['direction'], unknown> = directions
 
 describe('source options', () => {
   it('offers exactly the channels and directions that have labels', () => {
-    expect(optionValues('channel')).toEqual(Object.keys(everyChannel))
-    expect(optionValues('direction')).toEqual(Object.keys(everyDirection))
+    expect(optionValues('channel')).toStrictEqual(Object.keys(everyChannel))
+    expect(optionValues('direction')).toStrictEqual(Object.keys(everyDirection))
   })
 })
