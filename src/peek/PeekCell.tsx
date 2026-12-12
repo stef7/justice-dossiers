@@ -14,7 +14,7 @@ type Stored = number | string | { relationTo?: string; value?: unknown; id?: unk
 const refsIn = (cellData: unknown, relationTo: unknown): Omit<PeekRef, 'label'>[] =>
   (Array.isArray(cellData) ? cellData : cellData == null ? [] : [cellData])
     .map((item: Stored) => {
-      if (item && typeof item === 'object') {
+      if (typeof item === 'object' && item !== null) {
         if ('relationTo' in item) {
           const value =
             typeof item.value === 'object' && item.value !== null && 'id' in item.value

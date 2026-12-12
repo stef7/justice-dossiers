@@ -5,7 +5,7 @@ import type { Deadline } from '../payload-types'
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { refuseProtectedWords } from '../guards/pseudonym'
-import type { CheckIn } from './checkIn'
+import { type CheckIn, isBlank } from './checkIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { matterField } from './matterField'
@@ -17,7 +17,7 @@ const hasCitations = (sibling: Partial<Deadline>) =>
 
 /** A deadline is set by a source, or by a rule it cites, such as a section of an Act. */
 const setBySourceOrRule: CheckIn<Deadline, Validate> = (value, { siblingData }) =>
-  value || hasCitations(siblingData)
+  !isBlank(value) || hasCitations(siblingData)
     ? true
     : 'Give the source that set this deadline, or cite the rule that sets it.'
 
@@ -48,10 +48,9 @@ export const Deadlines: CollectionConfig = {
       type: 'date',
       admin: { description: 'When it was set. Required with a source.' },
       validate: ((value, { siblingData }) =>
-        !value && siblingData.setBy ? 'Give the date the source set it.' : true) satisfies CheckIn<
-        Deadline,
-        DateFieldValidation
-      >,
+        isBlank(value) && !isBlank(siblingData.setBy)
+          ? 'Give the date the source set it.'
+          : true) satisfies CheckIn<Deadline, DateFieldValidation>,
     },
     {
       name: 'derived',

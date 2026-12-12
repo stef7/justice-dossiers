@@ -1,5 +1,9 @@
 import type { Validate } from 'payload'
 
+/** A field left empty: Payload stores that as null, undefined or an empty string. */
+export const isBlank = (value: unknown): value is '' | null | undefined =>
+  value === null || value === undefined || value === ''
+
 /**
  * One of Payload's field checks, such as `TextFieldSingleValidation`, told which record the
  * field sits in. Payload types the rest of the record (`siblingData`) as unknown; this types

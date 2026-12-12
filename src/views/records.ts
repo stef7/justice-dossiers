@@ -54,7 +54,11 @@ export const deadlineStatus = (
   deadline: Pick<Deadline, 'dueOn' | 'metBy'>,
   today: string,
 ): DeadlineStatus =>
-  deadline.metBy ? 'met' : melbourneDay(deadline.dueOn) < today ? 'overdue' : 'outstanding'
+  deadline.metBy == null
+    ? melbourneDay(deadline.dueOn) < today
+      ? 'overdue'
+      : 'outstanding'
+    : 'met'
 
 export type OutstandingDeadline = {
   case?: CaseRef

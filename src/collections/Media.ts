@@ -37,7 +37,7 @@ const notUploadedBefore: TextFieldSingleValidation = async (value, { id, req }) 
     collection: 'media',
     req,
     trash: true,
-    where: { sha256: { equals: value }, ...(id ? { id: { not_equals: id } } : {}) },
+    where: { sha256: { equals: value }, ...(id == null ? {} : { id: { not_equals: id } }) },
   })
   return totalDocs === 0 || 'This file is already uploaded (it has the same SHA-256).'
 }

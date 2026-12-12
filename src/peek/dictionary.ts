@@ -115,7 +115,7 @@ export const sourceMentions = async (
   byCase: EntriesByCase = new Map(),
 ): Promise<{ parts: TextPart[]; unplaced: Unplaced[] }> => {
   const caseId = idOf(source.case)
-  if (!caseId || !text) return { parts: text ? [text] : [], unplaced: [] }
+  if (caseId == null || !text) return { parts: text ? [text] : [], unplaced: [] }
   if (!byCase.has(caseId)) byCase.set(caseId, mentionEntries(viewer, caseId))
   const [entries, acts] = await Promise.all([byCase.get(caseId)!, citedActs(viewer, source)])
   return linkMentions(text, entries, acts)
