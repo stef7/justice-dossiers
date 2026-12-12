@@ -23,7 +23,8 @@ permissions:
 
 defaults:
   run:
-    shell: bash -o pipefail -e {0}
+    # -u: a misspelt variable stops the step instead of running as an empty string.
+    shell: bash -o pipefail -eu {0}
 
 concurrency:
   group: move-database
@@ -62,7 +63,7 @@ jobs:
         run: |
           from=$(grep -o '"database_name": *"[^"]*"' wrangler.jsonc | head -1 | cut -d'"' -f4)
           bucket=$(grep -o '"bucket_name": *"[^"]*"' wrangler.jsonc | head -1 | cut -d'"' -f4)
-          [ -n "$from" ] && [ -n "$bucket" ]
+          : "${from:?no database_name in wrangler.jsonc}" "${bucket:?no bucket_name in wrangler.jsonc}"
           {
             echo "from=$from"
             echo "to=$from-$LOCATION"
@@ -81,7 +82,7 @@ jobs:
           from_id=$(jq -r --arg n "$FROM" '.[] | select(.name == $n) | .uuid' list.json)
           to_id=$(jq -r --arg n "$TO" '.[] | select(.name == $n) | .uuid' list.json)
           rm list.json
-          [ -n "$from_id" ] || { echo "::error::No database named $FROM"; exit 1; }
+          : "${from_id:?no database named $FROM}"
           echo "Found $FROM"
           echo "target_exists=$([ -n "$to_id" ] && echo yes || echo no)" | tee -a "$GITHUB_OUTPUT"
 
@@ -90,7 +91,7 @@ jobs:
         env:
           FROM: ${{ steps.names.outputs.from }}
         run: |
-          files=$("$WRANGLER" d1 execute "$FROM" --remote --json --command 'select count(*) as n from media' 2> >(sed -E "$HIDE" >&2) | jq -r '.[0].results[0].n')
+          files=$("$WRANGLER" d1 execute "$FROM" --remote --json --command 'select count(*) as n from media' 2> >(sed -E "$HIDE" >&2) | jq -er '.[0].results[0].n')
           echo "Files stored: $files"
           [ "$files" = 0 ] || { echo "::error::$FROM holds $files files; copying files is not supported yet"; exit 1; }
 
@@ -103,10 +104,10 @@ jobs:
         run: |
           # A database left by an earlier attempt that holds no accounts is unfinished: start
           # again. One that holds accounts may be in use, so it is left alone.
-          has_users=$("$WRANGLER" d1 execute "$TO" --remote --json --command "select count(*) as n from sqlite_master where type = 'table' and name = 'users'" 2> >(sed -E "$HIDE" >&2) | jq -r '.[0].results[0].n')
+          has_users=$("$WRANGLER" d1 execute "$TO" --remote --json --command "select count(*) as n from sqlite_master where type = 'table' and name = 'users'" 2> >(sed -E "$HIDE" >&2) | jq -er '.[0].results[0].n')
           accounts=0
           if [ "$has_users" != 0 ]; then
-            accounts=$("$WRANGLER" d1 execute "$TO" --remote --json --command 'select count(*) as n from users' 2> >(sed -E "$HIDE" >&2) | jq -r '.[0].results[0].n')
+            accounts=$("$WRANGLER" d1 execute "$TO" --remote --json --command 'select count(*) as n from users' 2> >(sed -E "$HIDE" >&2) | jq -er '.[0].results[0].n')
           fi
           echo "Accounts in $TO: $accounts"
           [ "$accounts" = 0 ] || { echo "::error::$TO already holds accounts; delete it by hand to copy again"; exit 1; }
@@ -125,7 +126,8 @@ jobs:
           TO: ${{ steps.names.outputs.to }}
         run: |
           "$WRANGLER" d1 create "$TO" --location "$LOCATION" 2>&1 | sed -E "$HIDE"
-          "$WRANGLER" d1 list --json 2>/dev/null | jq -r --arg n "$TO" '.[] | select(.name == $n) | "::add-mask::" + .uuid'
+          # jq -e: if the new database isn't listed, stop before anything could print its ID.
+          "$WRANGLER" d1 list --json 2>/dev/null | jq -er --arg n "$TO" '.[] | select(.name == $n) | "::add-mask::" + .uuid'
 
       - name: Export ${{ steps.names.outputs.from }}
         working-directory: ${{ runner.temp }}
@@ -152,6 +154,7 @@ jobs:
           TO: ${{ steps.names.outputs.to }}
         with:
           script: |
+            for (const name of ['FROM', 'TO', 'WRANGLER', 'RUNNER_TEMP']) if (!process.env[name]) throw new Error(`${name} is empty`)
             const { FROM, TO, WRANGLER, RUNNER_TEMP } = process.env
             const hide = (text) =>
               text
@@ -214,4 +217,4 @@ jobs:
       - name: Delete the export
         if: always()
         working-directory: ${{ runner.temp }}
-        run: rm -f "$DUMP" && echo "Export deleted"
+        run: rm -f "${DUMP:?}" && echo "Export deleted"
