@@ -55,9 +55,9 @@ const monthFormat = new Intl.DateTimeFormat('en-AU', { month: 'long', timeZone, 
 
 /** When a source happened, shown only as precisely as it is known. */
 export type When = {
-  at?: null | string
-  by?: null | string
-  precision?: 'day' | 'exact' | 'month' | 'range' | 'unknown' | null
+  at?: null | string | undefined
+  by?: null | string | undefined
+  precision?: 'day' | 'exact' | 'month' | 'range' | 'unknown' | null | undefined
 }
 
 /** "2 Jan 2020, 11:00 am", "Thu, 2 Jan 2020", "January 2020", a range, or "Date unknown". */

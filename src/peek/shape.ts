@@ -37,12 +37,12 @@ export type Peek = {
   /** What kind of record it is, such as "Matter". */
   kind: string
   /** A few words under the heading, such as a matter's title or an authority's name. */
-  gist?: string
+  gist?: string | undefined
   facts: PeekFact[]
   /** A short passage of our own words about the record, such as a summary or a note. */
-  excerpt?: string
+  excerpt?: string | undefined
   /** The excerpt split into words and mentions of other records, when it mentions any. */
-  excerptParts?: TextPart[]
+  excerptParts?: TextPart[] | undefined
 }
 
 /** Whether a reply from the peek address is a peek, as far as the card needs to know. */
