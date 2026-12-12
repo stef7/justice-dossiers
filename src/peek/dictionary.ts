@@ -1,0 +1,115 @@
+import type { Where } from 'payload'
+
+import type { Matter } from '../payload-types'
+import { matterLabel } from '../views/records'
+import { linkMentions, type MentionEntry, type TextPart, type Unplaced } from './mentions'
+import type { PeekViewer } from './peek'
+import type { PeekRef } from './shape'
+
+const asViewer = ({ user }: PeekViewer) =>
+  ({ depth: 0, overrideAccess: false, pagination: false, user }) as const
+
+/**
+ * Every name and reference a text in this case may mention, among the records the viewer can
+ * read: the case's people and matters, and the bodies and authorities shared by every case.
+ * A same-named person in another case is never a candidate.
+ */
+export const mentionEntries = async (
+  viewer: PeekViewer,
+  caseId: number,
+): Promise<MentionEntry[]> => {
+  const { payload } = viewer
+  const [people, matters, bodies, authorities] = await Promise.all([
+    payload.find({
+      ...asViewer(viewer),
+      collection: 'people',
+      select: { aliases: true, name: true },
+      where: { case: { in: [caseId] } },
+    }),
+    payload.find({
+      ...asViewer(viewer),
+      collection: 'matters',
+      select: { otherReferences: true, reference: true, title: true },
+      where: { case: { equals: caseId } },
+    }),
+    payload.find({
+      ...asViewer(viewer),
+      collection: 'bodies',
+      select: { name: true, shortName: true },
+    }),
+    payload.find({ ...asViewer(viewer), collection: 'authorities', select: { citation: true } }),
+  ])
+  const entries: MentionEntry[] = []
+  const add = (ref: PeekRef, ...phrases: (null | string | undefined)[]) => {
+    for (const phrase of phrases) if (phrase) entries.push({ phrase, ref })
+  }
+  for (const doc of people.docs) {
+    add({ id: doc.id, label: doc.name, type: 'people' }, doc.name, ...(doc.aliases ?? []))
+  }
+  for (const doc of matters.docs) {
+    const matter = doc as Pick<Matter, 'id' | 'otherReferences' | 'reference' | 'title'>
+    add(
+      { id: matter.id, label: `${matterLabel(matter)} · ${matter.title}`, type: 'matters' },
+      matter.reference,
+      ...(matter.otherReferences ?? []),
+    )
+  }
+  for (const doc of bodies.docs) {
+    add({ id: doc.id, label: doc.name, type: 'bodies' }, doc.name, doc.shortName)
+  }
+  for (const doc of authorities.docs) {
+    add({ id: doc.id, label: doc.citation, type: 'authorities' }, doc.citation)
+  }
+  return entries
+}
+
+type Citing = { citations?: { authority: unknown }[] | null }
+const idOf = (value: unknown) =>
+  value && typeof value === 'object' ? (value as { id: number }).id : (value as number)
+
+/** The Acts a source cites, itself or through its matters, that the viewer can read. */
+export const citedActs = async (
+  viewer: PeekViewer,
+  source: Citing & { matter?: unknown },
+): Promise<PeekRef[]> => {
+  const matterIds = (Array.isArray(source.matter) ? source.matter : [source.matter])
+    .map(idOf)
+    .filter(Boolean)
+  const matters = matterIds.length
+    ? (
+        await viewer.payload.find({
+          ...asViewer(viewer),
+          collection: 'matters',
+          select: { citations: true },
+          where: { id: { in: matterIds } },
+        })
+      ).docs
+    : []
+  const ids = [source, ...matters]
+    .flatMap((record) => (record as Citing).citations ?? [])
+    .map((citation) => idOf(citation.authority))
+  if (ids.length === 0) return []
+  const where: Where = { and: [{ id: { in: ids } }, { kind: { equals: 'legislation' } }] }
+  const { docs } = await viewer.payload.find({
+    ...asViewer(viewer),
+    collection: 'authorities',
+    select: { citation: true },
+    where,
+  })
+  return docs.map((doc) => ({ id: doc.id, label: doc.citation, type: 'authorities' as const }))
+}
+
+/** A source's own text, or its summary, with the records it mentions found. */
+export const sourceMentions = async (
+  viewer: PeekViewer,
+  source: Citing & { case?: unknown; matter?: unknown },
+  text: string,
+): Promise<{ parts: TextPart[]; unplaced: Unplaced[] }> => {
+  const caseId = idOf(source.case)
+  if (!caseId || !text) return { parts: text ? [text] : [], unplaced: [] }
+  const [entries, acts] = await Promise.all([
+    mentionEntries(viewer, caseId),
+    citedActs(viewer, source),
+  ])
+  return linkMentions(text, entries, acts)
+}
