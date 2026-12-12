@@ -1,7 +1,7 @@
 import type { Source } from '../payload-types'
 import { sourceMentions } from './dictionary'
 import { MentionText } from './MentionText'
-import { PeekSettings } from './PeekLink'
+import { PeekSettings } from './usePeek'
 import type { Unplaced } from './mentions'
 import './peek.css'
 

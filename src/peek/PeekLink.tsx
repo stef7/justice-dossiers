@@ -1,8 +1,10 @@
 'use client'
 
 import {
-  createContext,
+  type MouseEvent,
+  type PointerEvent,
   type ReactNode,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -12,82 +14,9 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 
-import { isPeek, type Peek, type PeekRef } from './shape'
+import type { Peek, PeekRef } from './shape'
+import { Depth, recordHref, Settings, usePeek } from './usePeek'
 import './peek.css'
-
-/**
- * Where peeks come from and where a record opens. The admin screen uses the defaults; a public
- * page would wrap its content in a `PeekSettings` provider with its own addresses.
- */
-export type PeekSettingsValue = {
-  /** The address peeks are fetched from: `<endpoint>/<type>/<id>`. */
-  endpoint: string
-  /** Where a record opens: `<recordBase>/<type>/<id>`. */
-  recordBase: string
-  /** How many peeks can be open inside one another. A link deeper than this just opens. */
-  maxDepth: number
-}
-
-const defaults: PeekSettingsValue = {
-  endpoint: '/api/peek',
-  maxDepth: 4,
-  recordBase: '/admin/collections',
-}
-
-const Settings = createContext<PeekSettingsValue>(defaults)
-/** How many peeks this link sits inside. */
-const Depth = createContext(0)
-
-export const PeekSettings = ({
-  children,
-  ...value
-}: Partial<PeekSettingsValue> & { children: ReactNode }) => (
-  <Settings.Provider value={{ ...defaults, ...value }}>{children}</Settings.Provider>
-)
-
-export const recordHref = (settings: PeekSettingsValue, ref: Pick<PeekRef, 'id' | 'type'>) =>
-  `${settings.recordBase}/${ref.type}/${ref.id}`
-
-/** Peeks already fetched on this page, so going back up a chain costs nothing. */
-const fetched = new Map<string, Promise<Peek | null>>()
-
-export const loadPeek = (
-  endpoint: string,
-  ref: Pick<PeekRef, 'id' | 'type'>,
-): Promise<Peek | null> => {
-  const key = `${endpoint}/${ref.type}/${ref.id}`
-  let found = fetched.get(key)
-  if (!found) {
-    found = fetch(key, { credentials: 'same-origin' })
-      .then(async (response) => {
-        const body: unknown = response.ok ? await response.json() : null
-        return isPeek(body) ? body : null
-      })
-      .catch(() => null)
-    fetched.set(key, found)
-    // A failed fetch is not kept, so the next look tries again.
-    void found.then((peek) => peek ?? fetched.delete(key))
-  }
-  return found
-}
-
-/** The peek at a record, once it has been fetched; `null` if there is none to show. */
-export const usePeek = (ref: Pick<PeekRef, 'id' | 'type'>, wanted = true) => {
-  const { endpoint } = useContext(Settings)
-  const { id, type } = ref
-  const [peek, setPeek] = useState<Peek | null>()
-  useEffect(() => {
-    if (!wanted) return
-    let current = true
-    void loadPeek(endpoint, { id, type }).then((found) => {
-      if (current) setPeek(found)
-    })
-    return () => {
-      current = false
-    }
-  }, [endpoint, id, type, wanted])
-  return peek
-}
 
 type Place = { left: number } & ({ top: number } | { bottom: number })
 
@@ -113,6 +42,110 @@ const onEscape = (event: KeyboardEvent) => {
 const openDelay = 250
 const closeDelay = 300
 
+/** While a peek is open, Escape closes it and puts the focus back on its link if it was inside. */
+const useEscapeCloses = (
+  open: boolean,
+  setOpen: (open: boolean) => void,
+  anchor: RefObject<HTMLAnchorElement | null>,
+) => {
+  useEffect(() => {
+    if (!open) return
+    const close = () => {
+      setOpen(false)
+      if (anchor.current?.parentElement?.contains(document.activeElement)) anchor.current.focus()
+    }
+    openPeeks.push(close)
+    if (openPeeks.length === 1) document.addEventListener('keydown', onEscape)
+    return () => {
+      openPeeks.splice(openPeeks.indexOf(close), 1)
+      if (openPeeks.length === 0) document.removeEventListener('keydown', onEscape)
+    }
+  }, [open, setOpen, anchor])
+}
+
+/**
+ * Whether a peek is open and where, with a way to show it now and handlers that open it on
+ * hover or a first tap.
+ */
+const useOpening = () => {
+  const [open, setOpen] = useState(false)
+  const [place, setPlace] = useState<Place>()
+  const anchor = useRef<HTMLAnchorElement>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  const show = useCallback(() => {
+    clearTimeout(timer.current)
+    if (anchor.current) setPlace(placeNear(anchor.current))
+    setOpen(true)
+  }, [])
+  const later = (action: () => void, delay: number) => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(action, delay)
+  }
+  useEffect(() => () => clearTimeout(timer.current), [])
+  useEscapeCloses(open, setOpen, anchor)
+  /** Pointing with a mouse opens the peek after a pause, and leaving closes it after one. */
+  const hover = {
+    onPointerEnter: (event: PointerEvent<HTMLSpanElement>) => {
+      if (event.pointerType === 'mouse') later(show, open ? 0 : openDelay)
+    },
+    onPointerLeave: (event: PointerEvent<HTMLSpanElement>) => {
+      if (event.pointerType === 'mouse') later(() => setOpen(false), closeDelay)
+    },
+  }
+  /** A first tap on a touch screen shows the peek; the next one follows the link. */
+  const onTap = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      !open &&
+      event.nativeEvent instanceof globalThis.PointerEvent &&
+      event.nativeEvent.pointerType === 'touch'
+    ) {
+      event.preventDefault()
+      show()
+    }
+  }
+  return { anchor, hover, onTap, open, place, setOpen, show }
+}
+
+/**
+ * The card a peek shows in, placed by its link, with a button that closes it. It sits on the
+ * page itself, so no table or panel around the link can clip or cover it.
+ */
+const PeekCard = ({
+  depth,
+  href,
+  id,
+  onClose,
+  peek,
+  place,
+  to,
+}: {
+  depth: number
+  href: string
+  id: string
+  onClose: () => void
+  peek: Peek | null | undefined
+  place: Place
+  to: PeekRef
+}) =>
+  createPortal(
+    <span
+      aria-label={`${peek?.kind ?? 'Record'}: ${to.label}`}
+      className="peek__card"
+      id={id}
+      role="dialog"
+      style={{ ...place, zIndex: 1000 + depth }}
+    >
+      <button aria-label="Close" className="peek__close" onClick={onClose} type="button">
+        ×
+      </button>
+      <Depth.Provider value={depth + 1}>
+        <PeekBody href={href} peek={peek} to={to} />
+      </Depth.Provider>
+    </span>,
+    document.body,
+  )
+
 /**
  * A link to a record that shows its peek when pointed at, focused or tapped. On a touch screen
  * the first tap shows the peek and the second follows the link. Escape closes the innermost peek.
@@ -132,95 +165,36 @@ export const PeekLink = ({
   const href = recordHref(settings, to)
   const target = linkTo ?? href
   const label = children ?? to.label
-  const [open, setOpen] = useState(false)
-  const [place, setPlace] = useState<Place>()
-  const anchor = useRef<HTMLAnchorElement>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const { anchor, hover, onTap, open, place, setOpen, show } = useOpening()
   const cardId = useId()
   const peek = usePeek(to, open)
-
-  const show = useCallback(() => {
-    clearTimeout(timer.current)
-    if (anchor.current) setPlace(placeNear(anchor.current))
-    setOpen(true)
-  }, [])
-  const later = (action: () => void, delay: number) => {
-    clearTimeout(timer.current)
-    timer.current = setTimeout(action, delay)
-  }
-  useEffect(() => () => clearTimeout(timer.current), [])
-  useEffect(() => {
-    if (!open) return
-    const close = () => {
-      setOpen(false)
-      if (anchor.current?.parentElement?.contains(document.activeElement)) anchor.current.focus()
-    }
-    openPeeks.push(close)
-    if (openPeeks.length === 1) document.addEventListener('keydown', onEscape)
-    return () => {
-      openPeeks.splice(openPeeks.indexOf(close), 1)
-      if (openPeeks.length === 0) document.removeEventListener('keydown', onEscape)
-    }
-  }, [open])
 
   if (depth >= settings.maxDepth) return <a href={target}>{label}</a>
 
   return (
-    <span
-      className="peek"
-      onPointerEnter={(event) => {
-        if (event.pointerType === 'mouse') later(show, open ? 0 : openDelay)
-      }}
-      onPointerLeave={(event) => {
-        if (event.pointerType === 'mouse') later(() => setOpen(false), closeDelay)
-      }}
-    >
+    <span className="peek" {...hover}>
       <a
         aria-controls={open ? cardId : undefined}
         aria-expanded={open}
         className="peek__link"
         href={target}
-        onClick={(event) => {
-          // A first tap on a touch screen shows the peek; the next one follows the link.
-          if (
-            !open &&
-            event.nativeEvent instanceof PointerEvent &&
-            event.nativeEvent.pointerType === 'touch'
-          ) {
-            event.preventDefault()
-            show()
-          }
-        }}
+        onClick={onTap}
         onFocus={show}
         ref={anchor}
       >
         {label}
       </a>
-      {/* On the page itself, so no table or panel around the link can clip or cover it. */}
-      {open && place
-        ? createPortal(
-            <span
-              aria-label={`${peek?.kind ?? 'Record'}: ${to.label}`}
-              className="peek__card"
-              id={cardId}
-              role="dialog"
-              style={{ ...place, zIndex: 1000 + depth }}
-            >
-              <button
-                aria-label="Close"
-                className="peek__close"
-                onClick={() => setOpen(false)}
-                type="button"
-              >
-                ×
-              </button>
-              <Depth.Provider value={depth + 1}>
-                <PeekBody href={href} peek={peek} to={to} />
-              </Depth.Provider>
-            </span>,
-            document.body,
-          )
-        : null}
+      {open && place ? (
+        <PeekCard
+          depth={depth}
+          href={href}
+          id={cardId}
+          onClose={() => setOpen(false)}
+          peek={peek}
+          place={place}
+          to={to}
+        />
+      ) : null}
     </span>
   )
 }
