@@ -1,7 +1,7 @@
 import type { Payload, PayloadRequest, Where } from 'payload'
 
 import type { Case, Deadline, Matter, Source } from '../payload-types'
-import { melbourneDay } from './dates'
+import { melbourneDay, type When } from './dates'
 
 /** Who is looking. Every query runs with their access, so they only see their own cases. */
 export type Viewer = { payload: Payload; user: PayloadRequest['user'] }
@@ -84,11 +84,13 @@ export const caseMatters = async (viewer: Viewer, caseId: number): Promise<Matte
 
 export type TimelineEntry =
   | {
-      at: string
+      at: null | string
+      by: null | string
       channel: Source['channel']
       direction: Source['direction']
       id: number
       kind: 'source'
+      precision: Source['datePrecision']
       matter?: MatterRef
       title: string
     }
@@ -123,7 +125,15 @@ export const caseTimeline = async (
       collection: 'sources',
       pagination: false,
       populate,
-      select: { channel: true, direction: true, matter: true, occurredAt: true, title: true },
+      select: {
+        channel: true,
+        datePrecision: true,
+        direction: true,
+        matter: true,
+        occurredAt: true,
+        occurredBy: true,
+        title: true,
+      },
       where,
     }),
     viewer.payload.find({
@@ -137,11 +147,13 @@ export const caseTimeline = async (
   ])
   const entries: TimelineEntry[] = [
     ...sources.docs.map((doc) => ({
-      at: doc.occurredAt,
+      at: doc.occurredAt ?? null,
+      by: doc.occurredBy ?? null,
       channel: doc.channel,
       direction: doc.direction,
       id: doc.id,
       kind: 'source' as const,
+      precision: doc.datePrecision,
       matter: matterRef(doc.matter),
       title: doc.title,
     })),
@@ -155,14 +167,18 @@ export const caseTimeline = async (
       summary: doc.summary,
     })),
   ]
-  // Oldest first. On the same moment, what happened comes before what fell due.
+  // Oldest first, with unknown dates last. On the same moment, what happened comes before
+  // what fell due.
   // oxlint-disable-next-line unicorn/no-array-sort -- sorts a fresh local array; toSorted is not in the ES2022 types
   return entries.sort(
     (a, b) =>
-      Date.parse(a.at) - Date.parse(b.at) ||
+      (time(a.at) === time(b.at) ? 0 : time(a.at) - time(b.at)) ||
       Number(a.kind === 'deadline') - Number(b.kind === 'deadline'),
   )
 }
+
+/** A moment to sort by: an unknown one sorts after every known one. */
+const time = (at: null | string) => (at ? Date.parse(at) : Number.POSITIVE_INFINITY)
 
 /**
  * Channels where an original is optional: a call or a meeting often has only notes, but a
@@ -178,7 +194,11 @@ export const sourcesWithOriginals = async (viewer: Viewer): Promise<number> =>
       overrideAccess: false,
       user: viewer.user,
       where: {
-        or: [{ channel: { not_in: channelsWithoutOriginals } }, { file: { exists: true } }],
+        or: [
+          { channel: { not_in: channelsWithoutOriginals } },
+          { channel: { exists: false } },
+          { file: { exists: true } },
+        ],
       },
     })
   ).totalDocs
@@ -188,7 +208,7 @@ export type MissingOriginal = {
   channel: Source['channel']
   id: number
   matter?: MatterRef
-  occurredAt: string
+  when: When
   title: string
 }
 
@@ -202,10 +222,23 @@ export const missingOriginals = async (viewer: Viewer): Promise<MissingOriginal[
     collection: 'sources',
     pagination: false,
     populate: { cases: { name: true }, matters: { reference: true, title: true } },
-    select: { case: true, channel: true, matter: true, occurredAt: true, title: true },
+    select: {
+      case: true,
+      channel: true,
+      datePrecision: true,
+      matter: true,
+      occurredAt: true,
+      occurredBy: true,
+      title: true,
+    },
     sort: 'occurredAt',
     where: {
-      and: [{ file: { exists: false } }, { channel: { not_in: channelsWithoutOriginals } }],
+      and: [
+        { file: { exists: false } },
+        {
+          or: [{ channel: { not_in: channelsWithoutOriginals } }, { channel: { exists: false } }],
+        },
+      ],
     },
   })
   return docs.map((doc) => ({
@@ -213,7 +246,7 @@ export const missingOriginals = async (viewer: Viewer): Promise<MissingOriginal[
     channel: doc.channel,
     id: doc.id,
     matter: matterRef(doc.matter),
-    occurredAt: doc.occurredAt,
     title: doc.title,
+    when: { at: doc.occurredAt, by: doc.occurredBy, precision: doc.datePrecision },
   }))
 }

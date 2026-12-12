@@ -329,14 +329,35 @@ export interface Source {
   summary?: string | null;
   matter: number | Matter;
   /**
-   * When it was sent, received or made.
+   * How much of the date is known. Exact is to the minute. For a day or month, store midday Melbourne time.
    */
-  occurredAt: string;
+  datePrecision?: ('exact' | 'day' | 'month' | 'range' | 'unknown') | null;
+  /**
+   * When it was sent, received or made. For a range, the earliest it could be.
+   */
+  occurredAt?: string | null;
+  /**
+   * For a range only: the latest it could be.
+   */
+  occurredBy?: string | null;
+  /**
+   * Where the date comes from, such as the document itself or file metadata.
+   */
+  dateBasis?: (number | null) | Term;
+  /**
+   * When the document itself was made, if different, such as a released record.
+   */
+  documentDate?: string | null;
   /**
    * Between others: passed between other people, such as a released email. Published: made public, such as an article.
    */
   direction: 'sent' | 'received' | 'internal' | 'between-others' | 'published';
-  channel: 'email' | 'web-form' | 'portal' | 'phone' | 'post' | 'in-person' | 'publication';
+  /**
+   * How it was sent or received. Needed for anything sent or received.
+   */
+  channel?:
+    | ('email' | 'web-form' | 'portal' | 'right-to-know' | 'message' | 'phone' | 'post' | 'in-person' | 'publication')
+    | null;
   /**
    * Who sent or made it.
    */
@@ -916,7 +937,11 @@ export interface SourcesSelect<T extends boolean = true> {
   kind?: T;
   summary?: T;
   matter?: T;
+  datePrecision?: T;
   occurredAt?: T;
+  occurredBy?: T;
+  dateBasis?: T;
+  documentDate?: T;
   direction?: T;
   channel?: T;
   from?: T;

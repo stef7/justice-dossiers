@@ -1,4 +1,7 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, SelectFieldSingleValidation } from 'payload'
+import { select } from 'payload/shared'
+
+import type { Source } from '../payload-types'
 
 import { signedInOnly } from '../access/signedIn'
 import { citations } from './citations'
@@ -30,13 +33,58 @@ export const Sources: CollectionConfig = {
     },
     { name: 'matter', type: 'relationship', relationTo: 'matters', required: true },
     {
+      name: 'datePrecision',
+      type: 'select',
+      admin: {
+        description:
+          'How much of the date is known. Exact is to the minute. For a day or month, store midday Melbourne time.',
+      },
+      defaultValue: 'exact',
+      options: ['exact', 'day', 'month', 'range', 'unknown'],
+    },
+    {
       name: 'occurredAt',
       type: 'date',
       admin: {
         date: { pickerAppearance: 'dayAndTime' },
-        description: 'When it was sent, received or made.',
+        description: 'When it was sent, received or made. For a range, the earliest it could be.',
       },
-      required: true,
+      validate: (value: unknown, { siblingData }: { siblingData: Partial<Source> }) =>
+        Boolean(value) ||
+        siblingData.datePrecision === 'unknown' ||
+        'Required unless the date is unknown.',
+    },
+    {
+      name: 'occurredBy',
+      type: 'date',
+      admin: {
+        date: { pickerAppearance: 'dayAndTime' },
+        description: 'For a range only: the latest it could be.',
+      },
+      validate: (value: unknown, { siblingData }: { siblingData: Partial<Source> }) => {
+        const isRange = siblingData.datePrecision === 'range'
+        if (!isRange) return !value || 'Only for a range.'
+        if (!value) return 'Required for a range.'
+        const from = siblingData.occurredAt
+        return (
+          !from ||
+          Date.parse(String(value)) > Date.parse(String(from)) ||
+          'Must be after the earliest date.'
+        )
+      },
+    },
+    termField(
+      'dateBasis',
+      'date-basis',
+      'Where the date comes from, such as the document itself or file metadata.',
+    ),
+    {
+      name: 'documentDate',
+      type: 'date',
+      admin: {
+        date: { pickerAppearance: 'dayOnly' },
+        description: 'When the document itself was made, if different, such as a released record.',
+      },
     },
     {
       name: 'direction',
@@ -51,8 +99,28 @@ export const Sources: CollectionConfig = {
     {
       name: 'channel',
       type: 'select',
-      options: ['email', 'web-form', 'portal', 'phone', 'post', 'in-person', 'publication'],
-      required: true,
+      admin: { description: 'How it was sent or received. Needed for anything sent or received.' },
+      options: [
+        'email',
+        'web-form',
+        'portal',
+        'right-to-know',
+        'message',
+        'phone',
+        'post',
+        'in-person',
+        'publication',
+      ],
+      validate: ((value, options) => {
+        const direction = (options.siblingData as Partial<Source>).direction
+        if (!value) {
+          return (
+            !['sent', 'received'].includes(String(direction)) ||
+            'Required for anything sent or received.'
+          )
+        }
+        return select(value, options)
+      }) satisfies SelectFieldSingleValidation,
     },
     partyField('from', 'Who sent or made it.'),
     partyField('onBehalfOf', 'Whom the sender acted for, such as "as authorised agent for".'),

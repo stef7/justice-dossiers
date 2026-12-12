@@ -3,17 +3,19 @@ import type { AdminViewServerProps } from 'payload'
 import Link from 'next/link'
 
 import type { Source } from '../payload-types'
-import { formatDate } from './dates'
+import { formatWhen } from './dates'
 import { missingOriginals, sourcesWithOriginals } from './records'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 
-const channelLabel: Record<Source['channel'], string> = {
+const channelLabel: Record<NonNullable<Source['channel']>, string> = {
   email: 'Email',
   'in-person': 'In person',
+  message: 'Message',
   phone: 'Phone',
   portal: 'Portal',
   post: 'Post',
   publication: 'Publication',
+  'right-to-know': 'Right to Know',
   'web-form': 'Web form',
 }
 
@@ -73,7 +75,7 @@ export const MissingOriginalsView = async (props: AdminViewServerProps) => {
                 const sourcePath = adminPath(viewer, `/collections/sources/${source.id}`)
                 return (
                   <tr key={source.id}>
-                    <td className="dossier-view__nowrap">{formatDate(source.occurredAt)}</td>
+                    <td className="dossier-view__nowrap">{formatWhen(source.when)}</td>
                     <td>
                       <Link href={sourcePath}>{source.title}</Link>
                       {source.matter && source.case ? (
@@ -90,7 +92,7 @@ export const MissingOriginalsView = async (props: AdminViewServerProps) => {
                         </div>
                       ) : null}
                     </td>
-                    <td>{channelLabel[source.channel]}</td>
+                    <td>{source.channel ? channelLabel[source.channel] : null}</td>
                     <td>{source.case?.name}</td>
                     <td>
                       <Link className="dossier-view__action" href={sourcePath}>
