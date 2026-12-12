@@ -83,7 +83,7 @@ const queryResults = z.array(z.object({ results: z.array(z.record(z.unknown())) 
 export const cloudflareQuery = async (
   account: string,
   token: string,
-  onId: (id: string) => void = () => {},
+  onId: (id: string) => void,
 ): Promise<Query> => {
   const api = async (path: string, body?: object) => {
     const response = await fetch(
