@@ -22,7 +22,8 @@
     "format:check": "oxfmt --check",
     "typecheck": "node node_modules/typescript7/bin/tsc --noEmit",
     "test": "cross-env NODE_OPTIONS=--no-deprecation vitest run",
-    "check": "pnpm run \"/^(format:check|lint|typecheck|test)$/\"",
+    "check:quick": "pnpm run --aggregate-output --reporter-hide-prefix \"/^(format:check|lint|typecheck)$/\"",
+    "check": "pnpm run check:quick & quick=$!; pnpm run test; tests=$?; wait $quick && exit $tests",
     "prepare": "lefthook install"
   },
   "dependencies": {
