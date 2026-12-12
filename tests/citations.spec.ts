@@ -9,7 +9,7 @@ let matterId: number
 let actId: number
 let decisionId: number
 
-const source = (title: string, citations: { authority: number; pinpoint?: string }[]) =>
+const source = async (title: string, citations: { authority: number; pinpoint?: string }[]) =>
   payload.create({
     collection: 'sources',
     data: {

@@ -45,7 +45,7 @@ export const partyField = (
   { many = false, required }: { many?: boolean; required?: string } = {},
 ): RelationshipField => {
   // A custom check replaces Payload's own, so it has to refuse an empty value itself.
-  const validate: typeof sameCase = (value, args) =>
+  const validate: typeof sameCase = async (value, args) =>
     required && (value == null || (Array.isArray(value) && value.length === 0))
       ? required
       : sameCase(value, args)

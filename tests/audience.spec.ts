@@ -21,7 +21,7 @@ const as = (user: User) => ({
 })
 const viewer = (user: User) => ({ payload, user: { ...user, collection: 'users' as const } })
 
-const source = (title: string, data: Record<string, unknown> = {}, user?: User) =>
+const source = async (title: string, data: Record<string, unknown> = {}, user?: User) =>
   payload.create({
     collection: 'sources',
     data: {
@@ -126,7 +126,7 @@ describe('records only the core group can see', () => {
   it('hides the history of a record that is core now, even versions saved before', async () => {
     const later = await source('Later')
     await payload.update({ collection: 'sources', id: later.id, data: { audience: 'core' } })
-    const history = (user: User, id: number) =>
+    const history = async (user: User, id: number) =>
       payload.findVersions({
         collection: 'sources',
         where: { parent: { equals: id } },

@@ -19,7 +19,7 @@ const term = async (list: Term['list'], name: string) =>
     })
   ).id
 
-const source = (extra: Record<string, unknown>) =>
+const source = async (extra: Record<string, unknown>) =>
   payload.create({
     collection: 'sources',
     data: {

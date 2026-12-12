@@ -22,7 +22,7 @@ const file = (name: string) => ({
 })
 
 /** The messages of a refused save, one per field. */
-const refusal = (promise: Promise<unknown>) =>
+const refusal = async (promise: Promise<unknown>) =>
   promise.then(
     () => [] as string[],
     (error: { data?: { errors?: { message: string }[] } }) =>

@@ -113,7 +113,7 @@ export const Sources: CollectionConfig = {
       type: 'select',
       admin: { description: 'How it was sent or received. Needed for anything sent or received.' },
       options: optionsOf(channels),
-      validate: ((value, options) => {
+      validate: (async (value, options) => {
         const direction = options.siblingData.direction
         if (!value) {
           return (
@@ -166,7 +166,7 @@ export const Sources: CollectionConfig = {
       type: 'text',
       admin: { description: 'Where the copy came from: a web address or chat link.' },
       maxLength: 2048,
-      validate: ((value, options) =>
+      validate: (async (value, options) =>
         !value || /^https?:\/\/\S+$/u.test(value)
           ? text(value, options)
           : 'Must be a web address starting with http.') satisfies TextFieldSingleValidation,

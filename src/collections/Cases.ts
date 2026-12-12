@@ -45,7 +45,7 @@ export const Cases: CollectionConfig = {
         description: 'The name the case runs under, such as initials.',
       },
       maxLength: 40,
-      validate: ((value, options) =>
+      validate: (async (value, options) =>
         options.siblingData.pseudonymous && !value
           ? 'Give the pseudonym the case runs under.'
           : text(value, options)) satisfies CheckIn<Case, TextFieldSingleValidation>,

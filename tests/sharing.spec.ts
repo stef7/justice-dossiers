@@ -11,7 +11,7 @@ let second: number
 let elsewhere: number
 let bodyId: number
 
-const source = (data: Record<string, unknown>) =>
+const source = async (data: Record<string, unknown>) =>
   payload.create({
     collection: 'sources',
     data: {

@@ -15,7 +15,7 @@ let inA: AsUser
 const person = async (name: string, cases: number[]) =>
   (await payload.create({ collection: 'people', data: { name, case: cases } })).id
 
-const source = (data: Record<string, unknown>) =>
+const source = async (data: Record<string, unknown>) =>
   payload.create({
     collection: 'sources',
     data: {

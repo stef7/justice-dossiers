@@ -27,7 +27,7 @@ const viewer = (user?: User) => ({
   user: user ? { ...user, collection: 'users' as const } : null,
 })
 
-const source = (title: string, data: Record<string, unknown> = {}) =>
+const source = async (title: string, data: Record<string, unknown> = {}) =>
   payload.create({
     collection: 'sources',
     data: {
@@ -42,7 +42,7 @@ const source = (title: string, data: Record<string, unknown> = {}) =>
     },
   })
 
-const user = (email: string, cases: { case: number; core?: boolean }[]) =>
+const user = async (email: string, cases: { case: number; core?: boolean }[]) =>
   payload.create({
     collection: 'users',
     data: { email, password: 'a-long-test-password', cases },
@@ -197,7 +197,7 @@ describe('peeks at linked records', () => {
 
 describe('the peek address', () => {
   const get = REST_GET(config)
-  const ask = (path: string, token?: string) =>
+  const ask = async (path: string, token?: string) =>
     get(
       new Request(`http://localhost/api/peek/${path}`, {
         headers: token ? { Authorization: `JWT ${token}` } : {},

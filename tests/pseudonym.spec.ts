@@ -13,7 +13,7 @@ let open: number
 let matterId: number
 let openMatter: number
 
-const source = (caseId: number, matter: number, data: Record<string, unknown>) =>
+const source = async (caseId: number, matter: number, data: Record<string, unknown>) =>
   payload.create({
     collection: 'sources',
     data: {
@@ -46,7 +46,7 @@ describe('protected words in a pseudonymous case', () => {
       collection: 'bodies',
       data: { name: 'Pseudonym Test Agency', kind: 'agency' },
     })
-    const matter = (reference: string, caseId: number) =>
+    const matter = async (reference: string, caseId: number) =>
       payload.create({
         collection: 'matters',
         data: { reference, title: reference, kind: 'request', body: body.id, case: caseId },

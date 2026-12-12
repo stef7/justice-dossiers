@@ -68,7 +68,7 @@ describe('missing originals', () => {
       },
     })
 
-    const source = (
+    const source = async (
       title: string,
       matterId: number,
       caseId: number,

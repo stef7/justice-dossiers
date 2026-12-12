@@ -8,7 +8,7 @@ let caseId: number
 let bodyId: number
 let refused: number
 
-const matter = (reference: string, data: Record<string, unknown> = {}) =>
+const matter = async (reference: string, data: Record<string, unknown> = {}) =>
   payload.create({
     collection: 'matters',
     data: {

@@ -8,7 +8,7 @@ let payload: Payload
 let bodyId: number
 let caseId: number
 
-const unnumbered = (title: string) =>
+const unnumbered = async (title: string) =>
   payload.create({
     collection: 'matters',
     data: { title, kind: 'complaint', body: bodyId, case: caseId },

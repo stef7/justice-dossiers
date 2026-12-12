@@ -15,7 +15,7 @@ export const fakeAccess = async () => {
   const other = await generateKeyPair('RS256')
   const jwk = { ...(await exportJWK(own.publicKey)), alg: 'RS256', kid: 'test' }
   const access: AccessOptions = { audience, issuer, keys: createLocalJWKSet({ keys: [jwk] }) }
-  const sign = (claims: JWTPayload, options: { audience?: string; foreign?: boolean } = {}) =>
+  const sign = async (claims: JWTPayload, options: { audience?: string; foreign?: boolean } = {}) =>
     new SignJWT(claims)
       .setProtectedHeader({ alg: 'RS256', kid: 'test' })
       .setIssuer(issuer)

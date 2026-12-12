@@ -158,5 +158,5 @@ export async function keepLinkedRows(db: DB, rebuilt: string[]): Promise<() => P
     }
   }
 
-  return () => restore(db, { kept, links, ordered })
+  return async () => restore(db, { kept, links, ordered })
 }

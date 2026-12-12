@@ -205,8 +205,8 @@ export default buildConfig({
 })
 
 // Adapted from https://github.com/opennextjs/opennextjs-cloudflare/blob/d00b3a13e42e65aad76fba41774815726422cc39/packages/cloudflare/src/api/cloudflare-context.ts#L328C36-L328C46
-function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
-  return import(/* webpackIgnore: true */ '__wrangler'.replaceAll('_', '')).then(
+async function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
+  return import(/* webpackIgnore: true */ '__wrangler'.replaceAll('_', '')).then<CloudflareContext>(
     ({ getPlatformProxy }) =>
       // Typed, this call fails the type check: wrangler's ExecutionContext lacks the
       // `tracing` that CloudflareContext needs. So it stays untyped, as in OpenNext's code.

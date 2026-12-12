@@ -43,7 +43,7 @@ const call = async (method: string, params: object, apiKey: string | null = key)
 }
 
 const hashOf = (content: string) => createHash('sha256').update(content).digest('hex')
-const tool = (name: string, args: object) => call('tools/call', { arguments: args, name })
+const tool = async (name: string, args: object) => call('tools/call', { arguments: args, name })
 const text = (result: Awaited<ReturnType<typeof call>>): string =>
   result.body?.result?.content?.[0]?.text ?? JSON.stringify(result.body)
 /** A tool's answer, read as the JSON it holds. */
@@ -211,7 +211,7 @@ describe('connector', () => {
       collection: 'payload-mcp-api-keys',
       data: { apiKey: limitedKey, enableAPIKey: true, matters: { find: true }, user: user.id },
     })
-    const asLimited = (name: string, args: object) =>
+    const asLimited = async (name: string, args: object) =>
       call('tools/call', { arguments: args, name }, limitedKey)
 
     expect(text(await asLimited('findMatters', {}))).not.toMatch(/CON-OTHER|Not for this key/u)
@@ -232,7 +232,7 @@ describe('connector', () => {
   })
   describe('files', () => {
     let caseId: number
-    const attach = (content: string, extra: object = {}) =>
+    const attach = async (content: string, extra: object = {}) =>
       tool('attachFile', {
         alt: content,
         cases: [caseId],
@@ -348,7 +348,7 @@ describe('connector', () => {
 
   describe('upload links', () => {
     let caseId: number
-    const ask = (content: string, extra: object = {}) =>
+    const ask = async (content: string, extra: object = {}) =>
       tool('requestUpload', {
         alt: content,
         cases: [caseId],
