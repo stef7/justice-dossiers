@@ -1,6 +1,17 @@
-import type { ArrayField } from 'payload'
+import type { ArrayField, RelationshipFieldSingleValidation, Where } from 'payload'
 
-/** The laws, decisions and guidelines a record cites, each with an optional pinpoint. */
+import type { Source } from '../payload-types'
+import type { CheckIn } from './checkIn'
+
+import { relationId } from '../db/relationId'
+
+/** One row of a record's citations. */
+type Citation = NonNullable<Source['citations']>[number]
+
+/**
+ * The laws, decisions and guidelines a record cites, each with an optional pinpoint, and the
+ * recorded provision it points at, if there is one.
+ */
 export const citations: ArrayField = {
   name: 'citations',
   type: 'array',
@@ -29,6 +40,33 @@ export const citations: ArrayField = {
           },
         },
       ],
+    },
+    {
+      name: 'provision',
+      type: 'relationship',
+      admin: { description: 'The recorded section the pinpoint names, if it is recorded.' },
+      // Only the cited authority's own sections are offered.
+      filterOptions: ({ siblingData }): Where | true => {
+        const authority = relationId(
+          typeof siblingData === 'object' && siblingData !== null && 'authority' in siblingData
+            ? siblingData.authority
+            : undefined,
+        )
+        return authority === undefined ? true : { authority: { equals: authority } }
+      },
+      relationTo: 'provisions',
+      validate: (async (value, { req, siblingData }) => {
+        const id = relationId(value)
+        if (id === undefined) return true
+        const provision = await req.payload
+          .findByID({ collection: 'provisions', depth: 0, id, req })
+          .catch(() => undefined)
+        if (!provision) return 'No such provision.'
+        return (
+          relationId(provision.authority) === relationId(siblingData.authority) ||
+          'Must be a section of the cited authority.'
+        )
+      }) satisfies CheckIn<Citation, RelationshipFieldSingleValidation>,
     },
   ],
 }
