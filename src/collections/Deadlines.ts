@@ -16,6 +16,7 @@ import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { matterField } from './matterField'
 import { partyField } from './parties'
+import { peekCell } from '../peek/cell'
 
 const hasCitations = (sibling: Partial<Deadline>) =>
   Array.isArray(sibling.citations) && sibling.citations.length > 0
@@ -89,7 +90,10 @@ export const Deadlines: CollectionConfig = {
     {
       name: 'metBy',
       type: 'relationship',
-      admin: { description: 'The source that met it. Empty means it is still outstanding.' },
+      admin: {
+        components: peekCell,
+        description: 'The source that met it. Empty means it is still outstanding.',
+      },
       relationTo: 'sources',
     },
     {

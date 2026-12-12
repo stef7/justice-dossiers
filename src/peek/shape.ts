@@ -40,3 +40,13 @@ export type Peek = {
   /** A short passage of our own words about the record, such as a summary or a note. */
   excerpt?: string
 }
+
+/** Whether a reply from the peek address is a peek, as far as the card needs to know. */
+export const isPeek = (value: unknown): value is Peek =>
+  typeof value === 'object' &&
+  value !== null &&
+  'ref' in value &&
+  typeof value.ref === 'object' &&
+  value.ref !== null &&
+  'facts' in value &&
+  Array.isArray(value.facts)

@@ -5,6 +5,7 @@ import { DefaultTemplate } from '@payloadcms/next/templates'
 import { Gutter } from '@payloadcms/ui'
 import { redirect } from 'next/navigation'
 
+import { PeekSettings } from '../peek/PeekLink'
 import type { Viewer } from './records'
 import './views.scss'
 
@@ -28,10 +29,15 @@ export const ViewFrame = ({
     user={initPageResult.req.user ?? undefined}
     visibleEntities={initPageResult.visibleEntities}
   >
-    <Gutter className="dossier-view">
-      <h1>{title}</h1>
-      {children}
-    </Gutter>
+    <PeekSettings
+      endpoint={`${initPageResult.req.payload.config.routes.api}/peek`}
+      recordBase={`${initPageResult.req.payload.config.routes.admin}/collections`}
+    >
+      <Gutter className="dossier-view">
+        <h1>{title}</h1>
+        {children}
+      </Gutter>
+    </PeekSettings>
   </DefaultTemplate>
 )
 

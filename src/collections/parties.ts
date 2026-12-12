@@ -1,4 +1,5 @@
 import type { RelationshipField, Validate } from 'payload'
+import { peekCell } from '../peek/cell'
 
 import type { Deadline, Source } from '../payload-types'
 import type { CheckIn } from './checkIn'
@@ -35,7 +36,7 @@ export const partyField = (name: string, description: string, many = false): Rel
   ({
     name,
     type: 'relationship',
-    admin: { description },
+    admin: { components: peekCell, description },
     hasMany: many,
     relationTo: ['people', 'bodies'],
     validate: sameCase,
