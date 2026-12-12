@@ -1,4 +1,5 @@
-import { createRemoteJWKSet, type JWTPayload, type JWTVerifyGetKey, jwtVerify } from 'jose'
+import { createRemoteJWKSet, jwtVerify } from 'jose'
+import type { JWTPayload, JWTVerifyGetKey } from 'jose'
 
 export type AccessOptions = { audience: string; issuer: string; keys: JWTVerifyGetKey }
 
@@ -6,8 +7,8 @@ let remoteKeys: { issuer: string; keys: JWTVerifyGetKey } | undefined
 
 /** Cloudflare Access settings from the environment, or nothing when they are not set. */
 export const accessFromEnv = (): AccessOptions | undefined => {
-  const team = process.env.ACCESS_TEAM_DOMAIN
-  const audience = process.env.ACCESS_AUD
+  const team = process.env['ACCESS_TEAM_DOMAIN']
+  const audience = process.env['ACCESS_AUD']
   if (!team || !audience) return undefined
   const issuer = `https://${team}`
   if (remoteKeys?.issuer !== issuer) {
@@ -36,4 +37,6 @@ export const verifyAccess = async (
 
 /** The person a verified token names, lower-cased as Payload stores emails. Service tokens name none. */
 export const accessEmail = (claims: JWTPayload | null | undefined): string | undefined =>
-  typeof claims?.email === 'string' && claims.email ? claims.email.toLowerCase() : undefined
+  typeof claims?.['email'] === 'string' && claims['email']
+    ? claims['email'].toLowerCase()
+    : undefined

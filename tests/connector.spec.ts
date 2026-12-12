@@ -14,6 +14,15 @@ let payload: Payload
 const key = 'test-connector-key-0000000000000000'
 const post = REST_POST(config)
 
+/** What the connector answers: a tool list, or what a tool returned. */
+type McpBody = {
+  result?: {
+    content?: { text?: string }[]
+    isError?: boolean
+    tools?: { annotations?: object; name: string }[]
+  }
+}
+
 /** Call the connector the way an assistant does: one JSON-RPC request over HTTP. */
 const call = async (method: string, params: object, apiKey: string | null = key) => {
   const response = await post(
@@ -29,14 +38,20 @@ const call = async (method: string, params: object, apiKey: string | null = key)
     { params: Promise.resolve({ slug: ['mcp'] }) },
   )
   const text = await response.text()
-  const json = text.match(/^data: (.*)$/m)?.[1] ?? text
-  return { body: json ? JSON.parse(json) : null, status: response.status }
+  const json = text.match(/^data: (.*)$/mu)?.[1] ?? text
+  return { body: json ? (JSON.parse(json) as McpBody) : null, status: response.status }
 }
 
 const hashOf = (content: string) => createHash('sha256').update(content).digest('hex')
-const tool = (name: string, args: object) => call('tools/call', { arguments: args, name })
+const tool = async (name: string, args: object) => call('tools/call', { arguments: args, name })
 const text = (result: Awaited<ReturnType<typeof call>>): string =>
   result.body?.result?.content?.[0]?.text ?? JSON.stringify(result.body)
+/** A tool's answer, read as the JSON it holds. */
+const answer = (result: Awaited<ReturnType<typeof call>>): unknown => JSON.parse(text(result))
+const tools = async () => (await call('tools/list', {})).body?.result?.tools ?? []
+type History = { total: number; versions: { version: { shortName?: string } }[] }
+type Stored = { id: number; sha256: string }
+type Link = { alreadyStored?: { id: number }; curl: string; ifRefused: string; uploadUrl?: string }
 
 describe('connector', () => {
   beforeAll(async () => {
@@ -69,21 +84,16 @@ describe('connector', () => {
   })
 
   it('offers find, create and update for records, and never delete', async () => {
-    const result = await call('tools/list', {})
-    const names: string[] = result.body.result.tools.map((t: { name: string }) => t.name)
-    expect(names).toEqual(expect.arrayContaining(['findBodies', 'createBodies', 'updateBodies']))
+    const names = (await tools()).map((t) => t.name)
+    expect(names).toStrictEqual(
+      expect.arrayContaining(['findBodies', 'createBodies', 'updateBodies']),
+    )
     expect(names).toContain('findHistory')
-    expect(names.filter((name) => /delete/i.test(name))).toEqual([])
+    expect(names.filter((name) => /delete/iu.test(name))).toStrictEqual([])
   })
 
   it('marks finding tools read-only and creating or updating tools as writes', async () => {
-    const result = await call('tools/list', {})
-    const hints = Object.fromEntries(
-      result.body.result.tools.map((t: { annotations?: object; name: string }) => [
-        t.name,
-        t.annotations,
-      ]),
-    )
+    const hints = Object.fromEntries((await tools()).map((t) => [t.name, t.annotations]))
     for (const name of ['findBodies', 'findHistory']) {
       expect(hints[name]).toMatchObject({ destructiveHint: false, readOnlyHint: true })
     }
@@ -94,7 +104,7 @@ describe('connector', () => {
 
   it('creates a valid record', async () => {
     const result = await tool('createBodies', { kind: 'agency', name: 'Connector Test Agency' })
-    expect(text(result)).toMatch(/Connector Test Agency/)
+    expect(text(result)).toMatch(/Connector Test Agency/u)
     const found = await payload.find({
       collection: 'bodies',
       where: { name: { equals: 'Connector Test Agency' } },
@@ -104,7 +114,7 @@ describe('connector', () => {
 
   it('refuses an invalid record, exactly as the admin screen would', async () => {
     const result = await tool('createBodies', { kind: 'club', name: 'Connector Test Club' })
-    expect(text(result)).toMatch(/kind|invalid|error/i)
+    expect(text(result)).toMatch(/kind|invalid|error/iu)
     const found = await payload.find({
       collection: 'bodies',
       where: { name: { equals: 'Connector Test Club' } },
@@ -119,7 +129,7 @@ describe('connector', () => {
         kind: 'decision',
       }),
     )
-    expect(created).toMatch(/Connector v Test/)
+    expect(created).toMatch(/Connector v Test/u)
     const [authority] = (
       await payload.find({
         collection: 'authorities',
@@ -143,7 +153,7 @@ describe('connector', () => {
       channel: 'email',
       citations: [{ authority: authority.id, pinpoint: 'para 17' }],
       direction: 'received',
-      matter: matter.id,
+      matter: [matter.id],
       occurredAt: '2020-01-02T03:04:00.000Z',
       title: 'Connector citing source',
     })
@@ -152,8 +162,8 @@ describe('connector', () => {
         where: JSON.stringify({ 'citations.authority': { equals: authority.id } }),
       }),
     )
-    expect(found).toMatch(/Connector citing source/)
-    expect(found).toMatch(/para 17/)
+    expect(found).toMatch(/Connector citing source/u)
+    expect(found).toMatch(/para 17/u)
   })
 
   it('returns the history of a record', async () => {
@@ -163,14 +173,14 @@ describe('connector', () => {
     })
     await payload.update({ collection: 'bodies', data: { shortName: 'CHR' }, id: body.id })
     const result = await tool('findHistory', { id: body.id, type: 'bodies' })
-    const history = JSON.parse(text(result))
+    const history = answer(result) as History
     expect(history.total).toBe(2)
-    expect(history.versions[0].version.shortName).toBe('CHR')
+    expect(history.versions[0]?.version.shortName).toBe('CHR')
   })
 
   it('refuses a record type that is not offered', async () => {
     const result = await tool('findHistory', { id: 1, type: 'users' })
-    expect(text(result)).toMatch(/invalid|error/i)
+    expect(text(result)).toMatch(/invalid|error/iu)
   })
 
   it('keeps a key to the cases of the user it belongs to', async () => {
@@ -203,14 +213,14 @@ describe('connector', () => {
       collection: 'payload-mcp-api-keys',
       data: { apiKey: limitedKey, enableAPIKey: true, matters: { find: true }, user: user.id },
     })
-    const asLimited = (name: string, args: object) =>
+    const asLimited = async (name: string, args: object) =>
       call('tools/call', { arguments: args, name }, limitedKey)
 
-    expect(text(await asLimited('findMatters', {}))).not.toMatch(/CON-OTHER|Not for this key/)
-    const history = JSON.parse(
-      text(await asLimited('findHistory', { id: hidden.id, type: 'matters' })),
-    )
-    expect(history).toEqual({ total: 0, versions: [] })
+    expect(text(await asLimited('findMatters', {}))).not.toMatch(/CON-OTHER|Not for this key/u)
+    const history = answer(
+      await asLimited('findHistory', { id: hidden.id, type: 'matters' }),
+    ) as History
+    expect(history).toStrictEqual({ total: 0, versions: [] })
   })
 
   it('does not accept a connector key on the ordinary API', async () => {
@@ -224,7 +234,7 @@ describe('connector', () => {
   })
   describe('files', () => {
     let caseId: number
-    const attach = (content: string, extra: object = {}) =>
+    const attach = async (content: string, extra: object = {}) =>
       tool('attachFile', {
         alt: content,
         cases: [caseId],
@@ -239,18 +249,18 @@ describe('connector', () => {
     })
 
     it('finds and updates files, attaches small ones, and never creates or deletes them otherwise', async () => {
-      const names: string[] = (await call('tools/list', {})).body.result.tools.map(
-        (t: { name: string }) => t.name,
+      const names = (await tools()).map((t) => t.name)
+      expect(names).toStrictEqual(
+        expect.arrayContaining(['findMedia', 'updateMedia', 'attachFile']),
       )
-      expect(names).toEqual(expect.arrayContaining(['findMedia', 'updateMedia', 'attachFile']))
       expect(names).not.toContain('createMedia')
       expect(names).not.toContain('deleteMedia')
     })
 
     it('stores a small file and reports its hash', async () => {
-      const result = JSON.parse(
-        text(await attach('connector-file', { sha256: hashOf('connector-file') })),
-      )
+      const result = answer(
+        await attach('connector-file', { sha256: hashOf('connector-file') }),
+      ) as Stored
       expect(result.sha256).toBe(hashOf('connector-file'))
       const media = await payload.findByID({ collection: 'media', id: result.id })
       expect(media.alt).toBe('connector-file')
@@ -258,44 +268,42 @@ describe('connector', () => {
 
     it('stores a text file sent as text, exactly as written', async () => {
       const content = 'From: someone@example.com\r\nSubject: Café ✓\r\n\r\nBody\r\n'
-      const result = JSON.parse(
-        text(
-          await tool('attachFile', {
-            alt: 'Text email',
-            cases: [caseId],
-            contentText: content,
-            filename: 'connector-text.eml',
-            mimeType: 'message/rfc822',
-            sha256: hashOf(content),
-          }),
-        ),
-      )
+      const result = answer(
+        await tool('attachFile', {
+          alt: 'Text email',
+          cases: [caseId],
+          contentText: content,
+          filename: 'connector-text.eml',
+          mimeType: 'message/rfc822',
+          sha256: hashOf(content),
+        }),
+      ) as Stored
       expect(result.sha256).toBe(hashOf(content))
     })
 
     it('refuses both or neither of contentBase64 and contentText', async () => {
       const both = await attach('connector-both', { contentText: 'connector-both' })
-      expect(text(both)).toMatch(/exactly one/i)
+      expect(text(both)).toMatch(/exactly one/iu)
       const neither = await attach('connector-neither', { contentBase64: undefined })
-      expect(text(neither)).toMatch(/exactly one/i)
+      expect(text(neither)).toMatch(/exactly one/iu)
     })
 
     it('says so when the file is already stored', async () => {
       await attach('connector-twice')
       const result = await attach('connector-twice')
-      expect(result.body.result.isError).toBe(true)
-      expect(text(result)).toMatch(/already uploaded/i)
+      expect(result.body?.result?.isError).toBe(true)
+      expect(text(result)).toMatch(/already uploaded/iu)
     })
 
     it('refuses a copy that does not match its hash, bad base64, or a file too large', async () => {
       const wrong = await attach('connector-wrong', { sha256: 'c'.repeat(64) })
-      expect(text(wrong)).toMatch(/does not match/i)
+      expect(text(wrong)).toMatch(/does not match/iu)
       const garbled = await attach('connector-garbled', { contentBase64: 'not base64!' })
-      expect(text(garbled)).toMatch(/not valid base64/i)
+      expect(text(garbled)).toMatch(/not valid base64/iu)
       const large = await attach('connector-large', {
         contentBase64: Buffer.alloc(maxAttachBytes + 1).toString('base64'),
       })
-      expect(text(large)).toMatch(/at most/i)
+      expect(text(large)).toMatch(/at most/iu)
       const found = await payload.find({
         collection: 'media',
         where: {
@@ -334,17 +342,17 @@ describe('connector', () => {
         },
         limitedKey,
       )
-      expect(result.body.result.isError).toBe(true)
-      expect(text(result)).toMatch(/case/)
-      expect(
-        await payload.count({ collection: 'media', where: { alt: { equals: 'Not my case' } } }),
-      ).toEqual({ totalDocs: 0 })
+      expect(result.body?.result?.isError).toBe(true)
+      expect(text(result)).toMatch(/case/u)
+      await expect(
+        payload.count({ collection: 'media', where: { alt: { equals: 'Not my case' } } }),
+      ).resolves.toStrictEqual({ totalDocs: 0 })
     })
   })
 
   describe('upload links', () => {
     let caseId: number
-    const ask = (content: string, extra: object = {}) =>
+    const ask = async (content: string, extra: object = {}) =>
       tool('requestUpload', {
         alt: content,
         cases: [caseId],
@@ -361,25 +369,25 @@ describe('connector', () => {
     })
 
     it('hands out a link that stores the file when it is sent', async () => {
-      const link = JSON.parse(text(await ask('connector-link')))
+      const link = answer(await ask('connector-link')) as Link
       expect(link.curl).toContain(link.uploadUrl)
-      expect(link.ifRefused).toMatch(/Access/)
-      const path = new URL(link.uploadUrl).pathname
+      expect(link.ifRefused).toMatch(/Access/u)
+      const path = new URL(link.uploadUrl ?? '').pathname
       const response = await REST_PUT(config)(
         new Request(`http://localhost${path}`, { body: 'connector-link', method: 'PUT' }),
         { params: Promise.resolve({ slug: path.replace('/api/', '').split('/') }) },
       )
       expect(response.status).toBe(201)
-      const stored = (await response.json()) as { id: number; sha256: string }
+      const stored = await response.json<{ id: number; sha256: string }>()
       expect(stored.sha256).toBe(hashOf('connector-link'))
 
-      const again = JSON.parse(text(await ask('connector-link')))
-      expect(again.alreadyStored.id).toBe(stored.id)
+      const again = answer(await ask('connector-link')) as Link
+      expect(again.alreadyStored?.id).toBe(stored.id)
       expect(again.uploadUrl).toBeUndefined()
     })
 
     it("refuses up front a file too large or a case not the key owner's", async () => {
-      expect(text(await ask('connector-huge', { size: 51 * 1024 * 1024 }))).toMatch(/bytes/)
+      expect(text(await ask('connector-huge', { size: 51 * 1024 * 1024 }))).toMatch(/bytes/u)
 
       const mine = await payload.create({ collection: 'cases', data: { name: 'Uploads mine' } })
       const user = await payload.create({
@@ -410,8 +418,8 @@ describe('connector', () => {
         },
         limitedKey,
       )
-      expect(result.body.result.isError).toBe(true)
-      expect(text(result)).toMatch(new RegExp(`case ${caseId}`))
+      expect(result.body?.result?.isError).toBe(true)
+      expect(text(result)).toMatch(new RegExp(`case ${caseId}`, 'u'))
     })
   })
 })

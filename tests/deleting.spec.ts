@@ -58,17 +58,17 @@ describe('deleting', () => {
   it('refuses a collaborator deleting a record for good', async () => {
     const { id } = await matter('DEL-0002')
     await expect(payload.delete({ collection: 'matters', id, ...asCollaborator })).rejects.toThrow(
-      /not allowed/i,
+      /not allowed/iu,
     )
   })
 
   it('refuses a collaborator deleting a shared record at all', async () => {
     await expect(
       payload.update({ collection: 'bodies', data: trashing, id: bodyId, ...asCollaborator }),
-    ).rejects.toThrow(/not allowed/i)
+    ).rejects.toThrow(/not allowed/iu)
     await expect(
       payload.delete({ collection: 'bodies', id: bodyId, ...asCollaborator }),
-    ).rejects.toThrow(/not allowed/i)
+    ).rejects.toThrow(/not allowed/iu)
   })
 
   it('keeps the records of a case set to keep everything', async () => {

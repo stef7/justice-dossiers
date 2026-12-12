@@ -1,7 +1,9 @@
 import type { MCPAccessSettings } from '@payloadcms/plugin-mcp'
-import { APIError, type PayloadRequest, UnauthorizedError } from 'payload'
+import { APIError, UnauthorizedError } from 'payload'
+import type { PayloadRequest } from 'payload'
 
-import { type AccessOptions, accessEmail, accessFromEnv, verifyAccess } from '../auth/access'
+import { accessEmail, accessFromEnv, verifyAccess } from '../auth/access'
+import type { AccessOptions } from '../auth/access'
 
 export type { AccessOptions }
 
@@ -42,8 +44,9 @@ export const accessAuth =
     })
 
     const email = accessEmail(claims)
-    const owner = settings.user as unknown as { email?: string } | undefined
-    if (email && owner?.email?.toLowerCase() !== email) {
+    const owner = settings.user
+    const ownerEmail = owner.collection === 'users' ? owner.email : undefined
+    if (email && ownerEmail?.toLowerCase() !== email) {
       throw refuse(`The key in "${keyHeader}" belongs to another account.`)
     }
     return settings

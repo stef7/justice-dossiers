@@ -1,11 +1,12 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
-import { fileURLToPath } from 'url'
+import type { PayloadLogger } from 'payload'
+import { fileURLToPath } from 'node:url'
 import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
-import { GetPlatformProxyOptions } from 'wrangler'
+import type { GetPlatformProxyOptions } from 'wrangler'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
 import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
 import { r2Storage } from '@payloadcms/storage-r2'
@@ -17,7 +18,9 @@ import { Cases } from './collections/Cases'
 import { Deadlines } from './collections/Deadlines'
 import { Matters } from './collections/Matters'
 import { Media } from './collections/Media'
+import { People } from './collections/People'
 import { Sources } from './collections/Sources'
+import { Terms } from './collections/Terms'
 import { Users } from './collections/Users'
 import { accessAuth } from './connector/accessAuth'
 import { attachFileTool } from './connector/attachFile'
@@ -25,16 +28,26 @@ import { historyTool } from './connector/history'
 import { recordTypes } from './connector/recordTypes'
 import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
+import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
 
+/** Only an owner may set this field. */
+const ownerField = ({ req }: { req: { user: Parameters<typeof isOwner>[0] } }) => isOwner(req.user)
+
+// Next bundles this file for Workers too. import.meta.url is known to survive that bundling;
+// import.meta.dirname and import.meta.filename have not been checked, so this keeps the long form.
+// oxlint-disable-next-line unicorn/prefer-import-meta-properties
 const filename = fileURLToPath(import.meta.url)
+// oxlint-disable-next-line unicorn/prefer-import-meta-properties
 const dirname = path.dirname(filename)
 const realpath = (value: string) => {
+  let real: string | undefined
   try {
-    return fs.existsSync(value) ? fs.realpathSync(value) : undefined
+    if (fs.existsSync(value)) real = fs.realpathSync(value)
   } catch {
-    return undefined
+    // A path that cannot be read counts as missing.
   }
+  return real
 }
 
 const isCLI = process.argv.some((value) => {
@@ -48,7 +61,7 @@ const isCLI = process.argv.some((value) => {
 const isProduction = process.env.NODE_ENV === 'production'
 
 // Payload signs logins and keys with this secret. An empty one would make them forgeable.
-const secret = process.env.PAYLOAD_SECRET
+const secret = process.env['PAYLOAD_SECRET']
 if (!secret) throw new Error('PAYLOAD_SECRET is not set. See .env.example.')
 
 const createLog =
@@ -60,16 +73,22 @@ const createLog =
     }
   }
 
+// Payload wants a whole pino Logger; on Workers this console-backed subset stands in for it,
+// as in Payload's Cloudflare template.
+// Workers send what reaches the console to their logs, so this logger writes there on purpose.
+/* oxlint-disable no-console */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 const cloudflareLogger = {
-  level: process.env.PAYLOAD_LOG_LEVEL || 'info',
+  level: process.env['PAYLOAD_LOG_LEVEL'] || 'info',
   trace: createLog('trace', console.debug),
   debug: createLog('debug', console.debug),
   info: createLog('info', console.log),
   warn: createLog('warn', console.warn),
   error: createLog('error', console.error),
   fatal: createLog('fatal', console.error),
-  silent: () => {},
-} as any // Use PayloadLogger type when it's exported
+  silent: () => undefined,
+} as unknown as PayloadLogger
+/* oxlint-enable no-console */
 
 const cloudflare =
   isCLI || !isProduction
@@ -87,6 +106,14 @@ export default buildConfig({
       views: {
         deadlines: { Component: '/views/DeadlinesView#DeadlinesView', path: '/deadlines' },
         timeline: { Component: '/views/TimelineView#TimelineView', path: '/timeline' },
+        missingOriginals: {
+          Component: '/views/MissingOriginalsView#MissingOriginalsView',
+          path: '/missing-originals',
+        },
+        mentionsNotLinked: {
+          Component: '/views/UnplacedMentionsView#UnplacedMentionsView',
+          path: '/mentions-not-linked',
+        },
       },
     },
     user: Users.slug,
@@ -94,10 +121,25 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Cases, Bodies, Matters, Sources, Deadlines, Authorities],
+  collections: [
+    Users,
+    Media,
+    Cases,
+    Bodies,
+    Matters,
+    People,
+    Sources,
+    Deadlines,
+    Authorities,
+    Terms,
+  ],
   editor: lexicalEditor(),
-  // Lets an assistant upload a file with a link from the connector's requestUpload tool.
-  endpoints: [uploadEndpoint],
+  endpoints: [
+    // The short card shown when someone points at a reference to a record.
+    peekEndpoint,
+    // Lets an assistant upload a file with a link from the connector's requestUpload tool.
+    uploadEndpoint,
+  ],
   secret,
   // A private dossier sends no usage data to anyone.
   telemetry: false,
@@ -105,7 +147,7 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
-  logger: isProduction ? cloudflareLogger : undefined,
+  ...(isProduction ? { logger: cloudflareLogger } : {}),
   plugins: [
     // Matters, sources and deadlines each belong to one case. Bodies and
     // authorities are shared, so each is recorded once for every case.
@@ -118,10 +160,26 @@ export default buildConfig({
         // A file can be used by several cases, such as an Act as it stood on a
         // given date, so it is uploaded once and belongs to one or more cases.
         media: { tenantFieldOverrides: { hasMany: true, label: 'Cases' } },
+        // One person can turn up in several cases, but is shown only in those listed.
+        people: { tenantFieldOverrides: { hasMany: true, label: 'Cases' } },
         sources: {},
       },
       tenantField: { name: 'case', label: 'Case' },
-      tenantsArrayField: { arrayFieldName: 'cases', arrayTenantFieldName: 'case' },
+      tenantsArrayField: {
+        arrayFieldName: 'cases',
+        arrayTenantFieldName: 'case',
+        rowFields: [
+          {
+            name: 'core',
+            type: 'checkbox',
+            // Only an owner decides who is in a case's core group.
+            access: { create: ownerField, update: ownerField },
+            admin: { description: 'Can see records marked core in this case.' },
+            defaultValue: false,
+            label: 'Core group',
+          },
+        ],
+      },
       tenantsSlug: 'cases',
       userHasAccessToAllTenants: isOwner,
     }),
@@ -150,13 +208,18 @@ export default buildConfig({
 })
 
 // Adapted from https://github.com/opennextjs/opennextjs-cloudflare/blob/d00b3a13e42e65aad76fba41774815726422cc39/packages/cloudflare/src/api/cloudflare-context.ts#L328C36-L328C46
-function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
-  return import(/* webpackIgnore: true */ `${'__wrangler'.replaceAll('_', '')}`).then(
+async function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
+  return import(/* webpackIgnore: true */ '__wrangler'.replaceAll('_', '')).then<CloudflareContext>(
     ({ getPlatformProxy }) =>
+      // Typed, this call fails the type check: wrangler's ExecutionContext lacks the
+      // `tracing` that CloudflareContext needs. So it stays untyped, as in OpenNext's code.
+      // oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return
       getPlatformProxy({
-        environment: process.env.CLOUDFLARE_ENV,
+        ...(process.env['CLOUDFLARE_ENV'] === undefined
+          ? {}
+          : { environment: process.env['CLOUDFLARE_ENV'] }),
         // Tests get their own throwaway local database, separate from `pnpm dev` data.
-        persist: process.env.VITEST ? { path: '.wrangler/test-state' } : undefined,
+        ...(process.env['VITEST'] ? { persist: { path: '.wrangler/test-state' } } : {}),
         remoteBindings: isProduction,
       } satisfies GetPlatformProxyOptions),
   )

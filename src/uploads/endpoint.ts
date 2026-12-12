@@ -1,4 +1,5 @@
-import { type Endpoint, type PayloadRequest, ValidationError } from 'payload'
+import { ValidationError } from 'payload'
+import type { Endpoint, PayloadRequest } from 'payload'
 
 import { sha256Hex } from '../files/sha256'
 import { verifyGrant } from './grant'
@@ -18,7 +19,8 @@ const json = (status: number, body: object) => Response.json(body, { status })
  * that lets a request in. Anything without a valid grant gets a bare 404, as if nothing were here.
  */
 const upload = async (req: PayloadRequest): Promise<Response> => {
-  const token = String(req.routeParams?.token ?? '')
+  const token = req.routeParams?.['token']
+  if (typeof token !== 'string') return json(404, { error: 'Not found.' })
   const grant = await verifyGrant(token, req.payload.secret)
   if (!grant) return json(404, { error: 'Not found.' })
 

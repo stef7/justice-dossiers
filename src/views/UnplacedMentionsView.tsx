@@ -1,0 +1,55 @@
+import type { AdminViewServerProps } from 'payload'
+
+import { unplacedMentions } from '../peek/dictionary'
+import type { UnplacedReason } from '../peek/mentions'
+import { PeekLink } from '../peek/PeekLink'
+import { ViewFrame, viewerOf } from './ViewFrame'
+
+const reasons: Record<UnplacedReason, string> = {
+  ambiguous: 'Fits more than one record. Make one name or alias more specific.',
+  'no-act': 'No Act is cited. Cite the Act on the source or its matter.',
+  'several-acts': 'Several Acts are cited, so the section could be in either.',
+}
+
+/**
+ * Mentions in source text and summaries that could not be linked to one record, so they can be
+ * sorted out by hand. The text itself is never changed.
+ */
+export const UnplacedMentionsView = async (props: AdminViewServerProps) => {
+  const viewer = viewerOf(props)
+  const mentions = await unplacedMentions(viewer)
+  return (
+    <ViewFrame props={props} title="Mentions not linked">
+      <p className="dossier-view__muted">
+        Names and sections in your sources’ text and summaries that could not be linked to exactly
+        one record. Each says what would let it be linked.
+      </p>
+      {mentions.length === 0 ? (
+        <p>Every mention is linked.</p>
+      ) : (
+        <table className="dossier-view__unplaced">
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>In</th>
+              <th>Words</th>
+              <th>Why it is not linked</th>
+            </tr>
+          </thead>
+          <tbody>
+            {mentions.map((mention, index) => (
+              <tr key={index}>
+                <td>
+                  <PeekLink to={mention.source} />
+                </td>
+                <td>{mention.field === 'text' ? 'Text' : 'Summary'}</td>
+                <td>“{mention.text}”</td>
+                <td>{reasons[mention.reason]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </ViewFrame>
+  )
+}

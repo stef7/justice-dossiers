@@ -22,11 +22,13 @@ const file = (name: string) => ({
 })
 
 /** The messages of a refused save, one per field. */
-const refusal = (promise: Promise<unknown>) =>
+const refusal = async (promise: Promise<unknown>) =>
   promise.then(
     () => [] as string[],
-    (error: { data?: { errors?: { message: string }[] } }) =>
-      error.data?.errors?.map(({ message }) => message) ?? [],
+    (error: unknown) =>
+      (error as { data?: { errors?: { message: string }[] } }).data?.errors?.map(
+        ({ message }) => message,
+      ) ?? [],
   )
 
 const collaborator = async (email: string, caseId: number): Promise<AsUser> => {
@@ -66,16 +68,16 @@ describe('files', () => {
       file: file('only-b'),
     })
 
-    expect(await visibleAlts(inA)).toContain('Shared by A and C')
-    expect(await visibleAlts(inC)).toContain('Shared by A and C')
-    expect(await visibleAlts(inA)).not.toContain('Only in B')
-    expect(await visibleAlts(inC)).not.toContain('Only in B')
+    await expect(visibleAlts(inA)).resolves.toContain('Shared by A and C')
+    await expect(visibleAlts(inC)).resolves.toContain('Shared by A and C')
+    await expect(visibleAlts(inA)).resolves.not.toContain('Only in B')
+    await expect(visibleAlts(inC)).resolves.not.toContain('Only in B')
   })
 
   it('refuses a file that belongs to no case', async () => {
     await expect(
       payload.create({ collection: 'media', data: { alt: 'Orphan' }, file: file('orphan') }),
-    ).rejects.toThrow(/case/i)
+    ).rejects.toThrow(/case/iu)
   })
 
   it("refuses a collaborator adding a file to a case that isn't theirs", async () => {
@@ -86,7 +88,7 @@ describe('files', () => {
         file: file('sneaky'),
         ...inA,
       }),
-    ).rejects.toThrow(/case/i)
+    ).rejects.toThrow(/case/iu)
   })
   it('works out the SHA-256 of an uploaded file', async () => {
     const media = await payload.create({
@@ -119,29 +121,29 @@ describe('files', () => {
       data: { alt: 'First copy', case: [caseA] },
       file: file('twice'),
     })
-    expect(
-      await refusal(
+    await expect(
+      refusal(
         payload.create({
           collection: 'media',
           data: { alt: 'Second copy', case: [caseB] },
           file: { ...file('twice'), name: 'other-name.txt' },
         }),
       ),
-    ).toEqual([expect.stringMatching(/already uploaded/i)])
+    ).resolves.toStrictEqual([expect.stringMatching(/already uploaded/iu)])
 
     await payload.update({
       collection: 'media',
       id: first.id,
       data: { deletedAt: new Date().toISOString() },
     })
-    expect(
-      await refusal(
+    await expect(
+      refusal(
         payload.create({
           collection: 'media',
           data: { alt: 'Third copy', case: [caseA] },
           file: { ...file('twice'), name: 'third-name.txt' },
         }),
       ),
-    ).toEqual([expect.stringMatching(/already uploaded/i)])
+    ).resolves.toStrictEqual([expect.stringMatching(/already uploaded/iu)])
   })
 })

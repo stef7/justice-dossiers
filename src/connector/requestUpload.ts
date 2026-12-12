@@ -1,20 +1,25 @@
 import type { PayloadRequest } from 'payload'
 
-import { getUserTenantIDs } from '@payloadcms/plugin-multi-tenant/utilities'
 import { z } from 'zod'
 
 import { isOwner } from '../access/owner'
 import { grantLifetimeSeconds, signGrant } from '../uploads/grant'
+import { relationId } from '../db/relationId'
 import { maxUploadBytes } from '../uploads/endpoint'
 
-type Args = {
-  alt: string
-  cases: number[]
-  filename: string
-  mimeType: string
-  sha256: string
-  size: number
-}
+const parameters = z.object({
+  alt: z.string().min(1).describe('A short description of the file.'),
+  cases: z.array(z.number().int()).min(1).describe('The ids of the cases the file belongs to.'),
+  filename: z.string().min(1).describe('The file name, with its extension.'),
+  mimeType: z.string().min(1).describe('The MIME type, such as application/pdf.'),
+  sha256: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/u)
+    .describe('SHA-256 of the file, as 64 hex characters.'),
+  size: z.number().int().describe('The file size in bytes.'),
+})
+
+type Args = z.infer<typeof parameters>
 
 const reply = (body: object, isError = false) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(body) }],
@@ -24,34 +29,24 @@ const reply = (body: object, isError = false) => ({
 /** Quote a value for a POSIX shell. */
 const shellQuote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
 
-/**
- * Hand out a link that uploads one exact file. Checks up front what the upload would be refused
- * for, so a large file isn't sent only to be turned away.
- */
-export const requestUpload = async (args: Args, req: PayloadRequest) => {
-  const user = req.user
-  if (!user) return reply({ error: 'Not signed in.' }, true)
-  const sha256 = args.sha256.toLowerCase()
+type User = NonNullable<PayloadRequest['user']>
 
-  if (args.size < 1 || args.size > maxUploadBytes) {
-    return reply(
-      { error: `Files of 1 to ${maxUploadBytes} bytes can be uploaded; this one is ${args.size}.` },
-      true,
-    )
+/** Why the upload would be refused before any bytes are sent: its size, or a case not the user's. */
+const refusal = (args: Args, user: User) => {
+  // A byte count, not a collection's size, so a negative one is refused too.
+  const bytes = args.size
+  if (bytes < 1 || bytes > maxUploadBytes) {
+    return `Files of 1 to ${maxUploadBytes} bytes can be uploaded; this one is ${bytes}.`
   }
+  if (isOwner(user)) return
+  const mine =
+    user.collection === 'users' ? (user.cases ?? []).map((row) => relationId(row.case)) : []
+  const notMine = args.cases.filter((id) => !mine.some((own) => String(own) === String(id)))
+  return notMine.length > 0 ? `You can't add files to case ${notMine.join(', ')}.` : undefined
+}
 
-  if (!isOwner(user)) {
-    const mine = getUserTenantIDs(user as never, {
-      tenantsArrayFieldName: 'cases',
-      tenantsArrayTenantFieldName: 'case',
-    })
-    const notMine = args.cases.filter((id) => !mine.some((own) => String(own) === String(id)))
-    if (notMine.length) {
-      return reply({ error: `You can't add files to case ${notMine.join(', ')}.` }, true)
-    }
-  }
-
-  // Already stored? Then there is nothing to upload: link the stored copy instead.
+/** The answer when this exact file is already stored: its id, or why it can't be used. */
+const storedCopy = async (sha256: string, req: PayloadRequest, user: User) => {
   const { docs } = await req.payload.find({
     collection: 'media',
     depth: 0,
@@ -61,9 +56,10 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
     user,
     where: { sha256: { equals: sha256 } },
   })
-  if (docs[0]) {
+  const [doc] = docs
+  if (doc) {
     return reply({
-      alreadyStored: { filename: docs[0].filename, id: docs[0].id, sha256 },
+      alreadyStored: { filename: doc.filename, id: doc.id, sha256 },
       note: 'This file is already stored. Link it to the source by this id instead of uploading it.',
     })
   }
@@ -73,16 +69,18 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
     trash: true,
     where: { sha256: { equals: sha256 } },
   })
-  if (totalDocs) {
-    return reply(
-      {
-        error:
-          'This file is already stored, but in the trash or in a case you cannot see. Ask an owner to restore it or add it to your case.',
-      },
-      true,
-    )
-  }
+  if (totalDocs === 0) return
+  return reply(
+    {
+      error:
+        'This file is already stored, but in the trash or in a case you cannot see. Ask an owner to restore it or add it to your case.',
+    },
+    true,
+  )
+}
 
+/** A signed link that uploads this one file, with a curl command that sends it. */
+const uploadLink = async (args: Args, sha256: string, req: PayloadRequest, user: User) => {
   const expires = Math.floor(Date.now() / 1000) + grantLifetimeSeconds
   const token = await signGrant(
     {
@@ -93,7 +91,7 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
       mimeType: args.mimeType,
       sha256,
       size: args.size,
-      user: Number(user.id),
+      user: user.id,
     },
     req.payload.secret,
   )
@@ -114,6 +112,19 @@ export const requestUpload = async (args: Args, req: PayloadRequest) => {
   })
 }
 
+/**
+ * Hand out a link that uploads one exact file. Checks up front what the upload would be refused
+ * for, so a large file isn't sent only to be turned away.
+ */
+export const requestUpload = async (args: Args, req: PayloadRequest) => {
+  const user = req.user
+  if (!user) return reply({ error: 'Not signed in.' }, true)
+  const refused = refusal(args, user)
+  if (refused !== undefined) return reply({ error: refused }, true)
+  const sha256 = args.sha256.toLowerCase()
+  return (await storedCopy(sha256, req, user)) ?? (await uploadLink(args, sha256, req, user))
+}
+
 export const requestUploadTool = {
   name: 'requestUpload',
   annotations: {
@@ -124,16 +135,6 @@ export const requestUploadTool = {
   },
   description: `Get a link to upload one file of up to ${maxUploadBytes} bytes straight into the app, for a file you can reach from a code sandbox or terminal. Work out its size and SHA-256 first. Send it with the returned curl command (a PUT of the raw bytes) within 15 minutes; the reply gives the stored file's id, for a source's file field. If the file is already stored, you get its id instead of a link.`,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
-    requestUpload(args as Args, req),
-  parameters: z.object({
-    alt: z.string().min(1).describe('A short description of the file.'),
-    cases: z.array(z.number().int()).min(1).describe('The ids of the cases the file belongs to.'),
-    filename: z.string().min(1).describe('The file name, with its extension.'),
-    mimeType: z.string().min(1).describe('The MIME type, such as application/pdf.'),
-    sha256: z
-      .string()
-      .regex(/^[0-9a-fA-F]{64}$/)
-      .describe('SHA-256 of the file, as 64 hex characters.'),
-    size: z.number().int().describe('The file size in bytes.'),
-  }).shape,
+    requestUpload(parameters.parse(args), req),
+  parameters: parameters.shape,
 }

@@ -1,6 +1,7 @@
 import type { AuthStrategy } from 'payload'
 
-import { type AccessOptions, accessEmail, accessFromEnv, verifyAccess } from './access'
+import { accessEmail, accessFromEnv, verifyAccess } from './access'
+import type { AccessOptions } from './access'
 
 /**
  * Signs people in with Cloudflare Access instead of a password.

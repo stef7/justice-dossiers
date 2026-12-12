@@ -7,6 +7,9 @@
   "preview_urls": false,
   // Keep error logs, so a crash in production can be traced.
   "observability": { "enabled": true },
+  // Run each request near the database when that is faster than running it near the visitor:
+  // a page makes several database round trips, and the connector's calls come from overseas.
+  "placement": { "mode": "smart" },
   "compatibility_flags": [
     // Enable Node.js API
     // see https://developers.cloudflare.com/workers/configuration/compatibility-flags/#nodejs-compatibility-flag
@@ -22,11 +25,13 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS",
   },
+  // Read by scripts/cloudflare-resources.sh when it first creates the database and bucket:
+  // "location_hint": "oc"
   "d1_databases": [
     {
       "binding": "D1",
       "database_id": "DATABASE_ID",
-      "database_name": "dossiers",
+      "database_name": "dossiers-oc",
       "remote": true,
     },
   ],
@@ -40,7 +45,7 @@
   "r2_buckets": [
     {
       "binding": "R2",
-      "bucket_name": "dossiers",
+      "bucket_name": "dossiers-oc",
     },
     // Create a R2 binding with the binding name "NEXT_INC_CACHE_R2_BUCKET"
     // {

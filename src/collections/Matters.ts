@@ -1,38 +1,98 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, DateFieldValidation } from 'payload'
 
+import type { Matter } from '../payload-types'
+
+import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
+import { refuseProtectedWords } from '../guards/pseudonym'
+import { isBlank } from './checkIn'
+import type { CheckIn } from './checkIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
+import { termField } from './Terms'
+import { peekCell } from '../peek/cell'
 
 /** One proceeding with one body: a request, a review, a complaint, a submission. */
 export const Matters: CollectionConfig = {
   slug: 'matters',
-  access: signedInOnly(),
-  admin: { defaultColumns: ['reference', 'title', 'kind', 'body'], useAsTitle: 'reference' },
+  access: signedInOnly({ audience: true }),
+  admin: { defaultColumns: ['title', 'reference', 'kind', 'body'], useAsTitle: 'title' },
   fields: [
+    audienceField,
     {
       name: 'reference',
       type: 'text',
-      admin: { description: "The body's own reference for this matter, exactly as it writes it." },
-      required: true,
+      maxLength: 40,
+      admin: {
+        description:
+          "The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none: the matter then shows as Matter #, then its number in this app, such as Matter #42.",
+      },
       unique: true,
     },
-    { name: 'title', type: 'text', required: true },
+    {
+      name: 'otherReferences',
+      type: 'text',
+      admin: {
+        description:
+          "Other references for the same matter, such as a second body's number, another spelling, or the self-made one it had before.",
+      },
+      hasMany: true,
+      maxLength: 60,
+    },
+    { name: 'title', type: 'text', maxLength: 120, required: true },
     {
       name: 'kind',
       type: 'select',
       options: ['request', 'review', 'complaint', 'submission', 'correspondence', 'other'],
       required: true,
     },
-    { name: 'body', type: 'relationship', relationTo: 'bodies', required: true },
+    {
+      name: 'body',
+      type: 'relationship',
+      admin: { components: peekCell },
+      relationTo: 'bodies',
+      required: true,
+    },
     {
       name: 'parent',
       type: 'relationship',
-      admin: { description: 'The matter this one arises from, such as the request under review.' },
+      admin: {
+        components: peekCell,
+        description: 'The matter this one arises from, such as the request under review.',
+      },
       relationTo: 'matters',
+    },
+    {
+      name: 'status',
+      type: 'select',
+      admin: { description: 'Where the matter stands now.' },
+      defaultValue: 'open',
+      options: [
+        { label: 'Open', value: 'open' },
+        { label: 'Waiting on them', value: 'waiting-on-them' },
+        { label: 'Waiting on me', value: 'waiting-on-me' },
+        { label: 'Closed', value: 'closed' },
+        { label: 'Dropped', value: 'dropped' },
+        { label: 'Unknown', value: 'unknown' },
+      ],
+    },
+    termField(
+      'outcome',
+      'matter-outcome',
+      'How it ended. The section it rests on goes in citations.',
+    ),
+    {
+      name: 'outcomeOn',
+      type: 'date',
+      admin: { date: { pickerAppearance: 'dayOnly' }, description: 'When the outcome was given.' },
+      validate: ((value, { siblingData }) =>
+        !isBlank(value) && isBlank(siblingData.outcome)
+          ? 'Give the outcome before its date.'
+          : true) satisfies CheckIn<Matter, DateFieldValidation>,
     },
     citations,
   ],
+  hooks: { beforeChange: [refuseProtectedWords] },
   trash: true,
   versions: keepAllVersions,
 }

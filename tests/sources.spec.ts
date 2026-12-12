@@ -12,7 +12,7 @@ const hash = 'a'.repeat(64)
 
 const valid = () => ({
   title: 'Example email',
-  matter: matterId,
+  matter: [matterId],
   case: caseId,
   occurredAt: '2020-01-02T03:04:00.000Z',
   direction: 'received' as const,
@@ -61,12 +61,14 @@ describe('sources', () => {
     expect(source.occurredAt).toBe('2020-01-02T03:04:00.000Z')
   })
 
-  it('refuses a source with no date', async () => {
+  it('refuses a source with no date, unless the date is unknown', async () => {
     const { occurredAt: _omitted, ...withoutDate } = valid()
+    await expect(payload.create({ collection: 'sources', data: withoutDate })).rejects.toThrow(
+      /occurred/iu,
+    )
     await expect(
-      // @ts-expect-error occurredAt is required: the type checker refuses this too
-      payload.create({ collection: 'sources', data: withoutDate }),
-    ).rejects.toThrow(/occurred/i)
+      payload.create({ collection: 'sources', data: { ...withoutDate, datePrecision: 'unknown' } }),
+    ).resolves.toBeTruthy()
   })
 
   it('refuses a channel outside the allowed list', async () => {
@@ -76,19 +78,19 @@ describe('sources', () => {
         // @ts-expect-error not an allowed channel: the type checker refuses this too
         data: { ...valid(), channel: 'fax' },
       }),
-    ).rejects.toThrow(/channel/i)
+    ).rejects.toThrow(/channel/iu)
   })
 
   it('refuses a malformed hash', async () => {
     await expect(
       payload.create({ collection: 'sources', data: { ...valid(), sha256: 'not-a-hash' } }),
-    ).rejects.toThrow(/sha256/i)
+    ).rejects.toThrow(/sha256/iu)
   })
 
-  it('refuses a second source with the same hash', async () => {
+  it('accepts a second source with the same hash, as several can share one file', async () => {
     await expect(
       payload.create({ collection: 'sources', data: { ...valid(), sha256: hash } }),
-    ).rejects.toThrow(/sha256/i)
+    ).resolves.toBeTruthy()
   })
 
   describe('with a stored file', () => {
@@ -116,7 +118,7 @@ describe('sources', () => {
           collection: 'sources',
           data: { ...valid(), file: media.id, sha256: 'b'.repeat(64) },
         }),
-      ).rejects.toThrow(/sha256/i)
+      ).rejects.toThrow(/sha256/iu)
     })
   })
 })

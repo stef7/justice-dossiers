@@ -9,6 +9,15 @@ import * as migration_20261211_083824_media_sha256 from './20261211_083824_media
 import * as migration_20261211_085001_connector_media from './20261211_085001_connector_media';
 import * as migration_20261211_085020_connector_attach_file from './20261211_085020_connector_attach_file';
 import * as migration_20261211_091354_connector_request_upload from './20261211_091354_connector_request_upload';
+import * as migration_20261211_140317_terms from './20261211_140317_terms';
+import * as migration_20261211_140400_seed_terms from './20261211_140400_seed_terms';
+import * as migration_20261211_141010_people from './20261211_141010_people';
+import * as migration_20261211_141856_source_dates from './20261211_141856_source_dates';
+import * as migration_20261211_143339_sharing from './20261211_143339_sharing';
+import * as migration_20261211_152706_matter_status from './20261211_152706_matter_status';
+import * as migration_20261211_153543_audience from './20261211_153543_audience';
+import * as migration_20261211_154225_pseudonym from './20261211_154225_pseudonym';
+import * as migration_20261211_225746_optional_reference from './20261211_225746_optional_reference';
 
 export const migrations = [
   {
@@ -64,6 +73,51 @@ export const migrations = [
   {
     up: migration_20261211_091354_connector_request_upload.up,
     down: migration_20261211_091354_connector_request_upload.down,
-    name: '20261211_091354_connector_request_upload'
+    name: '20261211_091354_connector_request_upload',
+  },
+  {
+    up: migration_20261211_140317_terms.up,
+    down: migration_20261211_140317_terms.down,
+    name: '20261211_140317_terms',
+  },
+  {
+    up: migration_20261211_140400_seed_terms.up,
+    down: migration_20261211_140400_seed_terms.down,
+    name: '20261211_140400_seed_terms',
+  },
+  {
+    up: migration_20261211_141010_people.up,
+    down: migration_20261211_141010_people.down,
+    name: '20261211_141010_people',
+  },
+  {
+    up: migration_20261211_141856_source_dates.up,
+    down: migration_20261211_141856_source_dates.down,
+    name: '20261211_141856_source_dates',
+  },
+  {
+    up: migration_20261211_143339_sharing.up,
+    down: migration_20261211_143339_sharing.down,
+    name: '20261211_143339_sharing',
+  },
+  {
+    up: migration_20261211_152706_matter_status.up,
+    down: migration_20261211_152706_matter_status.down,
+    name: '20261211_152706_matter_status',
+  },
+  {
+    up: migration_20261211_153543_audience.up,
+    down: migration_20261211_153543_audience.down,
+    name: '20261211_153543_audience',
+  },
+  {
+    up: migration_20261211_154225_pseudonym.up,
+    down: migration_20261211_154225_pseudonym.down,
+    name: '20261211_154225_pseudonym',
+  },
+  {
+    up: migration_20261211_225746_optional_reference.up,
+    down: migration_20261211_225746_optional_reference.down,
+    name: '20261211_225746_optional_reference'
   },
 ];

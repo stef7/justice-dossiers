@@ -9,7 +9,7 @@ let matterId: number
 let actId: number
 let decisionId: number
 
-const source = (title: string, citations: { authority: number; pinpoint?: string }[]) =>
+const source = async (title: string, citations: { authority: number; pinpoint?: string }[]) =>
   payload.create({
     collection: 'sources',
     data: {
@@ -17,7 +17,7 @@ const source = (title: string, citations: { authority: number; pinpoint?: string
       channel: 'email',
       citations,
       direction: 'received',
-      matter: matterId,
+      matter: [matterId],
       occurredAt: '2020-01-02T03:04:00.000Z',
       title,
     },
@@ -77,7 +77,7 @@ describe('citations', () => {
     await expect(
       // @ts-expect-error authority is required: the type checker refuses this too
       source('No authority', [{ pinpoint: 'para 1' }]),
-    ).rejects.toThrow(/authority/i)
+    ).rejects.toThrow(/authority/iu)
   })
 
   it('finds the sources that cite an authority', async () => {
@@ -86,7 +86,7 @@ describe('citations', () => {
       collection: 'sources',
       where: { 'citations.authority': { equals: decisionId } },
     })
-    expect(found.docs.map((doc) => doc.title)).toEqual(['Cites two'])
+    expect(found.docs.map((doc) => doc.title)).toStrictEqual(['Cites two'])
   })
 
   it('keeps earlier citations in the history', async () => {
@@ -112,11 +112,11 @@ describe('citations', () => {
     const titles = (act.citedBySources?.docs ?? []).map((doc) =>
       typeof doc === 'object' ? doc.title : doc,
     )
-    expect(titles).toEqual(expect.arrayContaining(['Cites two', 'Cites the act only']))
+    expect(titles).toStrictEqual(expect.arrayContaining(['Cites two', 'Cites the act only']))
     expect(titles).not.toContain('Changes its mind')
     const matters = (act.citedByMatters?.docs ?? []).map((doc) =>
       typeof doc === 'object' ? doc.id : doc,
     )
-    expect(matters).toEqual([matterId])
+    expect(matters).toStrictEqual([matterId])
   })
 })

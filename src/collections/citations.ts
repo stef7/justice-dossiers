@@ -1,7 +1,7 @@
-import type { Field } from 'payload'
+import type { ArrayField } from 'payload'
 
 /** The laws, decisions and guidelines a record cites, each with an optional pinpoint. */
-export const citations: Field = {
+export const citations: ArrayField = {
   name: 'citations',
   type: 'array',
   admin: {
@@ -22,6 +22,7 @@ export const citations: Field = {
         {
           name: 'pinpoint',
           type: 'text',
+          maxLength: 40,
           admin: {
             description: 'Such as "para 17" or "s 11A(5)".',
             width: '30%',

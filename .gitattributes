@@ -1,0 +1,5 @@
+# Generated files: GitHub collapses these in diffs. Read src/collections, src/views and tests instead.
+# Migration .ts files stay visible: some are edited by hand (see AGENTS.md).
+src/migrations/*.json linguist-generated=true
+src/payload-types.ts linguist-generated=true
+cloudflare-env.d.ts linguist-generated=true

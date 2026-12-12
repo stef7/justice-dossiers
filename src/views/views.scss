@@ -34,6 +34,63 @@
     }
   }
 
+  .dossier-view__missing th {
+    &:nth-child(1) {
+      width: 9rem;
+    }
+    &:nth-child(3) {
+      width: 7rem;
+    }
+    &:nth-child(4) {
+      width: 12rem;
+    }
+    &:nth-child(5) {
+      width: 6rem;
+    }
+  }
+
+  .dossier-view__progress {
+    margin-bottom: var(--base);
+    max-width: 32rem;
+
+    p {
+      margin-bottom: calc(var(--base) / 4);
+    }
+
+    progress {
+      appearance: none;
+      background: var(--theme-elevation-100);
+      border: 0;
+      border-radius: var(--style-radius-s);
+      display: block;
+      height: calc(var(--base) / 3);
+      overflow: hidden;
+      width: 100%;
+
+      &::-webkit-progress-bar {
+        background: var(--theme-elevation-100);
+      }
+      &::-webkit-progress-value {
+        background: var(--theme-success-500);
+      }
+      &::-moz-progress-bar {
+        background: var(--theme-success-500);
+      }
+    }
+  }
+
+  .dossier-view__action {
+    white-space: nowrap;
+  }
+
+  .dossier-view__visually-hidden {
+    clip: rect(0 0 0 0);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+
   .dossier-view__timeline th {
     &:nth-child(1) {
       width: 12rem;

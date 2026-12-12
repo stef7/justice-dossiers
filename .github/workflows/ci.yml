@@ -44,7 +44,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: sh scripts/cloudflare-resources.sh
+      - name: Find the database and bucket, creating them if missing
+        run: |
+          sh scripts/cloudflare-resources.sh
+          # This log is public: mask the database's ID, which the migrations step prints.
+          echo "::add-mask::$(node -p "require('wrangler').experimental_readRawConfig({ config: 'wrangler.jsonc' }).rawConfig.d1_databases[0].database_id")"
       - run: pnpm run deploy
       - name: Set the app's secret
         run: printf '{"PAYLOAD_SECRET":"%s"}' "$PAYLOAD_SECRET" | pnpm exec wrangler secret bulk

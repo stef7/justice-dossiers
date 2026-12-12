@@ -1,14 +1,21 @@
-import { type CollectionBeforeValidateHook, ValidationError } from 'payload'
+import { ValidationError } from 'payload'
+import type { CollectionBeforeValidateHook } from 'payload'
+
+import type { Source } from '../payload-types'
 
 /**
  * A source with a stored file takes its SHA-256 from that file, so the hash is
  * never typed by hand. A hash typed in that does not match the file is refused.
  * A source with no stored file keeps whatever hash was entered.
  */
-export const hashFromFile: CollectionBeforeValidateHook = async ({ data, originalDoc, req }) => {
+export const hashFromFile: CollectionBeforeValidateHook<Source> = async ({
+  data,
+  originalDoc,
+  req,
+}) => {
   if (!data) return data
-  const file = data.file !== undefined ? data.file : originalDoc?.file
-  if (!file) return data
+  const file = data.file === undefined ? originalDoc?.file : data.file
+  if (file == null) return data
 
   const media = await req.payload.findByID({
     collection: 'media',

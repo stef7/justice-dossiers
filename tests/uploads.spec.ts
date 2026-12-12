@@ -6,7 +6,8 @@ import { REST_PUT } from '@payloadcms/next/routes'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
-import { grantLifetimeSeconds, signGrant, type UploadGrant } from '@/uploads/grant'
+import { grantLifetimeSeconds, signGrant } from '@/uploads/grant'
+import type { UploadGrant } from '@/uploads/grant'
 
 import { testPayload } from './helpers/payload'
 
@@ -40,7 +41,7 @@ const send = async (token: string, content: string) => {
     }),
     { params: Promise.resolve({ slug: ['uploads', token] }) },
   )
-  return { body: (await response.json()) as Record<string, unknown>, status: response.status }
+  return { body: await response.json<Record<string, unknown>>(), status: response.status }
 }
 
 const upload = async (content: string, overrides: Partial<UploadGrant> = {}, sent = content) =>
@@ -71,10 +72,10 @@ describe('upload links', () => {
   it('stores the file as the person the link was made for', async () => {
     const result = await upload('uploaded-by-link')
     expect(result.status).toBe(201)
-    expect(result.body.sha256).toBe(hashOf('uploaded-by-link'))
-    const media = await payload.findByID({ collection: 'media', id: Number(result.body.id) })
+    expect(result.body['sha256']).toBe(hashOf('uploaded-by-link'))
+    const media = await payload.findByID({ collection: 'media', id: Number(result.body['id']) })
     expect(media.alt).toBe('uploaded-by-link')
-    expect(media.case).toEqual([expect.objectContaining({ id: caseA })])
+    expect(media.case).toStrictEqual([expect.objectContaining({ id: caseA })])
   })
 
   it('answers a forged, altered or expired link with a bare 404', async () => {
@@ -96,7 +97,7 @@ describe('upload links', () => {
     expect(shorter.status).toBe(400)
     const swapped = await upload('link-hash-1', {}, 'link-hash-2')
     expect(swapped.status).toBe(400)
-    expect(swapped.body.error).toMatch(/SHA-256/)
+    expect(swapped.body['error']).toMatch(/SHA-256/u)
   })
 
   it('works once: the same file a second time is refused as a duplicate', async () => {
@@ -104,12 +105,12 @@ describe('upload links', () => {
     expect((await send(token, 'link-once')).status).toBe(201)
     const again = await send(token, 'link-once')
     expect(again.status).toBe(409)
-    expect(JSON.stringify(again.body)).toMatch(/already uploaded/i)
+    expect(JSON.stringify(again.body)).toMatch(/already uploaded/iu)
   })
 
   it("refuses a case the person can't see, even with a validly signed link", async () => {
     const result = await upload('link-other-case', { cases: [caseB] })
     expect(result.status).toBe(409)
-    expect(JSON.stringify(result.body)).toMatch(/case/)
+    expect(JSON.stringify(result.body)).toMatch(/case/u)
   })
 })

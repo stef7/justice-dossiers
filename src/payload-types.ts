@@ -73,9 +73,11 @@ export interface Config {
     cases: Case;
     bodies: Body;
     matters: Matter;
+    people: Person;
     sources: Source;
     deadlines: Deadline;
     authorities: Authority;
+    terms: Term;
     'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -83,6 +85,9 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    sources: {
+      contains: 'sources';
+    };
     authorities: {
       citedBySources: 'sources';
       citedByMatters: 'matters';
@@ -94,9 +99,11 @@ export interface Config {
     cases: CasesSelect<false> | CasesSelect<true>;
     bodies: BodiesSelect<false> | BodiesSelect<true>;
     matters: MattersSelect<false> | MattersSelect<true>;
+    people: PeopleSelect<false> | PeopleSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
     deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
     authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
+    terms: TermsSelect<false> | TermsSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -168,6 +175,10 @@ export interface User {
   cases?:
     | {
         case: number | Case;
+        /**
+         * Can see records marked core in this case.
+         */
+        core?: boolean | null;
         id?: string | null;
       }[]
     | null;
@@ -203,6 +214,27 @@ export interface Case {
    * What happens when this case is deleted for good. Files shared with other cases always stay.
    */
   whenDeleted?: ('trash-own' | 'keep') | null;
+  /**
+   * The case runs under a pseudonym. Protected words are then refused.
+   */
+  pseudonymous?: boolean | null;
+  /**
+   * The name the case runs under, such as initials.
+   */
+  pseudonym?: string | null;
+  /**
+   * Each real name, email address, phone number or handle to keep out of this case, one per entry. They are kept only as a keyed hash, so nobody can read them back. Any record in the case that contains one is refused.
+   */
+  protectWords?: string[] | null;
+  /**
+   * How many protected words the case has. Kept up to date by the app.
+   */
+  protectedWordCount?: number | null;
+  /**
+   * Forget every protected word, to type the list again.
+   */
+  forgetProtectedWords?: boolean | null;
+  protectedWordHashes?: string[] | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -214,6 +246,10 @@ export interface Case {
 export interface Media {
   id: number;
   case?: (number | Case)[] | null;
+  /**
+   * Core: only people ticked as the case's core group can see this record.
+   */
+  audience?: ('everyone' | 'core') | null;
   alt: string;
   /**
    * SHA-256 of the file, worked out by the app when the file is uploaded.
@@ -238,7 +274,7 @@ export interface Media {
 export interface Body {
   id: number;
   name: string;
-  kind: 'agency' | 'regulator' | 'tribunal' | 'publisher' | 'other';
+  kind: 'agency' | 'regulator' | 'tribunal' | 'publisher' | 'charity' | 'related-entity' | 'other';
   shortName?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -252,9 +288,17 @@ export interface Matter {
   id: number;
   case?: (number | null) | Case;
   /**
-   * The body's own reference for this matter, exactly as it writes it.
+   * Core: only people ticked as the case's core group can see this record.
    */
-  reference: string;
+  audience?: ('everyone' | 'core') | null;
+  /**
+   * The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none: the matter then shows as Matter #, then its number in this app, such as Matter #42.
+   */
+  reference?: string | null;
+  /**
+   * Other references for the same matter, such as a second body's number, another spelling, or the self-made one it had before.
+   */
+  otherReferences?: string[] | null;
   title: string;
   kind: 'request' | 'review' | 'complaint' | 'submission' | 'correspondence' | 'other';
   body: number | Body;
@@ -262,6 +306,18 @@ export interface Matter {
    * The matter this one arises from, such as the request under review.
    */
   parent?: (number | null) | Matter;
+  /**
+   * Where the matter stands now.
+   */
+  status?: ('open' | 'waiting-on-them' | 'waiting-on-me' | 'closed' | 'dropped' | 'unknown') | null;
+  /**
+   * How it ended. The section it rests on goes in citations.
+   */
+  outcome?: (number | null) | Term;
+  /**
+   * When the outcome was given.
+   */
+  outcomeOn?: string | null;
   /**
    * Each authority this cites, with the paragraph or section if it names one.
    */
@@ -275,6 +331,22 @@ export interface Matter {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "terms".
+ */
+export interface Term {
+  id: number;
+  name: string;
+  list: 'source-kind' | 'fidelity' | 'provenance-method' | 'date-basis' | 'matter-outcome';
+  /**
+   * One line on when to use this term.
+   */
+  meaning?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -314,21 +386,138 @@ export interface Authority {
 export interface Source {
   id: number;
   case?: (number | null) | Case;
+  /**
+   * Core: only people ticked as the case's core group can see this record.
+   */
+  audience?: ('everyone' | 'core') | null;
   title: string;
-  matter: number | Matter;
   /**
-   * When it was sent, received or made.
+   * What it is: an email, a decision, a draft, a note made at the time.
    */
-  occurredAt: string;
-  direction: 'sent' | 'received' | 'internal';
-  channel: 'email' | 'web-form' | 'portal' | 'phone' | 'post' | 'in-person' | 'publication';
+  kind?: (number | null) | Term;
   /**
-   * Who it was sent to or received from, if not the body of the matter.
+   * One line on what it says or asks. 300 characters at most.
    */
-  counterpart?: (number | null) | Body;
+  summary?: string | null;
+  /**
+   * Usually one. Add more only when it belongs to each equally.
+   */
+  matter: (number | Matter)[];
+  /**
+   * How much of the date is known. Exact is to the minute. For a day or month, store midday Melbourne time.
+   */
+  datePrecision?: ('exact' | 'day' | 'month' | 'range' | 'unknown') | null;
+  /**
+   * When it was sent, received or made. For a range, the earliest it could be.
+   */
+  occurredAt?: string | null;
+  /**
+   * For a range only: the latest it could be.
+   */
+  occurredBy?: string | null;
+  /**
+   * Where the date comes from, such as the document itself or file metadata.
+   */
+  dateBasis?: (number | null) | Term;
+  /**
+   * When the document itself was made, if different, such as a released record.
+   */
+  documentDate?: string | null;
+  /**
+   * Between others: passed between other people, such as a released email. Published: made public, such as an article.
+   */
+  direction: 'sent' | 'received' | 'internal' | 'between-others' | 'published';
+  /**
+   * How it was sent or received. Needed for anything sent or received.
+   */
+  channel?:
+    | ('email' | 'web-form' | 'portal' | 'right-to-know' | 'message' | 'phone' | 'post' | 'in-person' | 'publication')
+    | null;
+  /**
+   * Who sent or made it.
+   */
+  from?:
+    | ({
+        relationTo: 'people';
+        value: number | Person;
+      } | null)
+    | ({
+        relationTo: 'bodies';
+        value: number | Body;
+      } | null);
+  /**
+   * Whom the sender acted for, such as "as authorised agent for".
+   */
+  onBehalfOf?:
+    | ({
+        relationTo: 'people';
+        value: number | Person;
+      } | null)
+    | ({
+        relationTo: 'bodies';
+        value: number | Body;
+      } | null);
+  /**
+   * Who it was sent to.
+   */
+  to?:
+    | (
+        | {
+            relationTo: 'people';
+            value: number | Person;
+          }
+        | {
+            relationTo: 'bodies';
+            value: number | Body;
+          }
+      )[]
+    | null;
+  /**
+   * Who was copied in.
+   */
+  cc?:
+    | (
+        | {
+            relationTo: 'people';
+            value: number | Person;
+          }
+        | {
+            relationTo: 'bodies';
+            value: number | Body;
+          }
+      )[]
+    | null;
+  /**
+   * Who was blind copied.
+   */
+  bcc?:
+    | (
+        | {
+            relationTo: 'people';
+            value: number | Person;
+          }
+        | {
+            relationTo: 'bodies';
+            value: number | Body;
+          }
+      )[]
+    | null;
   file?: (number | null) | Media;
   /**
-   * SHA-256 of the original, as 64 lowercase hex characters. Filled in from the stored file, if there is one.
+   * The email, release or bundle this sits inside, if any.
+   */
+  partOf?: (number | null) | Source;
+  /**
+   * Where it sits in that file, such as "12-14".
+   */
+  pages?: string | null;
+  contains?: {
+    docs?: (number | Source)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * SHA-256 of the original, as 64 lowercase hex characters. Filled in from the stored file, if there is one. Several sources can share one file.
    */
   sha256?: string | null;
   /**
@@ -336,6 +525,18 @@ export interface Source {
    */
   text?: string | null;
   url?: string | null;
+  /**
+   * How far the stored copy can be trusted to match the original.
+   */
+  fidelity?: (number | null) | Term;
+  /**
+   * How this copy was obtained.
+   */
+  provenanceMethod?: (number | null) | Term;
+  /**
+   * Where the copy came from: a web address or chat link.
+   */
+  provenanceLink?: string | null;
   /**
    * Each authority this cites, with the paragraph or section if it names one.
    */
@@ -355,27 +556,90 @@ export interface Source {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people".
+ */
+export interface Person {
+  id: number;
+  case?: (number | Case)[] | null;
+  /**
+   * Core: only people ticked as the case's core group can see this record.
+   */
+  audience?: ('everyone' | 'core') | null;
+  /**
+   * As the person signs or is named in the documents. Someone known only by role is a body, not a person.
+   */
+  name: string;
+  /**
+   * Other spellings or forms of the name, such as a transcript misspelling.
+   */
+  aliases?: string[] | null;
+  /**
+   * Job title as shown in the documents.
+   */
+  role?: string | null;
+  body?: (number | null) | Body;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "deadlines".
  */
 export interface Deadline {
   id: number;
   case?: (number | null) | Case;
+  /**
+   * Core: only people ticked as the case's core group can see this record.
+   */
+  audience?: ('everyone' | 'core') | null;
   summary: string;
-  matter: number | Matter;
   /**
-   * Who has to act: you, or the body.
+   * Usually one. Add more only when it belongs to each equally.
    */
-  owedBy: 'me' | 'body';
+  matter: (number | Matter)[];
   /**
-   * The source that set this deadline.
+   * Who has to act: a person in this case (you are one too), or a body.
    */
-  setBy: number | Source;
-  setOn: string;
+  owedBy:
+    | {
+        relationTo: 'people';
+        value: number | Person;
+      }
+    | {
+        relationTo: 'bodies';
+        value: number | Body;
+      };
+  /**
+   * The source that set this deadline. Leave empty when a rule sets it.
+   */
+  setBy?: (number | null) | Source;
+  /**
+   * When it was set. Required with a source.
+   */
+  setOn?: string | null;
+  /**
+   * Ticked when the due date was worked out from a rule, not stated.
+   */
+  derived?: boolean | null;
   dueOn: string;
   /**
    * The source that met it. Empty means it is still outstanding.
    */
   metBy?: (number | null) | Source;
+  /**
+   * The rule that sets the deadline, such as "s 15(5)", and any other authority it cites.
+   */
+  citations?:
+    | {
+        authority: number | Authority;
+        /**
+         * Such as "para 17" or "s 11A(5)".
+         */
+        pinpoint?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -470,6 +734,20 @@ export interface PayloadMcpApiKey {
      */
     update?: boolean | null;
   };
+  people?: {
+    /**
+     * Allow clients to find people.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create people.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update people.
+     */
+    update?: boolean | null;
+  };
   sources?: {
     /**
      * Allow clients to find sources.
@@ -481,6 +759,20 @@ export interface PayloadMcpApiKey {
     create?: boolean | null;
     /**
      * Allow clients to update sources.
+     */
+    update?: boolean | null;
+  };
+  terms?: {
+    /**
+     * Allow clients to find terms.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create terms.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update terms.
      */
     update?: boolean | null;
   };
@@ -561,6 +853,10 @@ export interface PayloadLockedDocument {
         value: number | Matter;
       } | null)
     | ({
+        relationTo: 'people';
+        value: number | Person;
+      } | null)
+    | ({
         relationTo: 'sources';
         value: number | Source;
       } | null)
@@ -571,6 +867,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'authorities';
         value: number | Authority;
+      } | null)
+    | ({
+        relationTo: 'terms';
+        value: number | Term;
       } | null)
     | ({
         relationTo: 'payload-mcp-api-keys';
@@ -638,6 +938,7 @@ export interface UsersSelect<T extends boolean = true> {
     | T
     | {
         case?: T;
+        core?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -664,6 +965,7 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   case?: T;
+  audience?: T;
   alt?: T;
   sha256?: T;
   _objectKey?: T;
@@ -686,6 +988,12 @@ export interface CasesSelect<T extends boolean = true> {
   name?: T;
   summary?: T;
   whenDeleted?: T;
+  pseudonymous?: T;
+  pseudonym?: T;
+  protectWords?: T;
+  protectedWordCount?: T;
+  forgetProtectedWords?: T;
+  protectedWordHashes?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -708,11 +1016,16 @@ export interface BodiesSelect<T extends boolean = true> {
  */
 export interface MattersSelect<T extends boolean = true> {
   case?: T;
+  audience?: T;
   reference?: T;
+  otherReferences?: T;
   title?: T;
   kind?: T;
   body?: T;
   parent?: T;
+  status?: T;
+  outcome?: T;
+  outcomeOn?: T;
   citations?:
     | T
     | {
@@ -726,20 +1039,52 @@ export interface MattersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people_select".
+ */
+export interface PeopleSelect<T extends boolean = true> {
+  case?: T;
+  audience?: T;
+  name?: T;
+  aliases?: T;
+  role?: T;
+  body?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sources_select".
  */
 export interface SourcesSelect<T extends boolean = true> {
   case?: T;
+  audience?: T;
   title?: T;
+  kind?: T;
+  summary?: T;
   matter?: T;
+  datePrecision?: T;
   occurredAt?: T;
+  occurredBy?: T;
+  dateBasis?: T;
+  documentDate?: T;
   direction?: T;
   channel?: T;
-  counterpart?: T;
+  from?: T;
+  onBehalfOf?: T;
+  to?: T;
+  cc?: T;
+  bcc?: T;
   file?: T;
+  partOf?: T;
+  pages?: T;
+  contains?: T;
   sha256?: T;
   text?: T;
   url?: T;
+  fidelity?: T;
+  provenanceMethod?: T;
+  provenanceLink?: T;
   citations?:
     | T
     | {
@@ -757,13 +1102,22 @@ export interface SourcesSelect<T extends boolean = true> {
  */
 export interface DeadlinesSelect<T extends boolean = true> {
   case?: T;
+  audience?: T;
   summary?: T;
   matter?: T;
   owedBy?: T;
   setBy?: T;
   setOn?: T;
+  derived?: T;
   dueOn?: T;
   metBy?: T;
+  citations?:
+    | T
+    | {
+        authority?: T;
+        pinpoint?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -780,6 +1134,18 @@ export interface AuthoritiesSelect<T extends boolean = true> {
   note?: T;
   citedBySources?: T;
   citedByMatters?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "terms_select".
+ */
+export interface TermsSelect<T extends boolean = true> {
+  name?: T;
+  list?: T;
+  meaning?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -827,7 +1193,21 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         create?: T;
         update?: T;
       };
+  people?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
   sources?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  terms?:
     | T
     | {
         find?: T;

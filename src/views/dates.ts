@@ -50,3 +50,21 @@ export const describeDue = (dueDay: string, today: string): string => {
   const unit = count === 1 ? 'day' : 'days'
   return days > 0 ? `${count} ${unit} left` : `${count} ${unit} overdue`
 }
+
+const monthFormat = new Intl.DateTimeFormat('en-AU', { month: 'long', timeZone, year: 'numeric' })
+
+/** When a source happened, shown only as precisely as it is known. */
+export type When = {
+  at?: null | string | undefined
+  by?: null | string | undefined
+  precision?: 'day' | 'exact' | 'month' | 'range' | 'unknown' | null | undefined
+}
+
+/** "2 Jan 2020, 11:00 am", "Thu, 2 Jan 2020", "January 2020", a range, or "Date unknown". */
+export const formatWhen = ({ at, by, precision }: When): string => {
+  if (!at || precision === 'unknown') return 'Date unknown'
+  if (precision === 'day') return formatDate(at)
+  if (precision === 'month') return monthFormat.format(new Date(at))
+  if (precision === 'range') return `${formatDate(at)} to ${by ? formatDate(by) : 'unknown'}`
+  return formatDateTime(at)
+}
