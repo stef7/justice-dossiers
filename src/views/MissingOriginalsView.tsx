@@ -40,7 +40,7 @@ export const MissingOriginalsView = async (props: AdminViewServerProps) => {
   return (
     <ViewFrame props={props} title="Missing originals">
       <p className="dossier-view__muted">
-        Sources in your cases with no stored original, oldest first. Calls and meetings aren't
+        Sources in your cases with no stored original, oldest first. Calls and meetings aren’t
         listed, as many have only notes. A recording you attach to one counts as its original.
       </p>
       {sources.length === 0 ? (
