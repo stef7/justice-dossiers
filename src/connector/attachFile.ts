@@ -1,4 +1,5 @@
-import { type PayloadRequest, ValidationError } from 'payload'
+import { ValidationError } from 'payload'
+import type { PayloadRequest } from 'payload'
 import { z } from 'zod'
 
 import { sha256Hex } from '../files/sha256'

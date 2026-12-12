@@ -1,6 +1,7 @@
 import type { Case, Matter } from '../payload-types'
 import type { PeekRef } from '../peek/shape'
-import { matterLabel, type PartyRef } from './records'
+import { matterLabel } from './records'
+import type { PartyRef } from './records'
 
 /** References to peek at, for the records these views list. */
 export const matterPeek = (matter: Pick<Matter, 'id' | 'reference' | 'title'>): PeekRef => ({

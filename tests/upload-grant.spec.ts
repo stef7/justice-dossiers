@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { signGrant, type UploadGrant, verifyGrant } from '@/uploads/grant'
+import { signGrant, verifyGrant } from '@/uploads/grant'
+import type { UploadGrant } from '@/uploads/grant'
 
 const secret = 'grant-test-secret'
 const grant = (overrides: Partial<UploadGrant> = {}): UploadGrant => ({

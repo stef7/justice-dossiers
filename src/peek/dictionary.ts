@@ -1,7 +1,8 @@
 import type { Where } from 'payload'
 
 import { matterLabel } from '../views/records'
-import { linkMentions, type MentionEntry, type TextPart, type Unplaced } from './mentions'
+import { linkMentions } from './mentions'
+import type { MentionEntry, TextPart, Unplaced } from './mentions'
 import type { PeekViewer } from './peek'
 import type { PeekRef } from './shape'
 

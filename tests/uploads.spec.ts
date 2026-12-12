@@ -6,7 +6,8 @@ import { REST_PUT } from '@payloadcms/next/routes'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import config from '@/payload.config'
-import { grantLifetimeSeconds, signGrant, type UploadGrant } from '@/uploads/grant'
+import { grantLifetimeSeconds, signGrant } from '@/uploads/grant'
+import type { UploadGrant } from '@/uploads/grant'
 
 import { testPayload } from './helpers/payload'
 

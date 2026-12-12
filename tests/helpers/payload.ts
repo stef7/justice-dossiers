@@ -1,4 +1,5 @@
-import { getPayload, type Payload } from 'payload'
+import { getPayload } from 'payload'
+import type { Payload } from 'payload'
 
 import config from '@/payload.config'
 

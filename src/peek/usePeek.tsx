@@ -1,8 +1,10 @@
 'use client'
 
-import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 
-import { isPeek, type Peek, type PeekRef } from './shape'
+import { isPeek } from './shape'
+import type { Peek, PeekRef } from './shape'
 
 /**
  * Where peeks come from and where a record opens. The admin screen uses the defaults; a public

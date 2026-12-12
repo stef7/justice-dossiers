@@ -1,4 +1,5 @@
-import { type Endpoint, type PayloadRequest, ValidationError } from 'payload'
+import { ValidationError } from 'payload'
+import type { Endpoint, PayloadRequest } from 'payload'
 
 import { sha256Hex } from '../files/sha256'
 import { verifyGrant } from './grant'

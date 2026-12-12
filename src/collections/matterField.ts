@@ -2,7 +2,8 @@ import type { RelationshipField, Validate } from 'payload'
 import { peekCell } from '../peek/cell'
 
 import type { Deadline, Source } from '../payload-types'
-import { type CheckIn, isBlank } from './checkIn'
+import { isBlank } from './checkIn'
+import type { CheckIn } from './checkIn'
 import { relationId } from '../db/relationId'
 
 /** Every matter a record belongs to must be in the record's own case. */

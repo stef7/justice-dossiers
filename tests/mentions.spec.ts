@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { linkMentions, type MentionEntry } from '@/peek/mentions'
+import { linkMentions } from '@/peek/mentions'
+import type { MentionEntry } from '@/peek/mentions'
 import type { PeekRef } from '@/peek/shape'
 
 const person: PeekRef = { id: 1, label: 'Alex Example', type: 'people' }

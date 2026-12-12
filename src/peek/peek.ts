@@ -1,7 +1,8 @@
 import type { Payload, PayloadRequest } from 'payload'
 
 import { peekRecords } from './records'
-import { isPeekType, type Peek } from './shape'
+import { isPeekType } from './shape'
+import type { Peek } from './shape'
 
 /** Who is looking. A peek is found with their access, exactly as the record itself would be. */
 export type PeekViewer = { payload: Payload; user: PayloadRequest['user'] }
