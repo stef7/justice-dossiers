@@ -41,7 +41,7 @@ const titles = async (user: User) =>
     await payload.find({ collection: 'sources', where: { case: { equals: caseId } }, ...as(user) })
   ).docs
     .map((doc) => doc.title)
-    .sort()
+    .toSorted()
 
 describe('records only the core group can see', () => {
   beforeAll(async () => {

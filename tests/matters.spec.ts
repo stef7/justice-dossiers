@@ -8,6 +8,12 @@ let payload: Payload
 let bodyId: number
 let caseId: number
 
+const unnumbered = (title: string) =>
+  payload.create({
+    collection: 'matters',
+    data: { title, kind: 'complaint', body: bodyId, case: caseId },
+  })
+
 describe('matters', () => {
   beforeAll(async () => {
     payload = await testPayload()
@@ -85,13 +91,8 @@ describe('matters', () => {
   })
 
   it('takes matters with no reference, as many as needed', async () => {
-    const make = (title: string) =>
-      payload.create({
-        collection: 'matters',
-        data: { title, kind: 'complaint', body: bodyId, case: caseId },
-      })
-    const first = await make('Unnumbered complaint')
-    const second = await make('Another unnumbered complaint')
+    const first = await unnumbered('Unnumbered complaint')
+    const second = await unnumbered('Another unnumbered complaint')
     expect(first.reference ?? null).toBeNull()
     expect(second.id).not.toBe(first.id)
     expect(matterLabel(first)).toBe(`Matter #${first.id}`)
