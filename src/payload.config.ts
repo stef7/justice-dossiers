@@ -61,7 +61,7 @@ const isCLI = process.argv.some((value) => {
 const isProduction = process.env.NODE_ENV === 'production'
 
 // Payload signs logins and keys with this secret. An empty one would make them forgeable.
-const secret = process.env.PAYLOAD_SECRET
+const secret = process.env['PAYLOAD_SECRET']
 if (!secret) throw new Error('PAYLOAD_SECRET is not set. See .env.example.')
 
 const createLog =
@@ -79,7 +79,7 @@ const createLog =
 /* oxlint-disable no-console */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion
 const cloudflareLogger = {
-  level: process.env.PAYLOAD_LOG_LEVEL || 'info',
+  level: process.env['PAYLOAD_LOG_LEVEL'] || 'info',
   trace: createLog('trace', console.debug),
   debug: createLog('debug', console.debug),
   info: createLog('info', console.log),
@@ -215,9 +215,9 @@ async function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
       // `tracing` that CloudflareContext needs. So it stays untyped, as in OpenNext's code.
       // oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return
       getPlatformProxy({
-        environment: process.env.CLOUDFLARE_ENV,
+        environment: process.env['CLOUDFLARE_ENV'],
         // Tests get their own throwaway local database, separate from `pnpm dev` data.
-        persist: process.env.VITEST ? { path: '.wrangler/test-state' } : undefined,
+        persist: process.env['VITEST'] ? { path: '.wrangler/test-state' } : undefined,
         remoteBindings: isProduction,
       } satisfies GetPlatformProxyOptions),
   )
