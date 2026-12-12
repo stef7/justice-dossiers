@@ -66,10 +66,10 @@ describe('files', () => {
       file: file('only-b'),
     })
 
-    expect(await visibleAlts(inA)).toContain('Shared by A and C')
-    expect(await visibleAlts(inC)).toContain('Shared by A and C')
-    expect(await visibleAlts(inA)).not.toContain('Only in B')
-    expect(await visibleAlts(inC)).not.toContain('Only in B')
+    await expect(visibleAlts(inA)).resolves.toContain('Shared by A and C')
+    await expect(visibleAlts(inC)).resolves.toContain('Shared by A and C')
+    await expect(visibleAlts(inA)).resolves.not.toContain('Only in B')
+    await expect(visibleAlts(inC)).resolves.not.toContain('Only in B')
   })
 
   it('refuses a file that belongs to no case', async () => {
@@ -119,29 +119,29 @@ describe('files', () => {
       data: { alt: 'First copy', case: [caseA] },
       file: file('twice'),
     })
-    expect(
-      await refusal(
+    await expect(
+      refusal(
         payload.create({
           collection: 'media',
           data: { alt: 'Second copy', case: [caseB] },
           file: { ...file('twice'), name: 'other-name.txt' },
         }),
       ),
-    ).toEqual([expect.stringMatching(/already uploaded/iu)])
+    ).resolves.toEqual([expect.stringMatching(/already uploaded/iu)])
 
     await payload.update({
       collection: 'media',
       id: first.id,
       data: { deletedAt: new Date().toISOString() },
     })
-    expect(
-      await refusal(
+    await expect(
+      refusal(
         payload.create({
           collection: 'media',
           data: { alt: 'Third copy', case: [caseA] },
           file: { ...file('twice'), name: 'third-name.txt' },
         }),
       ),
-    ).toEqual([expect.stringMatching(/already uploaded/iu)])
+    ).resolves.toEqual([expect.stringMatching(/already uploaded/iu)])
   })
 })

@@ -63,21 +63,25 @@ describe('keeping linked rows through a table rebuild', () => {
     await run('ALTER TABLE __new_zz_parent RENAME TO zz_parent')
     await restore()
 
-    expect(await all('SELECT id, parent_id FROM zz_cascade ORDER BY id')).toEqual([
+    await expect(all('SELECT id, parent_id FROM zz_cascade ORDER BY id')).resolves.toEqual([
       { id: 10, parent_id: 1 },
       { id: 11, parent_id: 2 },
     ])
-    expect(await all('SELECT id, cascade_id FROM zz_grandchild')).toEqual([
+    await expect(all('SELECT id, cascade_id FROM zz_grandchild')).resolves.toEqual([
       { id: 20, cascade_id: 10 },
     ])
-    expect(await all('SELECT id, parent_id FROM zz_optional ORDER BY id')).toEqual([
+    await expect(all('SELECT id, parent_id FROM zz_optional ORDER BY id')).resolves.toEqual([
       { id: 30, parent_id: 1 },
       { id: 31, parent_id: null },
     ])
-    expect(await all('SELECT id, parent_id FROM zz_required')).toEqual([{ id: 40, parent_id: 2 }])
-    expect(await all('SELECT id, parent_id FROM zz_blocking')).toEqual([{ id: 50, parent_id: 1 }])
-    expect(
-      await all(`SELECT name FROM sqlite_master WHERE name LIKE '\\_\\_keep%' ESCAPE '\\'`),
-    ).toEqual([])
+    await expect(all('SELECT id, parent_id FROM zz_required')).resolves.toEqual([
+      { id: 40, parent_id: 2 },
+    ])
+    await expect(all('SELECT id, parent_id FROM zz_blocking')).resolves.toEqual([
+      { id: 50, parent_id: 1 },
+    ])
+    await expect(
+      all(`SELECT name FROM sqlite_master WHERE name LIKE '\\_\\_keep%' ESCAPE '\\'`),
+    ).resolves.toEqual([])
   })
 })

@@ -85,8 +85,8 @@ describe('records only the core group can see', () => {
   })
 
   it('shows core records only to the core group', async () => {
-    expect(await titles(plain)).toEqual(['Open'])
-    expect(await titles(core)).toEqual(['Inside', 'Open', 'Secret'])
+    await expect(titles(plain)).resolves.toEqual(['Open'])
+    await expect(titles(core)).resolves.toEqual(['Inside', 'Open', 'Secret'])
   })
 
   it('hides core people, who can belong to several cases, from everyone else', async () => {
@@ -102,8 +102,8 @@ describe('records only the core group can see', () => {
           ...as(user),
         })
       ).docs.map((doc) => doc.name)
-    expect(await names(plain)).toEqual([])
-    expect(await names(core)).toEqual(['Audience Core Person'])
+    await expect(names(plain)).resolves.toEqual([])
+    await expect(names(core)).resolves.toEqual(['Audience Core Person'])
   })
 
   it('hides core records from the timeline and from what a source contains', async () => {

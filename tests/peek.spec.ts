@@ -127,8 +127,8 @@ describe('peeks at linked records', () => {
   })
 
   it('finds nothing for a core record outside the core group, as if it were not there', async () => {
-    expect(await peek(viewer(plain), 'sources', secret)).toBeUndefined()
-    expect(await peek(viewer(plain), 'sources', 999999)).toBeUndefined()
+    await expect(peek(viewer(plain), 'sources', secret)).resolves.toBeUndefined()
+    await expect(peek(viewer(plain), 'sources', 999999)).resolves.toBeUndefined()
     expect((await peek(viewer(core), 'sources', secret))?.ref.label).toBe('Peek secret')
   })
 
@@ -154,9 +154,9 @@ describe('peeks at linked records', () => {
   })
 
   it('finds nothing in a case the viewer is not on, nor for someone not signed in', async () => {
-    expect(await peek(viewer(outsider), 'matters', matterId)).toBeUndefined()
-    expect(await peek(viewer(), 'matters', matterId)).toBeUndefined()
-    expect(await peek(viewer(), 'bodies', bodyId)).toBeUndefined()
+    await expect(peek(viewer(outsider), 'matters', matterId)).resolves.toBeUndefined()
+    await expect(peek(viewer(), 'matters', matterId)).resolves.toBeUndefined()
+    await expect(peek(viewer(), 'bodies', bodyId)).resolves.toBeUndefined()
   })
 
   it('finds nothing for a record in the trash', async () => {
@@ -166,14 +166,14 @@ describe('peeks at linked records', () => {
       id: gone.id,
       data: { deletedAt: new Date().toISOString() },
     })
-    expect(await peek(viewer(plain), 'sources', gone.id)).toBeUndefined()
+    await expect(peek(viewer(plain), 'sources', gone.id)).resolves.toBeUndefined()
   })
 
   it('refuses record types it does not show and ids that are not record numbers', async () => {
-    expect(await peek(viewer(core), 'users', core.id)).toBeUndefined()
-    expect(await peek(viewer(core), 'media', 1)).toBeUndefined()
-    expect(await peek(viewer(core), 'matters', '1 or 1=1')).toBeUndefined()
-    expect(await peek(viewer(core), 'matters', -1)).toBeUndefined()
+    await expect(peek(viewer(core), 'users', core.id)).resolves.toBeUndefined()
+    await expect(peek(viewer(core), 'media', 1)).resolves.toBeUndefined()
+    await expect(peek(viewer(core), 'matters', '1 or 1=1')).resolves.toBeUndefined()
+    await expect(peek(viewer(core), 'matters', -1)).resolves.toBeUndefined()
   })
 
   it('shows a pseudonymous case by its pseudonym and never sends its protected words', async () => {
@@ -213,7 +213,7 @@ describe('the peek address', () => {
     const response = await ask(`matters/${matterId}`, token)
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
-    expect(await response.json()).toMatchObject({
+    await expect(response.json()).resolves.toMatchObject({
       ref: { label: 'PEEK-0001 · A peek request' },
     })
   })
@@ -231,7 +231,7 @@ describe('the peek address', () => {
     ] as const) {
       const response = await ask(path, auth)
       expect(response.status).toBe(404)
-      expect(await response.json()).toEqual({ error: 'Not found.' })
+      await expect(response.json()).resolves.toEqual({ error: 'Not found.' })
     }
   })
 })

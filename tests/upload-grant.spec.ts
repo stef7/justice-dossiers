@@ -19,27 +19,29 @@ const grant = (overrides: Partial<UploadGrant> = {}): UploadGrant => ({
 describe('upload grants', () => {
   it('reads back what was signed', async () => {
     const signed = grant()
-    expect(await verifyGrant(await signGrant(signed, secret), secret)).toEqual(signed)
+    await expect(verifyGrant(await signGrant(signed, secret), secret)).resolves.toEqual(signed)
   })
 
   it('refuses an expired grant', async () => {
     const token = await signGrant(grant({ expires: Math.floor(Date.now() / 1000) - 1 }), secret)
-    expect(await verifyGrant(token, secret)).toBeUndefined()
+    await expect(verifyGrant(token, secret)).resolves.toBeUndefined()
   })
 
   it('refuses a grant signed with another secret', async () => {
-    expect(await verifyGrant(await signGrant(grant(), 'other-secret'), secret)).toBeUndefined()
+    await expect(
+      verifyGrant(await signGrant(grant(), 'other-secret'), secret),
+    ).resolves.toBeUndefined()
   })
 
   it('refuses a grant whose contents were changed', async () => {
     const [, signature] = (await signGrant(grant(), secret)).split('.')
     const body = Buffer.from(JSON.stringify(grant({ size: 99 }))).toString('base64url')
-    expect(await verifyGrant(`${body}.${signature}`, secret)).toBeUndefined()
+    await expect(verifyGrant(`${body}.${signature}`, secret)).resolves.toBeUndefined()
   })
 
   it('refuses tokens that are not grants at all', async () => {
     for (const token of ['', 'abc', 'a.b.c', 'not base64.!!', '.', 'abc.a', 'a.abc']) {
-      expect(await verifyGrant(token, secret)).toBeUndefined()
+      await expect(verifyGrant(token, secret)).resolves.toBeUndefined()
     }
   })
 })

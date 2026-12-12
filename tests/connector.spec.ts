@@ -340,9 +340,9 @@ describe('connector', () => {
       )
       expect(result.body?.result?.isError).toBe(true)
       expect(text(result)).toMatch(/case/u)
-      expect(
-        await payload.count({ collection: 'media', where: { alt: { equals: 'Not my case' } } }),
-      ).toEqual({ totalDocs: 0 })
+      await expect(
+        payload.count({ collection: 'media', where: { alt: { equals: 'Not my case' } } }),
+      ).resolves.toEqual({ totalDocs: 0 })
     })
   })
 

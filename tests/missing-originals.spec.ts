@@ -128,6 +128,6 @@ describe('missing originals', () => {
 
   it('counts sources that should have an original, and recorded calls or meetings', async () => {
     // The email, the letter, the one with its file and the recorded meeting; not the bare call.
-    expect(await sourcesWithOriginals(asUser(collaborator))).toBe(4)
+    await expect(sourcesWithOriginals(asUser(collaborator))).resolves.toBe(4)
   })
 })

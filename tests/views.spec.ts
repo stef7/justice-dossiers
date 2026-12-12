@@ -154,6 +154,6 @@ describe('deadline and timeline screens', () => {
       today: '2020-02-01',
     })
     expect(timeline).toEqual([])
-    expect(await caseMatters(asUser(collaborator), theirs)).toEqual([])
+    await expect(caseMatters(asUser(collaborator), theirs)).resolves.toEqual([])
   })
 })
