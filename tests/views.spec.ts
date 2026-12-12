@@ -1,7 +1,8 @@
 import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { caseMatters, caseTimeline, outstandingDeadlines, visibleCases } from '@/views/records'
+import { caseMatters, outstandingDeadlines, visibleCases } from '@/views/records'
+import { caseTimeline } from '@/views/timeline'
 
 import { testPayload } from './helpers/payload'
 

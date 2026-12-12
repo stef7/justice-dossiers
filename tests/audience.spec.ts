@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 import type { User } from '@/payload-types'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { caseTimeline } from '@/views/records'
+import { caseTimeline } from '@/views/timeline'
 
 import { testPayload } from './helpers/payload'
 

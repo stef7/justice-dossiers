@@ -1,15 +1,16 @@
-import type { Payload, PayloadRequest, Where } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 import type { Case, Deadline, Matter, Source } from '../payload-types'
 import { channelsWithoutOriginals } from '../collections/sourceOptions'
-import { melbourneDay, type When } from './dates'
+import { melbourneDay } from './dates'
+import type { When } from './dates'
 
 /** Who is looking. Every query runs with their access, so they only see their own cases. */
 export type Viewer = { payload: Payload; user: PayloadRequest['user'] }
 
-const asViewer = ({ user }: Viewer) => ({ depth: 1, overrideAccess: false, user }) as const
+export const asViewer = ({ user }: Viewer) => ({ depth: 1, overrideAccess: false, user }) as const
 
-type MatterRef = Pick<Matter, 'id' | 'reference' | 'title'>
+export type MatterRef = Pick<Matter, 'id' | 'reference' | 'title'>
 
 /**
  * What to call a matter in a list: the body's reference, or its number here if it gave none.
@@ -23,7 +24,7 @@ type CaseRef = Pick<Case, 'id' | 'name'>
  * The matter to show for a record: the one asked for, if it is among the record's
  * matters, or else the first one listed.
  */
-const matterRef = (value: unknown, prefer?: number): MatterRef | undefined => {
+export const matterRef = (value: unknown, prefer?: number): MatterRef | undefined => {
   const matters = (Array.isArray(value) ? value : [value]).filter(
     (item): item is MatterRef => typeof item === 'object' && item !== null,
   )
@@ -35,7 +36,7 @@ const caseRef = (value: number | CaseRef | null | undefined): CaseRef | undefine
 /** Who owes a deadline, by name: a person in the case or a body. */
 export type PartyRef = { id: number; kind: 'body' | 'person'; name: string }
 
-const partyRef = (value: Deadline['owedBy'] | null | undefined): PartyRef | undefined =>
+export const partyRef = (value: Deadline['owedBy'] | null | undefined): PartyRef | undefined =>
   value && typeof value.value === 'object'
     ? {
         id: value.value.id,
@@ -45,7 +46,7 @@ const partyRef = (value: Deadline['owedBy'] | null | undefined): PartyRef | unde
     : undefined
 
 /** Deadline queries show who owes each one by name. */
-const owedByPopulate = { bodies: { name: true }, people: { name: true } } as const
+export const owedByPopulate = { bodies: { name: true }, people: { name: true } } as const
 
 export type DeadlineStatus = 'met' | 'overdue' | 'outstanding'
 
@@ -120,119 +121,6 @@ export const caseMatters = async (viewer: Viewer, caseId: number): Promise<Matte
   })
   return docs
 }
-
-export type TimelineEntry =
-  | {
-      at: null | string
-      by: null | string
-      channel: Source['channel']
-      direction: Source['direction']
-      id: number
-      kind: 'source'
-      precision: Source['datePrecision']
-      matter?: MatterRef
-      title: string
-    }
-  | {
-      at: string
-      id: number
-      kind: 'deadline'
-      matter?: MatterRef
-      owedBy?: PartyRef
-      status: DeadlineStatus
-      summary: string
-    }
-
-const matterPopulate = { matters: { reference: true, title: true } } as const
-
-/** A case's sources, as timeline entries. */
-const sourceEntries = async (viewer: Viewer, where: Where, matterId?: number) => {
-  const sources = await viewer.payload.find({
-    ...asViewer(viewer),
-    collection: 'sources',
-    pagination: false,
-    populate: matterPopulate,
-    select: {
-      channel: true,
-      datePrecision: true,
-      direction: true,
-      matter: true,
-      occurredAt: true,
-      occurredBy: true,
-      title: true,
-    },
-    where,
-  })
-  return sources.docs.map((doc): TimelineEntry => ({
-    at: doc.occurredAt ?? null,
-    by: doc.occurredBy ?? null,
-    channel: doc.channel,
-    direction: doc.direction,
-    id: doc.id,
-    kind: 'source',
-    precision: doc.datePrecision,
-    matter: matterRef(doc.matter, matterId),
-    title: doc.title,
-  }))
-}
-
-/** A case's deadlines, as timeline entries on the day they fall due. */
-const deadlineEntries = async (viewer: Viewer, where: Where, today: string, matterId?: number) => {
-  const deadlines = await viewer.payload.find({
-    ...asViewer(viewer),
-    collection: 'deadlines',
-    pagination: false,
-    populate: { ...matterPopulate, ...owedByPopulate },
-    select: { dueOn: true, matter: true, metBy: true, owedBy: true, summary: true },
-    where,
-  })
-  return deadlines.docs.map((doc): TimelineEntry => ({
-    at: doc.dueOn,
-    id: doc.id,
-    kind: 'deadline',
-    matter: matterRef(doc.matter, matterId),
-    owedBy: partyRef(doc.owedBy),
-    status: deadlineStatus(doc, today),
-    summary: doc.summary,
-  }))
-}
-
-/**
- * Oldest first, with unknown dates last. On the same moment, what happened comes before
- * what fell due.
- */
-const byTime = (a: TimelineEntry, b: TimelineEntry) =>
-  (time(a.at) === time(b.at) ? 0 : time(a.at) - time(b.at)) ||
-  Number(a.kind === 'deadline') - Number(b.kind === 'deadline')
-
-/**
- * One case's sources, and its deadlines on the day they fall due, in date order. With a matter,
- * only that matter's. Nothing is returned for a case the viewer cannot see.
- */
-export const caseTimeline = async (
-  viewer: Viewer,
-  { caseId, matterId, today }: { caseId: number; matterId?: number; today: string },
-): Promise<TimelineEntry[]> => {
-  const where: Where = {
-    and: [
-      { case: { equals: caseId } },
-      ...(matterId === undefined ? [] : ([{ matter: { equals: matterId } }] as Where[])),
-    ],
-  }
-  const [sources, deadlines] = await Promise.all([
-    sourceEntries(viewer, where, matterId),
-    deadlineEntries(viewer, where, today, matterId),
-  ])
-  return [...sources, ...deadlines].toSorted(byTime)
-}
-
-/** A moment to sort by: an unknown one sorts after every known one. */
-const time = (at: null | string) => (at ? Date.parse(at) : Number.POSITIVE_INFINITY)
-
-/**
- * Channels where an original is optional: a call or a meeting often has only notes, but a
- * recording can still be attached to its source, and then counts as a stored original.
- */
 
 /** How many of the viewer's sources have, or should have, an original: calls and meetings count once a recording is attached. */
 export const sourcesWithOriginals = async (viewer: Viewer): Promise<number> =>
