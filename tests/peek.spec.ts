@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import config from '@/payload.config'
 
 import { peek } from '@/peek/peek'
-import type { PeekRef } from '@/peek/shape'
+import type { PeekFact, PeekRef } from '@/peek/shape'
 
 import { testPayload } from './helpers/payload'
 
@@ -39,7 +39,7 @@ const source = (title: string, data: Record<string, unknown> = {}) =>
       direction: 'received',
       channel: 'email',
       ...data,
-    } as never,
+    },
   })
 
 const user = (email: string, cases: { case: number; core?: boolean }[]) =>
@@ -48,8 +48,10 @@ const user = (email: string, cases: { case: number; core?: boolean }[]) =>
     data: { email, password: 'a-long-test-password', cases },
   })
 
-const refsIn = (facts: { label: string }[], label: string): PeekRef[] =>
-  (facts.find((fact) => fact.label === label) as { refs?: PeekRef[] } | undefined)?.refs ?? []
+const refsIn = (facts: PeekFact[], label: string): PeekRef[] => {
+  const fact = facts.find((item) => item.label === label)
+  return fact && 'refs' in fact ? fact.refs : []
+}
 
 beforeAll(async () => {
   payload = await testPayload()
@@ -142,7 +144,7 @@ describe('peeks at linked records', () => {
         setOn: '2020-01-02T00:00:00.000Z',
         metBy: secret,
         case: caseId,
-      } as never,
+      },
     })
     const plainPeek = await peek(viewer(plain), 'deadlines', deadline.id)
     expect(plainPeek?.facts.map((fact) => fact.label)).not.toContain('Met by')
@@ -182,7 +184,7 @@ describe('peeks at linked records', () => {
         pseudonymous: true,
         pseudonym: 'X Y',
         protectWords: ['Peek Protected'],
-      } as never,
+      },
     })
     const owner = { ...core, allCases: true }
     const seen = await peek(viewer(owner), 'cases', guarded.id)
@@ -211,9 +213,9 @@ describe('the peek address', () => {
     const response = await ask(`matters/${matterId}`, token)
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
-    expect(((await response.json()) as { ref: { label: string } }).ref.label).toBe(
-      'PEEK-0001 · A peek request',
-    )
+    expect(await response.json()).toMatchObject({
+      ref: { label: 'PEEK-0001 · A peek request' },
+    })
   })
 
   it('answers anything hidden, missing or asked for without signing in with the same 404', async () => {

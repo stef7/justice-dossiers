@@ -1,17 +1,13 @@
-import type { Payload } from 'payload'
-
 import type {
-  Authority,
-  Body,
-  Case,
-  Deadline,
-  Matter,
-  Person,
-  Source,
-  Term,
-} from '../payload-types'
+  Payload,
+  TransformCollectionWithSelect,
+  SelectType,
+  TypedCollectionSelect,
+} from 'payload'
+
 import { deadlineStatus, matterLabel } from '../views/records'
 import { formatDay, formatWhen, melbourneDay } from '../views/dates'
+import type { PeekViewer } from './peek'
 import type { Peek, PeekFact, PeekRef, PeekType } from './shape'
 
 /** The fields that name a record of each type, which is all a reference to it needs. */
@@ -26,34 +22,41 @@ export const labelFields = {
   terms: { name: true },
 } as const satisfies Record<PeekType, Record<string, true>>
 
-type Named = Record<string, unknown> & { id: number }
+/** Any record, as Payload returns it: an object with an id. */
+type Named = object & { id: number }
+
+/** A text field of a record, if it has one. */
+const textOf = (doc: object, field: 'citation' | 'name' | 'reference' | 'summary' | 'title') => {
+  const value: unknown = Object.getOwnPropertyDescriptor(doc, field)?.value
+  return typeof value === 'string' ? value : undefined
+}
 
 /** What to call a record when another record refers to it. */
 const labelOf = (type: PeekType, doc: Named): string => {
   switch (type) {
     case 'authorities':
-      return String(doc.citation ?? '')
+      return textOf(doc, 'citation') ?? ''
     case 'deadlines':
-      return String(doc.summary ?? '')
-    case 'matters': {
-      const matter = doc as unknown as Pick<Matter, 'id' | 'reference' | 'title'>
-      return `${matterLabel(matter)} · ${matter.title}`
-    }
+      return textOf(doc, 'summary') ?? ''
+    case 'matters':
+      return `${matterLabel({ id: doc.id, reference: textOf(doc, 'reference') })} · ${textOf(doc, 'title') ?? ''}`
     case 'sources':
-      return String(doc.title ?? '')
+      return textOf(doc, 'title') ?? ''
     default:
-      return String(doc.name ?? '')
+      return textOf(doc, 'name') ?? ''
   }
 }
+
+/** A related record that was fetched, rather than left as a bare id. */
+const isNamed = (value: unknown): value is Named =>
+  typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'number'
 
 /**
  * A reference to a related record, or nothing if it was not filled in. A related record the
  * viewer may not read comes back as a bare id, and is left out: a peek never hints at it.
  */
 export const refOf = (type: PeekType, value: unknown): PeekRef | undefined =>
-  value && typeof value === 'object' && 'id' in value
-    ? { id: (value as Named).id, label: labelOf(type, value as Named), type }
-    : undefined
+  isNamed(value) ? { id: value.id, label: labelOf(type, value), type } : undefined
 
 /** References to a list of related records of one type. */
 const refsOf = (type: PeekType, values: unknown): PeekRef[] =>
@@ -73,10 +76,9 @@ const partyRefs = (values: Party | Party[]): PeekRef[] =>
 const facts = (...all: (PeekFact | false | null | undefined | '')[]): PeekFact[] =>
   all.filter(
     (fact): fact is PeekFact =>
-      Boolean(fact) &&
-      ('refs' in (fact as PeekFact)
-        ? (fact as { refs: PeekRef[] }).refs.length > 0
-        : Boolean((fact as { text: string }).text)),
+      typeof fact === 'object' &&
+      fact !== null &&
+      ('refs' in fact ? fact.refs.length > 0 : Boolean(fact.text)),
   )
 
 const text = (label: string, value: unknown): PeekFact | undefined =>
@@ -109,18 +111,49 @@ const excerptOf = (value: unknown): string | undefined => {
   return `${trimmed.slice(0, 300).replace(/\s+\S*$/, '')}…`
 }
 
-type Builder<T> = (doc: T, payload: Payload) => Omit<Peek, 'ref'>
+/** How to peek at one record type. */
+export type PeekRecord = {
+  find: (viewer: PeekViewer, id: number) => Promise<Peek | undefined>
+}
+
+/** How one record type is peeked at: the fields read, and how they are shown. */
+const record = <K extends PeekType, S extends TypedCollectionSelect[K] & SelectType>(
+  collection: K,
+  select: S,
+  build: (
+    doc: TransformCollectionWithSelect<K, S>,
+    viewer: PeekViewer,
+  ) => Omit<Peek, 'ref'> | Promise<Omit<Peek, 'ref'>>,
+): PeekRecord => ({
+  /** The peek at one record, found with the viewer's own access, or nothing. */
+  find: async (viewer: PeekViewer, id: number): Promise<Peek | undefined> => {
+    const doc = await viewer.payload
+      .findByID({
+        collection,
+        depth: 1,
+        disableErrors: true,
+        id,
+        overrideAccess: false,
+        // Related records are fetched with the same access, and only the fields that name them.
+        populate: labelFields,
+        select,
+        user: viewer.user,
+      })
+      .catch(() => null)
+    return doc ? { ref: selfRef(collection, doc), ...(await build(doc, viewer)) } : undefined
+  },
+})
 
 /**
  * For each record type: the fields a peek reads, and how they are shown. A field that is not
  * listed here is never sent, so adding a field to a record type never adds it to its peek.
+ * Each list includes the fields that name the record, for the peek's heading.
  */
-export const peekRecords: {
-  [K in PeekType]: { select: Record<string, true>; build: Builder<never> }
-} = {
-  authorities: {
-    select: { citation: true, kind: true, note: true, title: true, url: true },
-    build: ((doc: Authority, payload) => ({
+export const peekRecords: Record<PeekType, PeekRecord> = {
+  authorities: record(
+    'authorities',
+    { citation: true, kind: true, note: true, title: true, url: true },
+    (doc, { payload }) => ({
       kind: 'Authority',
       gist: doc.title ?? undefined,
       facts: facts(
@@ -128,42 +161,42 @@ export const peekRecords: {
         text('Link', doc.url),
       ),
       excerpt: excerptOf(doc.note),
-    })) as Builder<never>,
-  },
-  bodies: {
-    select: { kind: true, name: true, shortName: true },
-    build: ((doc: Body, payload) => ({
-      kind: 'Body',
-      gist: doc.shortName ?? undefined,
-      facts: facts(text('Kind', optionLabel(payload, 'bodies', 'kind', doc.kind))),
-    })) as Builder<never>,
-  },
-  cases: {
-    select: { name: true, pseudonym: true, pseudonymous: true, summary: true },
-    build: ((doc: Case) => ({
+    }),
+  ),
+  bodies: record('bodies', { kind: true, name: true, shortName: true }, (doc, { payload }) => ({
+    kind: 'Body',
+    gist: doc.shortName ?? undefined,
+    facts: facts(text('Kind', optionLabel(payload, 'bodies', 'kind', doc.kind))),
+  })),
+  cases: record(
+    'cases',
+    { name: true, pseudonym: true, pseudonymous: true, summary: true },
+    (doc) => ({
       kind: 'Case',
       facts: facts(doc.pseudonymous && text('Runs under the pseudonym', doc.pseudonym)),
       excerpt: excerptOf(doc.summary),
-    })) as Builder<never>,
-  },
-  deadlines: {
-    select: { dueOn: true, matter: true, metBy: true, owedBy: true, setBy: true, summary: true },
-    build: ((doc: Deadline) => {
-      const status = deadlineStatus(doc, melbourneDay(new Date()))
-      return {
-        kind: 'Deadline',
-        facts: facts(
-          text('Due', `${formatDay(melbourneDay(doc.dueOn))} (${status})`),
-          refs('Owed by', partyRefs(doc.owedBy as Party)),
-          refs('Matters', refsOf('matters', doc.matter)),
-          refs('Set by', refsOf('sources', doc.setBy)),
-          refs('Met by', refsOf('sources', doc.metBy)),
+    }),
+  ),
+  deadlines: record(
+    'deadlines',
+    { dueOn: true, matter: true, metBy: true, owedBy: true, setBy: true, summary: true },
+    (doc) => ({
+      kind: 'Deadline',
+      facts: facts(
+        text(
+          'Due',
+          `${formatDay(melbourneDay(doc.dueOn))} (${deadlineStatus(doc, melbourneDay(new Date()))})`,
         ),
-      }
-    }) as Builder<never>,
-  },
-  matters: {
-    select: {
+        refs('Owed by', partyRefs(doc.owedBy)),
+        refs('Matters', refsOf('matters', doc.matter)),
+        refs('Set by', refsOf('sources', doc.setBy)),
+        refs('Met by', refsOf('sources', doc.metBy)),
+      ),
+    }),
+  ),
+  matters: record(
+    'matters',
+    {
       body: true,
       kind: true,
       outcome: true,
@@ -173,7 +206,7 @@ export const peekRecords: {
       status: true,
       title: true,
     },
-    build: ((doc: Matter, payload) => ({
+    (doc, { payload }) => ({
       kind: 'Matter',
       gist: doc.title,
       facts: facts(
@@ -184,21 +217,19 @@ export const peekRecords: {
         refs('Outcome', refsOf('terms', doc.outcome)),
         doc.outcomeOn && text('Outcome on', formatDay(melbourneDay(doc.outcomeOn))),
       ),
-    })) as Builder<never>,
-  },
-  people: {
-    select: { aliases: true, body: true, name: true, role: true },
-    build: ((doc: Person) => ({
-      kind: 'Person',
-      gist: doc.role ?? undefined,
-      facts: facts(
-        text('Also known as', (doc.aliases ?? []).join(', ')),
-        refs('With', refsOf('bodies', doc.body)),
-      ),
-    })) as Builder<never>,
-  },
-  sources: {
-    select: {
+    }),
+  ),
+  people: record('people', { aliases: true, body: true, name: true, role: true }, (doc) => ({
+    kind: 'Person',
+    gist: doc.role ?? undefined,
+    facts: facts(
+      text('Also known as', (doc.aliases ?? []).join(', ')),
+      refs('With', refsOf('bodies', doc.body)),
+    ),
+  })),
+  sources: record(
+    'sources',
+    {
       channel: true,
       datePrecision: true,
       direction: true,
@@ -212,7 +243,7 @@ export const peekRecords: {
       title: true,
       to: true,
     },
-    build: ((doc: Source, payload) => ({
+    (doc, { payload }) => ({
       kind: 'Source',
       facts: facts(
         text(
@@ -222,23 +253,20 @@ export const peekRecords: {
         refs('Kind', refsOf('terms', doc.kind)),
         text('Direction', optionLabel(payload, 'sources', 'direction', doc.direction)),
         text('Channel', optionLabel(payload, 'sources', 'channel', doc.channel)),
-        refs('From', partyRefs(doc.from as Party)),
-        refs('To', partyRefs((doc.to ?? []) as Party[])),
+        refs('From', partyRefs(doc.from)),
+        refs('To', partyRefs(doc.to ?? [])),
         refs('Matters', refsOf('matters', doc.matter)),
         refs('Part of', refsOf('sources', doc.partOf)),
       ),
       excerpt: excerptOf(doc.summary),
-    })) as Builder<never>,
-  },
-  terms: {
-    select: { list: true, meaning: true, name: true },
-    build: ((doc: Term, payload) => ({
-      kind: 'Term',
-      gist: optionLabel(payload, 'terms', 'list', doc.list),
-      facts: [],
-      excerpt: excerptOf(doc.meaning),
-    })) as Builder<never>,
-  },
+    }),
+  ),
+  terms: record('terms', { list: true, meaning: true, name: true }, (doc, { payload }) => ({
+    kind: 'Term',
+    gist: optionLabel(payload, 'terms', 'list', doc.list),
+    facts: [],
+    excerpt: excerptOf(doc.meaning),
+  })),
 }
 
 /** The record's own reference, the heading of its peek. */
