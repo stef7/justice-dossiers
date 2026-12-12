@@ -42,8 +42,9 @@ export const accessAuth =
     })
 
     const email = accessEmail(claims)
-    const owner = settings.user as unknown as { email?: string } | undefined
-    if (email && owner?.email?.toLowerCase() !== email) {
+    const owner = settings.user
+    const ownerEmail = owner.collection === 'users' ? owner.email : undefined
+    if (email && ownerEmail?.toLowerCase() !== email) {
       throw refuse(`The key in "${keyHeader}" belongs to another account.`)
     }
     return settings
