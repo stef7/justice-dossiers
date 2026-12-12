@@ -27,14 +27,11 @@
   },
   // Read by scripts/cloudflare-resources.sh when it first creates the database and bucket:
   // "location_hint": "oc"
-  // The first database, in another region. Its data was copied into this one. Remove this line,
-  // and then that database, once the move has worked.
-  // "copy_from_database": "dossiers"
   "d1_databases": [
     {
       "binding": "D1",
       "database_id": "DATABASE_ID",
-      "database_name": "dossiers-oc",
+      "database_name": "dossiers",
       "remote": true,
     },
   ],
@@ -48,7 +45,7 @@
   "r2_buckets": [
     {
       "binding": "R2",
-      "bucket_name": "dossiers-oc",
+      "bucket_name": "dossiers",
     },
     // Create a R2 binding with the binding name "NEXT_INC_CACHE_R2_BUCKET"
     // {
