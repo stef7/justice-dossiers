@@ -41,7 +41,7 @@ export const grantLifetimeSeconds = 15 * 60
 const encoder = new TextEncoder()
 
 const toBase64Url = (bytes: Uint8Array) =>
-  btoa(String.fromCharCode(...bytes))
+  btoa(String.fromCodePoint(...bytes))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/u, '')
@@ -50,7 +50,7 @@ const fromBase64Url = (text: string): Uint8Array<ArrayBuffer> | undefined => {
   if (!/^[A-Za-z0-9_-]*$/u.test(text)) return undefined
   try {
     const binary = atob(text.replaceAll('-', '+').replaceAll('_', '/'))
-    return Uint8Array.from(binary, (char) => char.charCodeAt(0))
+    return Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0)
   } catch {
     return undefined
   }
