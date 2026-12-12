@@ -115,7 +115,7 @@ export async function keepLinkedRows(db: DB, rebuilt: string[]): Promise<() => P
       const before = await columns(db, keepName(table))
       const shared = now
         .filter((c) => before.includes(c))
-        .map(quote)
+        .map((name) => quote(name))
         .join(', ')
       await db.run(
         sql.raw(

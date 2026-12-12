@@ -7,7 +7,7 @@ import { relationId } from '../db/relationId'
 
 /** Every matter a record belongs to must be in the record's own case. */
 const inSameCase: CheckIn<Deadline | Source, Validate> = async (value, { req, siblingData }) => {
-  const ids = (Array.isArray(value) ? value : value ? [value] : []).map(relationId)
+  const ids = (Array.isArray(value) ? value : value ? [value] : []).map((item) => relationId(item))
   if (ids.length === 0) return 'At least one matter is required.'
   const caseId = relationId(siblingData.case)
   for (const id of ids) {

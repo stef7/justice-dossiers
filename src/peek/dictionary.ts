@@ -76,7 +76,7 @@ export const citedActs = async (
   source: Citing & { matter?: unknown },
 ): Promise<PeekRef[]> => {
   const matterIds = (Array.isArray(source.matter) ? source.matter : [source.matter])
-    .map(idOf)
+    .map((value) => idOf(value))
     .filter((id) => id !== undefined)
   const matters =
     matterIds.length > 0
