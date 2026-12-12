@@ -1,4 +1,5 @@
 import type { CollectionConfig, TextFieldSingleValidation } from 'payload'
+import { text } from 'payload/shared'
 
 import { isOwner } from '../access/owner'
 import { signedInOnly } from '../access/signedIn'
@@ -12,8 +13,8 @@ export const Cases: CollectionConfig = {
   access: signedInOnly({ shared: true }),
   admin: { useAsTitle: 'name' },
   fields: [
-    { name: 'name', type: 'text', required: true, unique: true },
-    { name: 'summary', type: 'textarea' },
+    { name: 'name', type: 'text', maxLength: 80, required: true, unique: true },
+    { name: 'summary', type: 'textarea', maxLength: 600 },
     {
       name: 'whenDeleted',
       type: 'radio',
@@ -40,10 +41,11 @@ export const Cases: CollectionConfig = {
         condition: (data) => Boolean(data?.pseudonymous),
         description: 'The name the case runs under, such as initials.',
       },
-      validate: ((value, { siblingData }) =>
-        (siblingData as { pseudonymous?: boolean }).pseudonymous && !value
+      maxLength: 40,
+      validate: ((value, options) =>
+        (options.siblingData as { pseudonymous?: boolean }).pseudonymous && !value
           ? 'Give the pseudonym the case runs under.'
-          : true) satisfies TextFieldSingleValidation,
+          : text(value, options)) satisfies TextFieldSingleValidation,
     },
     {
       name: 'protectWords',

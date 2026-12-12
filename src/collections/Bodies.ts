@@ -12,7 +12,7 @@ export const Bodies: CollectionConfig = {
   access: signedInOnly({ shared: true }),
   admin: { useAsTitle: 'name' },
   fields: [
-    { name: 'name', type: 'text', required: true, unique: true },
+    { name: 'name', type: 'text', maxLength: 120, required: true, unique: true },
     {
       name: 'kind',
       type: 'select',
@@ -27,7 +27,7 @@ export const Bodies: CollectionConfig = {
       ],
       required: true,
     },
-    { name: 'shortName', type: 'text' },
+    { name: 'shortName', type: 'text', maxLength: 40 },
   ],
   trash: true,
   versions: keepAllVersions,

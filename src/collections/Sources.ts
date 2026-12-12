@@ -1,5 +1,9 @@
-import type { CollectionConfig, SelectFieldSingleValidation } from 'payload'
-import { select } from 'payload/shared'
+import type {
+  CollectionConfig,
+  SelectFieldSingleValidation,
+  TextFieldSingleValidation,
+} from 'payload'
+import { select, text } from 'payload/shared'
 
 import type { Source } from '../payload-types'
 
@@ -24,7 +28,7 @@ export const Sources: CollectionConfig = {
   },
   fields: [
     audienceField,
-    { name: 'title', type: 'text', required: true },
+    { name: 'title', type: 'text', maxLength: 150, required: true },
     termField(
       'kind',
       'source-kind',
@@ -150,7 +154,7 @@ export const Sources: CollectionConfig = {
       type: 'textarea',
       admin: { description: 'The full text, exactly as written.' },
     },
-    { name: 'url', type: 'text' },
+    { name: 'url', type: 'text', maxLength: 2048 },
     termField(
       'fidelity',
       'fidelity',
@@ -161,8 +165,11 @@ export const Sources: CollectionConfig = {
       name: 'provenanceLink',
       type: 'text',
       admin: { description: 'Where the copy came from: a web address or chat link.' },
-      validate: (value: null | string | undefined) =>
-        !value || /^https?:\/\/\S+$/.test(value) || 'Must be a web address starting with http.',
+      maxLength: 2048,
+      validate: ((value, options) =>
+        !value || /^https?:\/\/\S+$/.test(value)
+          ? text(value, options)
+          : 'Must be a web address starting with http.') satisfies TextFieldSingleValidation,
     },
     citations,
   ],

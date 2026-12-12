@@ -12,6 +12,7 @@ export const Authorities: CollectionConfig = {
     {
       name: 'citation',
       type: 'text',
+      maxLength: 120,
       admin: { description: 'The citation exactly as it should appear when cited.' },
       required: true,
       unique: true,
@@ -22,9 +23,9 @@ export const Authorities: CollectionConfig = {
       options: ['legislation', 'decision', 'guideline', 'other'],
       required: true,
     },
-    { name: 'title', type: 'text' },
-    { name: 'url', type: 'text' },
-    { name: 'note', type: 'textarea' },
+    { name: 'title', type: 'text', maxLength: 150 },
+    { name: 'url', type: 'text', maxLength: 2048 },
+    { name: 'note', type: 'textarea', maxLength: 500 },
     {
       name: 'citedBySources',
       type: 'join',

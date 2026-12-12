@@ -22,6 +22,7 @@ export const citations: Field = {
         {
           name: 'pinpoint',
           type: 'text',
+          maxLength: 40,
           admin: {
             description: 'Such as "para 17" or "s 11A(5)".',
             width: '30%',

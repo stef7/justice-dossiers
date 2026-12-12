@@ -1,5 +1,7 @@
 import type { CollectionConfig, RelationshipField, TextFieldSingleValidation, Where } from 'payload'
 
+import { text } from 'payload/shared'
+
 import { signedInOnly } from '../access/signedIn'
 import { keepAllVersions } from './history'
 
@@ -26,11 +28,15 @@ export const Terms: CollectionConfig = {
     {
       name: 'name',
       type: 'text',
+      maxLength: 60,
       required: true,
       // The database refuses a repeat too, but with an unreadable message.
-      validate: (async (value, { id, req, siblingData }) => {
+      validate: (async (value, options) => {
+        const { id, req, siblingData } = options
         const list = (siblingData as { list?: string }).list
         if (!value) return 'Required.'
+        const basic = text(value, options)
+        if (basic !== true) return basic
         if (!list) return true
         const found = await req.payload.find({
           collection: 'terms',
