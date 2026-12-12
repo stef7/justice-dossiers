@@ -66,8 +66,8 @@ jobs:
           script: |
             const { experimental_readRawConfig } = require('wrangler')
             const { rawConfig } = experimental_readRawConfig({ config: 'wrangler.jsonc' })
-            const from = rawConfig.d1_databases[0].database_name
-            const bucket = rawConfig.r2_buckets[0].bucket_name
+            const [{ database_name: from }] = rawConfig.d1_databases
+            const [{ bucket_name: bucket }] = rawConfig.r2_buckets
             require('node:assert').ok(from && bucket)
             const { LOCATION } = process.env
             for (const [name, value] of Object.entries({ FROM: from, TO: `${from}-${LOCATION}`, BUCKET: `${bucket}-${LOCATION}` })) {
