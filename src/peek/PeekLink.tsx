@@ -75,9 +75,9 @@ export const loadPeek = (
 export const usePeek = (ref: Pick<PeekRef, 'id' | 'type'>, wanted = true) => {
   const { endpoint } = useContext(Settings)
   const { id, type } = ref
-  const [peek, setPeek] = useState<Peek | null | undefined>(undefined)
+  const [peek, setPeek] = useState<Peek | null>()
   useEffect(() => {
-    if (!wanted) return undefined
+    if (!wanted) return
     let current = true
     void loadPeek(endpoint, { id, type }).then((found) => {
       if (current) setPeek(found)
@@ -150,7 +150,7 @@ export const PeekLink = ({
   }
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
-    if (!open) return undefined
+    if (!open) return
     const close = () => {
       setOpen(false)
       if (anchor.current?.parentElement?.contains(document.activeElement)) anchor.current.focus()
