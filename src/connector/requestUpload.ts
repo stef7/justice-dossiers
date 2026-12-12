@@ -14,7 +14,7 @@ const parameters = z.object({
   mimeType: z.string().min(1).describe('The MIME type, such as application/pdf.'),
   sha256: z
     .string()
-    .regex(/^[0-9a-fA-F]{64}$/)
+    .regex(/^[0-9a-fA-F]{64}$/u)
     .describe('SHA-256 of the file, as 64 hex characters.'),
   size: z.number().int().describe('The file size in bytes.'),
 })

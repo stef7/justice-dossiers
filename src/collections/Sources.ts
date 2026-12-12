@@ -140,7 +140,7 @@ export const Sources: CollectionConfig = {
       },
       index: true,
       validate: (value: null | string | undefined) =>
-        !value || /^[0-9a-f]{64}$/.test(value) || 'Must be 64 lowercase hex characters.',
+        !value || /^[0-9a-f]{64}$/u.test(value) || 'Must be 64 lowercase hex characters.',
     },
     {
       name: 'text',
@@ -166,7 +166,7 @@ export const Sources: CollectionConfig = {
       admin: { description: 'Where the copy came from: a web address or chat link.' },
       maxLength: 2048,
       validate: ((value, options) =>
-        !value || /^https?:\/\/\S+$/.test(value)
+        !value || /^https?:\/\/\S+$/u.test(value)
           ? text(value, options)
           : 'Must be a web address starting with http.') satisfies TextFieldSingleValidation,
     },

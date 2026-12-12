@@ -94,7 +94,7 @@ describe('people', () => {
 
   it('refuses a person from another case', async () => {
     const outsider = await person('Outsider Person', [caseB])
-    await expect(source({ to: [{ relationTo: 'people', value: outsider }] })).rejects.toThrow(/To/)
+    await expect(source({ to: [{ relationTo: 'people', value: outsider }] })).rejects.toThrow(/To/u)
   })
 
   it('refuses a person from another case added later', async () => {
@@ -106,7 +106,7 @@ describe('people', () => {
         id: created.id,
         data: { cc: [{ relationTo: 'people', value: outsider }] },
       }),
-    ).rejects.toThrow(/Cc/)
+    ).rejects.toThrow(/Cc/u)
   })
 
   it('accepts a person who belongs to several cases', async () => {
@@ -122,6 +122,6 @@ describe('people', () => {
   it('refuses a person with no name', async () => {
     await expect(
       payload.create({ collection: 'people', data: { case: [caseA] } as never }),
-    ).rejects.toThrow(/Name/)
+    ).rejects.toThrow(/Name/u)
   })
 })

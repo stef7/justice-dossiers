@@ -118,11 +118,11 @@ describe('deadlines', () => {
           dueOn: '2020-01-01T00:00:00.000Z',
         },
       }),
-    ).rejects.toThrow(/due/i)
+    ).rejects.toThrow(/due/iu)
   })
 
   it('refuses a deadline with neither a source nor a rule that set it', async () => {
-    await expect(deadline({ setBy: undefined, setOn: undefined })).rejects.toThrow(/Set By/)
+    await expect(deadline({ setBy: undefined, setOn: undefined })).rejects.toThrow(/Set By/u)
   })
 
   it('accepts a deadline set by a cited rule, marked as worked out', async () => {
@@ -137,13 +137,13 @@ describe('deadlines', () => {
   })
 
   it('refuses a source that set a deadline without the date it set it', async () => {
-    await expect(deadline({ setOn: undefined })).rejects.toThrow(/Set On/)
+    await expect(deadline({ setOn: undefined })).rejects.toThrow(/Set On/u)
   })
 
   it('refuses a deadline nobody owes, or one owed by a person from another case', async () => {
-    await expect(deadline({ owedBy: undefined })).rejects.toThrow(/Owed By/)
+    await expect(deadline({ owedBy: undefined })).rejects.toThrow(/Owed By/u)
     await expect(deadline({ owedBy: { relationTo: 'people', value: stranger } })).rejects.toThrow(
-      /Owed By/,
+      /Owed By/u,
     )
   })
 })

@@ -61,7 +61,7 @@ describe('matter status and outcome, and new body kinds', () => {
 
   it('refuses an outcome date with no outcome', async () => {
     await expect(matter('STA-0003', { outcomeOn: '2020-03-01T00:00:00.000Z' })).rejects.toThrow(
-      /Outcome On/,
+      /Outcome On/u,
     )
   })
 
@@ -70,7 +70,7 @@ describe('matter status and outcome, and new body kinds', () => {
       collection: 'terms',
       data: { list: 'source-kind', name: 'Status test kind' },
     })
-    await expect(matter('STA-0004', { outcome: kind.id })).rejects.toThrow(/Outcome/)
+    await expect(matter('STA-0004', { outcome: kind.id })).rejects.toThrow(/Outcome/u)
   })
 
   it('accepts a related entity as a body', async () => {

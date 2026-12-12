@@ -22,7 +22,7 @@ export const shortestPhrase = 3
 /** "s 15", "s. 15(5)(b)", "section 24AB(6)", "ss 27": a section of an Act. */
 const section = String.raw`\b(?:ss?\.?|sections?)\s+(?<number>\d+[A-Z]{0,3}(?:\([0-9A-Za-z]{1,4}\))*)`
 
-const escape = (value: string) => value.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const escape = (value: string) => value.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 const letterOrDigit = String.raw`[\p{L}\p{N}]`
 
 const sameRecord = (a: PeekRef, b: PeekRef) => a.type === b.type && a.id === b.id
@@ -42,7 +42,7 @@ export const linkMentions = (
 ): { parts: TextPart[]; unplaced: Unplaced[] } => {
   const byPhrase = new Map<string, PeekRef[]>()
   for (const { phrase, ref } of entries) {
-    const key = phrase.trim().replaceAll(/\s+/g, ' ')
+    const key = phrase.trim().replaceAll(/\s+/gu, ' ')
     if (key.length < shortestPhrase) continue
     const refs = byPhrase.get(key) ?? []
     if (!refs.some((known) => sameRecord(known, ref))) refs.push(ref)
@@ -74,7 +74,7 @@ export const linkMentions = (
         unplaced.push({ reason: acts.length > 0 ? 'several-acts' : 'no-act', text: words })
       }
     } else {
-      const refs = byPhrase.get(words.replaceAll(/\s+/g, ' ')) ?? []
+      const refs = byPhrase.get(words.replaceAll(/\s+/gu, ' ')) ?? []
       if (refs.length === 1) ref = refs[0]
       else unplaced.push({ reason: 'ambiguous', text: words })
     }

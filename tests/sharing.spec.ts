@@ -60,11 +60,11 @@ describe('sharing between matters, sources and files', () => {
   })
 
   it('refuses a matter from another case', async () => {
-    await expect(source({ matter: [first, elsewhere] })).rejects.toThrow(/Matter/)
+    await expect(source({ matter: [first, elsewhere] })).rejects.toThrow(/Matter/u)
   })
 
   it('refuses a source with no matter', async () => {
-    await expect(source({ matter: [] })).rejects.toThrow(/Matter/)
+    await expect(source({ matter: [] })).rejects.toThrow(/Matter/u)
   })
 
   it('lets one deadline belong to two matters', async () => {
@@ -102,10 +102,10 @@ describe('sharing between matters, sources and files', () => {
     const inner = await source({ title: 'Inner', partOf: outer.id })
     await expect(
       payload.update({ collection: 'sources', id: outer.id, data: { partOf: outer.id } }),
-    ).rejects.toThrow(/Part Of/)
+    ).rejects.toThrow(/Part Of/u)
     await expect(
       payload.update({ collection: 'sources', id: outer.id, data: { partOf: inner.id } }),
-    ).rejects.toThrow(/Part Of/)
+    ).rejects.toThrow(/Part Of/u)
   })
 
   it('lets several sources share one file', async () => {

@@ -29,7 +29,7 @@ const call = async (method: string, params: object, apiKey: string | null = key)
     { params: Promise.resolve({ slug: ['mcp'] }) },
   )
   const text = await response.text()
-  const json = text.match(/^data: (.*)$/m)?.[1] ?? text
+  const json = text.match(/^data: (.*)$/mu)?.[1] ?? text
   return { body: json ? JSON.parse(json) : null, status: response.status }
 }
 
@@ -73,7 +73,7 @@ describe('connector', () => {
     const names: string[] = result.body.result.tools.map((t: { name: string }) => t.name)
     expect(names).toEqual(expect.arrayContaining(['findBodies', 'createBodies', 'updateBodies']))
     expect(names).toContain('findHistory')
-    expect(names.filter((name) => /delete/i.test(name))).toEqual([])
+    expect(names.filter((name) => /delete/iu.test(name))).toEqual([])
   })
 
   it('marks finding tools read-only and creating or updating tools as writes', async () => {
@@ -94,7 +94,7 @@ describe('connector', () => {
 
   it('creates a valid record', async () => {
     const result = await tool('createBodies', { kind: 'agency', name: 'Connector Test Agency' })
-    expect(text(result)).toMatch(/Connector Test Agency/)
+    expect(text(result)).toMatch(/Connector Test Agency/u)
     const found = await payload.find({
       collection: 'bodies',
       where: { name: { equals: 'Connector Test Agency' } },
@@ -104,7 +104,7 @@ describe('connector', () => {
 
   it('refuses an invalid record, exactly as the admin screen would', async () => {
     const result = await tool('createBodies', { kind: 'club', name: 'Connector Test Club' })
-    expect(text(result)).toMatch(/kind|invalid|error/i)
+    expect(text(result)).toMatch(/kind|invalid|error/iu)
     const found = await payload.find({
       collection: 'bodies',
       where: { name: { equals: 'Connector Test Club' } },
@@ -119,7 +119,7 @@ describe('connector', () => {
         kind: 'decision',
       }),
     )
-    expect(created).toMatch(/Connector v Test/)
+    expect(created).toMatch(/Connector v Test/u)
     const [authority] = (
       await payload.find({
         collection: 'authorities',
@@ -152,8 +152,8 @@ describe('connector', () => {
         where: JSON.stringify({ 'citations.authority': { equals: authority.id } }),
       }),
     )
-    expect(found).toMatch(/Connector citing source/)
-    expect(found).toMatch(/para 17/)
+    expect(found).toMatch(/Connector citing source/u)
+    expect(found).toMatch(/para 17/u)
   })
 
   it('returns the history of a record', async () => {
@@ -170,7 +170,7 @@ describe('connector', () => {
 
   it('refuses a record type that is not offered', async () => {
     const result = await tool('findHistory', { id: 1, type: 'users' })
-    expect(text(result)).toMatch(/invalid|error/i)
+    expect(text(result)).toMatch(/invalid|error/iu)
   })
 
   it('keeps a key to the cases of the user it belongs to', async () => {
@@ -206,7 +206,7 @@ describe('connector', () => {
     const asLimited = (name: string, args: object) =>
       call('tools/call', { arguments: args, name }, limitedKey)
 
-    expect(text(await asLimited('findMatters', {}))).not.toMatch(/CON-OTHER|Not for this key/)
+    expect(text(await asLimited('findMatters', {}))).not.toMatch(/CON-OTHER|Not for this key/u)
     const history = JSON.parse(
       text(await asLimited('findHistory', { id: hidden.id, type: 'matters' })),
     )
@@ -275,27 +275,27 @@ describe('connector', () => {
 
     it('refuses both or neither of contentBase64 and contentText', async () => {
       const both = await attach('connector-both', { contentText: 'connector-both' })
-      expect(text(both)).toMatch(/exactly one/i)
+      expect(text(both)).toMatch(/exactly one/iu)
       const neither = await attach('connector-neither', { contentBase64: undefined })
-      expect(text(neither)).toMatch(/exactly one/i)
+      expect(text(neither)).toMatch(/exactly one/iu)
     })
 
     it('says so when the file is already stored', async () => {
       await attach('connector-twice')
       const result = await attach('connector-twice')
       expect(result.body.result.isError).toBe(true)
-      expect(text(result)).toMatch(/already uploaded/i)
+      expect(text(result)).toMatch(/already uploaded/iu)
     })
 
     it('refuses a copy that does not match its hash, bad base64, or a file too large', async () => {
       const wrong = await attach('connector-wrong', { sha256: 'c'.repeat(64) })
-      expect(text(wrong)).toMatch(/does not match/i)
+      expect(text(wrong)).toMatch(/does not match/iu)
       const garbled = await attach('connector-garbled', { contentBase64: 'not base64!' })
-      expect(text(garbled)).toMatch(/not valid base64/i)
+      expect(text(garbled)).toMatch(/not valid base64/iu)
       const large = await attach('connector-large', {
         contentBase64: Buffer.alloc(maxAttachBytes + 1).toString('base64'),
       })
-      expect(text(large)).toMatch(/at most/i)
+      expect(text(large)).toMatch(/at most/iu)
       const found = await payload.find({
         collection: 'media',
         where: {
@@ -335,7 +335,7 @@ describe('connector', () => {
         limitedKey,
       )
       expect(result.body.result.isError).toBe(true)
-      expect(text(result)).toMatch(/case/)
+      expect(text(result)).toMatch(/case/u)
       expect(
         await payload.count({ collection: 'media', where: { alt: { equals: 'Not my case' } } }),
       ).toEqual({ totalDocs: 0 })
@@ -363,7 +363,7 @@ describe('connector', () => {
     it('hands out a link that stores the file when it is sent', async () => {
       const link = JSON.parse(text(await ask('connector-link')))
       expect(link.curl).toContain(link.uploadUrl)
-      expect(link.ifRefused).toMatch(/Access/)
+      expect(link.ifRefused).toMatch(/Access/u)
       const path = new URL(link.uploadUrl).pathname
       const response = await REST_PUT(config)(
         new Request(`http://localhost${path}`, { body: 'connector-link', method: 'PUT' }),
@@ -379,7 +379,7 @@ describe('connector', () => {
     })
 
     it("refuses up front a file too large or a case not the key owner's", async () => {
-      expect(text(await ask('connector-huge', { size: 51 * 1024 * 1024 }))).toMatch(/bytes/)
+      expect(text(await ask('connector-huge', { size: 51 * 1024 * 1024 }))).toMatch(/bytes/u)
 
       const mine = await payload.create({ collection: 'cases', data: { name: 'Uploads mine' } })
       const user = await payload.create({
@@ -411,7 +411,7 @@ describe('connector', () => {
         limitedKey,
       )
       expect(result.body.result.isError).toBe(true)
-      expect(text(result)).toMatch(new RegExp(`case ${caseId}`))
+      expect(text(result)).toMatch(new RegExp(`case ${caseId}`, 'u'))
     })
   })
 })

@@ -18,7 +18,7 @@ describe('cases', () => {
   it('refuses a duplicate name', async () => {
     await expect(
       payload.create({ collection: 'cases', data: { name: 'Example case' } }),
-    ).rejects.toThrow(/name/i)
+    ).rejects.toThrow(/name/iu)
   })
 
   it('refuses a matter that belongs to no case', async () => {
@@ -31,7 +31,7 @@ describe('cases', () => {
         collection: 'matters',
         data: { reference: 'CASE-0000', title: 'No case', kind: 'request', body: body.id },
       }),
-    ).rejects.toThrow(/case/i)
+    ).rejects.toThrow(/case/iu)
   })
 
   it('keeps a user to the cases they are assigned', async () => {
@@ -71,6 +71,6 @@ describe('cases', () => {
 
     await expect(
       payload.create({ collection: 'matters', data: matter('CASE-0003', other.id), ...asUser }),
-    ).rejects.toThrow(/.+/)
+    ).rejects.toThrow(/.+/u)
   })
 })

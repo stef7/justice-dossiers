@@ -139,7 +139,7 @@ describe('records only the core group can see', () => {
   })
 
   it('lets only the core group mark a record core, or change one', async () => {
-    await expect(source('Plain secret', { audience: 'core' }, plain)).rejects.toThrow(/Audience/)
+    await expect(source('Plain secret', { audience: 'core' }, plain)).rejects.toThrow(/Audience/u)
     await expect(source('Core secret', { audience: 'core' }, core)).resolves.toBeTruthy()
     await expect(
       payload.update({
@@ -148,7 +148,7 @@ describe('records only the core group can see', () => {
         data: { title: 'Changed' },
         ...as(plain),
       }),
-    ).rejects.toThrow(/.+/)
+    ).rejects.toThrow(/.+/u)
   })
 
   it('does not let anyone but an owner tick themselves into the core group', async () => {

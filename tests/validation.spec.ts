@@ -25,7 +25,7 @@ describe('writes are validated', () => {
         collection: 'users',
         data: { password: 'a-long-test-password' },
       }),
-    ).rejects.toThrow(/email/i)
+    ).rejects.toThrow(/email/iu)
   })
 
   it('refuses a record with an invalid value', async () => {
@@ -34,7 +34,7 @@ describe('writes are validated', () => {
         collection: 'users',
         data: { email: 'not-an-email', password: 'a-long-test-password' },
       }),
-    ).rejects.toThrow(/email/i)
+    ).rejects.toThrow(/email/iu)
   })
 
   it('refuses a duplicate of a unique value', async () => {
@@ -43,6 +43,6 @@ describe('writes are validated', () => {
         collection: 'users',
         data: { email: 'valid@example.com', password: 'a-long-test-password' },
       }),
-    ).rejects.toThrow(/email/i)
+    ).rejects.toThrow(/email/iu)
   })
 })

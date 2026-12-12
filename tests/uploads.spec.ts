@@ -96,7 +96,7 @@ describe('upload links', () => {
     expect(shorter.status).toBe(400)
     const swapped = await upload('link-hash-1', {}, 'link-hash-2')
     expect(swapped.status).toBe(400)
-    expect(swapped.body.error).toMatch(/SHA-256/)
+    expect(swapped.body.error).toMatch(/SHA-256/u)
   })
 
   it('works once: the same file a second time is refused as a duplicate', async () => {
@@ -104,12 +104,12 @@ describe('upload links', () => {
     expect((await send(token, 'link-once')).status).toBe(201)
     const again = await send(token, 'link-once')
     expect(again.status).toBe(409)
-    expect(JSON.stringify(again.body)).toMatch(/already uploaded/i)
+    expect(JSON.stringify(again.body)).toMatch(/already uploaded/iu)
   })
 
   it("refuses a case the person can't see, even with a validly signed link", async () => {
     const result = await upload('link-other-case', { cases: [caseB] })
     expect(result.status).toBe(409)
-    expect(JSON.stringify(result.body)).toMatch(/case/)
+    expect(JSON.stringify(result.body)).toMatch(/case/u)
   })
 })

@@ -75,7 +75,7 @@ describe('files', () => {
   it('refuses a file that belongs to no case', async () => {
     await expect(
       payload.create({ collection: 'media', data: { alt: 'Orphan' }, file: file('orphan') }),
-    ).rejects.toThrow(/case/i)
+    ).rejects.toThrow(/case/iu)
   })
 
   it("refuses a collaborator adding a file to a case that isn't theirs", async () => {
@@ -86,7 +86,7 @@ describe('files', () => {
         file: file('sneaky'),
         ...inA,
       }),
-    ).rejects.toThrow(/case/i)
+    ).rejects.toThrow(/case/iu)
   })
   it('works out the SHA-256 of an uploaded file', async () => {
     const media = await payload.create({
@@ -127,7 +127,7 @@ describe('files', () => {
           file: { ...file('twice'), name: 'other-name.txt' },
         }),
       ),
-    ).toEqual([expect.stringMatching(/already uploaded/i)])
+    ).toEqual([expect.stringMatching(/already uploaded/iu)])
 
     await payload.update({
       collection: 'media',
@@ -142,6 +142,6 @@ describe('files', () => {
           file: { ...file('twice'), name: 'third-name.txt' },
         }),
       ),
-    ).toEqual([expect.stringMatching(/already uploaded/i)])
+    ).toEqual([expect.stringMatching(/already uploaded/iu)])
   })
 })

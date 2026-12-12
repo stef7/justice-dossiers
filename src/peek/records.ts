@@ -109,7 +109,7 @@ const excerptOf = (value: unknown): string | undefined => {
   if (typeof value !== 'string' || !value.trim()) return undefined
   const trimmed = value.trim()
   if (trimmed.length <= 300) return trimmed
-  return `${trimmed.slice(0, 300).replace(/\s+\S*$/, '')}…`
+  return `${trimmed.slice(0, 300).replace(/\s+\S*$/u, '')}…`
 }
 
 /** How to peek at one record type. */
