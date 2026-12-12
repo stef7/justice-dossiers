@@ -82,7 +82,7 @@ describe('deadline and timeline screens', () => {
           summary,
           matter: [matterId],
           case: caseId,
-          owedBy: 'me',
+          owedBy: { relationTo: 'bodies', value: body.id },
           setBy,
           setOn: day('2020-01-02'),
           dueOn,
@@ -108,7 +108,7 @@ describe('deadline and timeline screens', () => {
       case: { name: 'Views case one' },
       dueDay: '2020-01-30',
       matter: { reference: 'VIEW-0001' },
-      owedBy: 'me',
+      owedBy: { kind: 'body', name: 'Views Test Agency' },
     })
   })
 

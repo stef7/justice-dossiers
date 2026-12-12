@@ -9,6 +9,7 @@ let caseB: number
 let first: number
 let second: number
 let elsewhere: number
+let bodyId: number
 
 const source = (data: Record<string, unknown>) =>
   payload.create({
@@ -43,6 +44,7 @@ describe('sharing between matters, sources and files', () => {
     ).id
     caseA = (await payload.create({ collection: 'cases', data: { name: 'Sharing case A' } })).id
     caseB = (await payload.create({ collection: 'cases', data: { name: 'Sharing case B' } })).id
+    bodyId = body
     first = await matter('SHR-0001', caseA, body)
     second = await matter('SHR-0002', caseA, body)
     elsewhere = await matter('SHR-0003', caseB, body)
@@ -73,7 +75,7 @@ describe('sharing between matters, sources and files', () => {
         summary: 'Shared deadline',
         matter: [first, second],
         case: caseA,
-        owedBy: 'body',
+        owedBy: { relationTo: 'bodies', value: bodyId },
         setBy: setBy.id,
         setOn: '2020-01-02T00:00:00.000Z',
         dueOn: '2020-02-02T00:00:00.000Z',

@@ -57,7 +57,7 @@ const EntryRow = ({ entry, viewer }: { entry: TimelineEntry; viewer: Viewer }) =
           <span className={`dossier-view__status dossier-view__status--${entry.status}`}>
             {statusLabel[entry.status]}
           </span>{' '}
-          {entry.owedBy === 'me' ? 'You act' : 'The body acts'}
+          {entry.owedBy ? `${entry.owedBy.name} acts` : null}
         </div>
       </td>
       <td title={entry.matter?.title}>{entry.matter?.reference}</td>

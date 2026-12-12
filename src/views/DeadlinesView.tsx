@@ -9,8 +9,6 @@ import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 /** Deadlines due within this many days are listed as coming up. */
 const soonDays = 14
 
-const owedByLabel = { body: 'The body', me: 'You' } as const
-
 const DeadlineTable = ({
   deadlines,
   today,
@@ -49,7 +47,7 @@ const DeadlineTable = ({
                 {deadline.summary}
               </Link>
             </td>
-            <td>{owedByLabel[deadline.owedBy]}</td>
+            <td>{deadline.owedBy?.name}</td>
             <td>
               {deadline.matter && deadline.case ? (
                 <Link
