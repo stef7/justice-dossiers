@@ -1,8 +1,33 @@
 diff --git a/dist/mcp/getMcpHandler.js b/dist/mcp/getMcpHandler.js
-index b65d11e2b50cf7ae35eb87d97caf55f2f881cd40..c1468f556fe8ce75e748c0457d9c569568bc9dbb 100644
+index b65d11e2b50cf7ae35eb87d97caf55f2f881cd40..88502e2dfe0d80ee25cf88f81748c3b6b8b4d452 100644
 --- a/dist/mcp/getMcpHandler.js
 +++ b/dist/mcp/getMcpHandler.js
-@@ -121,6 +121,7 @@ export const getMcpHandler = (pluginOptions, mcpAccessSettings, req)=>{
+@@ -31,11 +31,21 @@ import { updateConfigTool } from './tools/config/update.js';
+ import { createJobTool } from './tools/job/create.js';
+ import { runJobTool } from './tools/job/run.js';
+ import { updateJobTool } from './tools/job/update.js';
++// Patched: the schema depends only on the config and the language, so build it once per Worker
++// instead of on every request (it is the slowest part of answering one).
++const configSchemas = new WeakMap();
++const getConfigSchema = (payload, i18n)=>{
++    let byLanguage = configSchemas.get(payload.config);
++    if (!byLanguage) configSchemas.set(payload.config, byLanguage = new Map());
++    const language = i18n?.language ?? '';
++    if (!byLanguage.has(language)) byLanguage.set(language, configToJSONSchema(payload.config, payload.db.defaultIDType, i18n, {
++        forceInlineBlocks: true
++    }));
++    return byLanguage.get(language);
++};
+ export const getMcpHandler = (pluginOptions, mcpAccessSettings, req)=>{
+     const { payload } = req;
+-    const configSchema = configToJSONSchema(payload.config, payload.db.defaultIDType, req.i18n, {
+-        forceInlineBlocks: true
+-    });
++    const configSchema = getConfigSchema(payload, req.i18n);
+     // Handler wrapper that injects req before the _extra argument
+     const wrapHandler = (handler)=>{
+         return async (...args)=>{
+@@ -121,6 +131,7 @@ export const getMcpHandler = (pluginOptions, mcpAccessSettings, req)=>{
                  const camelCasedToolName = toCamelCase(tool.name);
                  const isToolEnabled = mcpAccessSettings['payload-mcp-tool']?.[camelCasedToolName] ?? false;
                  registerTool(isToolEnabled, tool.name, ()=>server.registerTool(tool.name, {
@@ -135,3 +160,23 @@ index 4d71adff1756e5bbdc880ac0edc6b6ad9fee1d4a..2e66061b6aa17492a782586371362b74
              /**
               * Set the description of the tool. This is used by MCP clients to determine when to use the tool.
               */
+diff --git a/dist/utils/schemaConversion/convertCollectionSchemaToZod.js b/dist/utils/schemaConversion/convertCollectionSchemaToZod.js
+index 504c0a041cacdefe438ceae9e2c59c6d3da5300f..8d7ba326cf5f214c1a0f01d47c34941a1d20958b 100644
+--- a/dist/utils/schemaConversion/convertCollectionSchemaToZod.js
++++ b/dist/utils/schemaConversion/convertCollectionSchemaToZod.js
+@@ -4,7 +4,15 @@ import { z } from 'zod';
+ import { sanitizeJsonSchema } from './sanitizeJsonSchema.js';
+ import { simplifyRelationshipFields } from './simplifyRelationshipFields.js';
+ import { transformPointFieldsForMCP } from './transformPointFields.js';
++// Patched: converting runs the TypeScript compiler, so keep each result for the life of the
++// Worker. Zod schemas are immutable, and callers only read .shape or derive new ones.
++const converted = new Map();
+ export const convertCollectionSchemaToZod = (schema)=>{
++    const key = JSON.stringify(schema);
++    if (!converted.has(key)) converted.set(key, convertUncached(schema));
++    return converted.get(key);
++};
++const convertUncached = (schema)=>{
+     try {
+         // Clone to avoid mutating the original schema (used elsewhere for tool listing)
+         const schemaClone = JSON.parse(JSON.stringify(schema));
