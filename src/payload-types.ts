@@ -85,6 +85,9 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    sources: {
+      contains: 'sources';
+    };
     authorities: {
       citedBySources: 'sources';
       citedByMatters: 'matters';
@@ -327,7 +330,10 @@ export interface Source {
    * One line on what it says or asks. 300 characters at most.
    */
   summary?: string | null;
-  matter: number | Matter;
+  /**
+   * Usually one. Add more only when it belongs to each equally.
+   */
+  matter: (number | Matter)[];
   /**
    * How much of the date is known. Exact is to the minute. For a day or month, store midday Melbourne time.
    */
@@ -429,7 +435,20 @@ export interface Source {
     | null;
   file?: (number | null) | Media;
   /**
-   * SHA-256 of the original, as 64 lowercase hex characters. Filled in from the stored file, if there is one.
+   * The email, release or bundle this sits inside, if any.
+   */
+  partOf?: (number | null) | Source;
+  /**
+   * Where it sits in that file, such as "12-14".
+   */
+  pages?: string | null;
+  contains?: {
+    docs?: (number | Source)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * SHA-256 of the original, as 64 lowercase hex characters. Filled in from the stored file, if there is one. Several sources can share one file.
    */
   sha256?: string | null;
   /**
@@ -514,7 +533,10 @@ export interface Deadline {
   id: number;
   case?: (number | null) | Case;
   summary: string;
-  matter: number | Matter;
+  /**
+   * Usually one. Add more only when it belongs to each equally.
+   */
+  matter: (number | Matter)[];
   /**
    * Who has to act: you, or the body.
    */
@@ -950,6 +972,9 @@ export interface SourcesSelect<T extends boolean = true> {
   cc?: T;
   bcc?: T;
   file?: T;
+  partOf?: T;
+  pages?: T;
+  contains?: T;
   sha256?: T;
   text?: T;
   url?: T;

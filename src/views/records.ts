@@ -11,8 +11,16 @@ const asViewer = ({ user }: Viewer) => ({ depth: 1, overrideAccess: false, user 
 type MatterRef = Pick<Matter, 'id' | 'reference' | 'title'>
 type CaseRef = Pick<Case, 'id' | 'name'>
 
-const matterRef = (value: unknown): MatterRef | undefined =>
-  typeof value === 'object' && value ? (value as MatterRef) : undefined
+/**
+ * The matter to show for a record: the one asked for, if it is among the record's
+ * matters, or else the first one listed.
+ */
+const matterRef = (value: unknown, prefer?: number): MatterRef | undefined => {
+  const matters = (Array.isArray(value) ? value : [value]).filter(
+    (item): item is MatterRef => typeof item === 'object' && item !== null,
+  )
+  return matters.find((matter) => matter.id === prefer) ?? matters[0]
+}
 const caseRef = (value: unknown): CaseRef | undefined =>
   typeof value === 'object' && value ? (value as CaseRef) : undefined
 
@@ -154,14 +162,14 @@ export const caseTimeline = async (
       id: doc.id,
       kind: 'source' as const,
       precision: doc.datePrecision,
-      matter: matterRef(doc.matter),
+      matter: matterRef(doc.matter, matterId),
       title: doc.title,
     })),
     ...deadlines.docs.map((doc) => ({
       at: doc.dueOn,
       id: doc.id,
       kind: 'deadline' as const,
-      matter: matterRef(doc.matter),
+      matter: matterRef(doc.matter, matterId),
       owedBy: doc.owedBy,
       status: deadlineStatus(doc, today),
       summary: doc.summary,

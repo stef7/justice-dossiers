@@ -7,6 +7,8 @@ import { signedInOnly } from '../access/signedIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { hashFromFile } from './sourceHash'
+import { matterField } from './matterField'
+import { partOfFields } from './partOf'
 import { termField } from './Terms'
 import { partyField } from './parties'
 
@@ -31,7 +33,7 @@ export const Sources: CollectionConfig = {
       admin: { description: 'One line on what it says or asks. 300 characters at most.' },
       maxLength: 300,
     },
-    { name: 'matter', type: 'relationship', relationTo: 'matters', required: true },
+    matterField,
     {
       name: 'datePrecision',
       type: 'select',
@@ -128,14 +130,15 @@ export const Sources: CollectionConfig = {
     partyField('cc', 'Who was copied in.', true),
     partyField('bcc', 'Who was blind copied.', true),
     { name: 'file', type: 'upload', relationTo: 'media' },
+    ...partOfFields,
     {
       name: 'sha256',
       type: 'text',
       admin: {
         description:
-          'SHA-256 of the original, as 64 lowercase hex characters. Filled in from the stored file, if there is one.',
+          'SHA-256 of the original, as 64 lowercase hex characters. Filled in from the stored file, if there is one. Several sources can share one file.',
       },
-      unique: true,
+      index: true,
       validate: (value: null | string | undefined) =>
         !value || /^[0-9a-f]{64}$/.test(value) || 'Must be 64 lowercase hex characters.',
     },

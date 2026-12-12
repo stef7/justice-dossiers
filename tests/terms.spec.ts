@@ -44,7 +44,7 @@ describe('terms', () => {
       collection: 'sources',
       data: {
         title: 'Example',
-        matter: matterId,
+        matter: [matterId],
         case: caseId,
         occurredAt: '2020-01-02T03:04:00.000Z',
         direction: 'received',

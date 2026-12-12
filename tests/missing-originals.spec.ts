@@ -79,7 +79,7 @@ describe('missing originals', () => {
         collection: 'sources',
         data: {
           title,
-          matter: matterId,
+          matter: [matterId],
           case: caseId,
           occurredAt,
           direction: 'received',

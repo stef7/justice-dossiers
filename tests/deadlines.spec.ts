@@ -31,7 +31,7 @@ describe('deadlines', () => {
       collection: 'sources',
       data: {
         title: 'Example notice',
-        matter: matter.id,
+        matter: [matter.id],
         case: caseId,
         occurredAt: '2020-01-02T00:00:00.000Z',
         direction: 'received',
@@ -47,7 +47,7 @@ describe('deadlines', () => {
       collection: 'deadlines',
       data: {
         summary: 'Respond to notice',
-        matter: matterId,
+        matter: [matterId],
         case: caseId,
         owedBy: 'me',
         setBy: sourceId,
@@ -71,7 +71,7 @@ describe('deadlines', () => {
         collection: 'deadlines',
         data: {
           summary: 'Impossible',
-          matter: matterId,
+          matter: [matterId],
           case: caseId,
           owedBy: 'body',
           setBy: sourceId,
@@ -89,7 +89,7 @@ describe('deadlines', () => {
         collection: 'deadlines',
         data: {
           summary: 'Unsourced',
-          matter: matterId,
+          matter: [matterId],
           case: caseId,
           owedBy: 'me',
           setOn: '2020-01-02T00:00:00.000Z',

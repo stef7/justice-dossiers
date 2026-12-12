@@ -143,7 +143,7 @@ describe('connector', () => {
       channel: 'email',
       citations: [{ authority: authority.id, pinpoint: 'para 17' }],
       direction: 'received',
-      matter: matter.id,
+      matter: [matter.id],
       occurredAt: '2020-01-02T03:04:00.000Z',
       title: 'Connector citing source',
     })
