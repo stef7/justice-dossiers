@@ -6,7 +6,7 @@ name: move-database
 #
 # This repository is public, so its logs are too. Each step shows names and counts only: every
 # database ID is masked as soon as it is known, and every wrangler line passes through `hide`,
-# which blanks links and IDs. Wrangler's download link to the export never reaches the log.
+# which blanks links and IDs. Rows are copied through the query API, so no export file exists.
 on:
   workflow_dispatch:
     inputs:
@@ -49,7 +49,6 @@ jobs:
       # Wrangler runs from an empty folder, so it finds databases by name through the API, not
       # through wrangler.jsonc, whose database ID is a placeholder until a deploy fills it in.
       WRANGLER: ${{ github.workspace }}/node_modules/.bin/wrangler
-      DUMP: dump.sql
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -123,20 +122,19 @@ jobs:
           # jq -e: if the new database isn't listed, stop before anything could print its ID.
           "$WRANGLER" d1 list --json 2>/dev/null | jq -er --arg n "$TO" '.[] | select(.name == $n) | "::add-mask::" + .uuid'
 
-      - name: Export ${{ env.FROM }}
-        working-directory: ${{ runner.temp }}
-        env:
-          # Wrangler logs the export's download link at the default level: keep only errors.
-          WRANGLER_LOG: error
-        run: |
-          "$WRANGLER" d1 export "$FROM" --remote --output "$DUMP" --skip-confirmation 2>&1 | sed -E "$HIDE"
-          echo "Export: $(wc -c <"$DUMP") bytes, $(grep -c '^CREATE TABLE' "$DUMP") tables, $(grep -c '^INSERT INTO' "$DUMP") rows"
-          echo "Rows per table:"
-          grep -oE '^INSERT INTO "[^"]+"' "$DUMP" | cut -d'"' -f2 | sort | uniq -c | sort -rn
-
-      - name: Import into ${{ env.TO }}
-        working-directory: ${{ runner.temp }}
-        run: '"$WRANGLER" d1 execute "$TO" --remote --file "$DUMP" --yes 2>&1 | sed -E "$HIDE"'
+      - name: Copy tables, rows and indexes into ${{ env.TO }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          # Database to database through Cloudflare's query API: no export file, so no download
+          # link exists to leak. Rows go in parents first (scripts/copy-database.ts).
+          script: |
+            const { FROM, TO, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, GITHUB_WORKSPACE } = process.env
+            const { cloudflareQuery, copyDatabase } = await import(`${GITHUB_WORKSPACE}/scripts/copy-database.ts`)
+            const query = await cloudflareQuery(CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, (id) => core.setSecret(id))
+            const copied = await copyDatabase(query, FROM, TO)
+            for (const [table, rows] of Object.entries(copied)) if (rows) core.info(`${table}: ${rows}`)
+            const total = Object.values(copied).reduce((sum, rows) => sum + rows, 0)
+            core.notice(`Copied ${Object.keys(copied).length} tables and ${total} rows`)
 
       - name: Compare row counts, ${{ env.FROM }} against ${{ env.TO }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -196,8 +194,3 @@ jobs:
             echo
             echo "$TO runs in **$region**. Nothing uses it yet: point \`wrangler.jsonc\` at \`$TO\` and \`$BUCKET\` in a pull request to switch the app over. Edits made in the app before that deploy are not copied."
           } | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Delete the export
-        if: always()
-        working-directory: ${{ runner.temp }}
-        run: rm -f "${DUMP:?}" && echo "Export deleted"
