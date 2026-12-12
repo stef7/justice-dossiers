@@ -17,6 +17,13 @@ import { matterField } from './matterField'
 import { partOfFields } from './partOf'
 import { termField } from './Terms'
 import { partyField } from './parties'
+import {
+  channelNames,
+  type Direction,
+  directions,
+  directionsWithChannel,
+  optionsOf,
+} from './sourceOptions'
 
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
@@ -102,29 +109,19 @@ export const Sources: CollectionConfig = {
         description:
           'Between others: passed between other people, such as a released email. Published: made public, such as an article.',
       },
-      options: ['sent', 'received', 'internal', 'between-others', 'published'],
+      options: optionsOf(directions),
       required: true,
     },
     {
       name: 'channel',
       type: 'select',
       admin: { description: 'How it was sent or received. Needed for anything sent or received.' },
-      options: [
-        'email',
-        'web-form',
-        'portal',
-        'right-to-know',
-        'message',
-        'phone',
-        'post',
-        'in-person',
-        'publication',
-      ],
+      options: optionsOf(channelNames),
       validate: ((value, options) => {
         const direction = (options.siblingData as Partial<Source>).direction
         if (!value) {
           return (
-            !['sent', 'received'].includes(String(direction)) ||
+            !directionsWithChannel.includes(direction as Direction) ||
             'Required for anything sent or received.'
           )
         }

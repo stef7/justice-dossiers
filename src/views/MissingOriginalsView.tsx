@@ -2,22 +2,10 @@ import type { AdminViewServerProps } from 'payload'
 
 import Link from 'next/link'
 
-import type { Source } from '../payload-types'
+import { channelNames } from '../collections/sourceOptions'
 import { formatWhen } from './dates'
 import { matterLabel, missingOriginals, sourcesWithOriginals } from './records'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
-
-const channelLabel: Record<NonNullable<Source['channel']>, string> = {
-  email: 'Email',
-  'in-person': 'In person',
-  message: 'Message',
-  phone: 'Phone',
-  portal: 'Portal',
-  post: 'Post',
-  publication: 'Publication',
-  'right-to-know': 'Right to Know',
-  'web-form': 'Web form',
-}
 
 /** How far along the uploading is, as a sentence and a bar. */
 const Progress = ({ missing, total }: { missing: number; total: number }) => {
@@ -92,7 +80,7 @@ export const MissingOriginalsView = async (props: AdminViewServerProps) => {
                         </div>
                       ) : null}
                     </td>
-                    <td>{source.channel ? channelLabel[source.channel] : null}</td>
+                    <td>{source.channel ? channelNames[source.channel] : null}</td>
                     <td>{source.case?.name}</td>
                     <td>
                       <Link className="dossier-view__action" href={sourcePath}>
