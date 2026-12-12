@@ -2,7 +2,7 @@ import type { Where } from 'payload'
 
 import { matterLabel } from '../views/records'
 import { linkMentions } from './mentions'
-import type { MentionEntry, TextPart, Unplaced } from './mentions'
+import type { KnownAct, MentionEntry, TextPart, Unplaced } from './mentions'
 import type { PeekViewer } from './peek'
 import type { PeekRef } from './shape'
 
@@ -62,7 +62,6 @@ export const mentionEntries = async (
   return entries
 }
 
-type Citing = { citations?: { authority: unknown }[] | null }
 /** The id of a related record, whether it was fetched or left as a bare id. */
 const idOf = (value: unknown): number | undefined => {
   if (typeof value === 'number') return value
@@ -71,6 +70,35 @@ const idOf = (value: unknown): number | undefined => {
   return undefined
 }
 
+/**
+ * Every Act the viewer can read, with the names a text may call it by and the sections
+ * recorded for it, so a section mention can be placed by the Act named next to it.
+ */
+export const knownActs = async (viewer: PeekViewer): Promise<KnownAct[]> => {
+  const { payload } = viewer
+  const [acts, provisions] = await Promise.all([
+    payload.find({
+      ...asViewer(viewer),
+      collection: 'authorities',
+      select: { citation: true, shortName: true, title: true },
+      where: { kind: { equals: 'legislation' } },
+    }),
+    payload.find({
+      ...asViewer(viewer),
+      collection: 'provisions',
+      select: { authority: true, section: true },
+    }),
+  ])
+  return acts.docs.map((doc) => ({
+    names: [doc.citation, doc.title, doc.shortName].filter((name) => typeof name === 'string'),
+    ref: { id: doc.id, label: doc.citation, type: 'authorities' as const },
+    sections: provisions.docs
+      .filter((item) => idOf(item.authority) === doc.id)
+      .map((item) => ({ id: item.id, section: item.section })),
+  }))
+}
+
+type Citing = { citations?: { authority: unknown }[] | null }
 /** The Acts a source cites, itself or through its matters, that the viewer can read. */
 export const citedActs = async (
   viewer: PeekViewer,
@@ -105,8 +133,16 @@ export const citedActs = async (
   return docs.map((doc) => ({ id: doc.id, label: doc.citation, type: 'authorities' as const }))
 }
 
+/** What texts in one case can mention: its names, and the Acts a section can belong to. */
+type Dictionary = { acts: KnownAct[]; entries: MentionEntry[] }
+
 /** Names already gathered for a case, so many texts in one case are matched with one lookup. */
-export type EntriesByCase = Map<number, Promise<MentionEntry[]>>
+export type EntriesByCase = Map<number, Promise<Dictionary>>
+
+const dictionary = async (viewer: PeekViewer, caseId: number): Promise<Dictionary> => {
+  const [entries, acts] = await Promise.all([mentionEntries(viewer, caseId), knownActs(viewer)])
+  return { acts, entries }
+}
 
 /** A source's own text, or its summary, with the records it mentions found. */
 export const sourceMentions = async (
@@ -119,11 +155,11 @@ export const sourceMentions = async (
   if (caseId == null || !text) return { parts: text ? [text] : [], unplaced: [] }
   let cached = byCase.get(caseId)
   if (!cached) {
-    cached = mentionEntries(viewer, caseId)
+    cached = dictionary(viewer, caseId)
     byCase.set(caseId, cached)
   }
-  const [entries, acts] = await Promise.all([cached, citedActs(viewer, source)])
-  return linkMentions(text, entries, acts)
+  const [{ acts, entries }, cited] = await Promise.all([cached, citedActs(viewer, source)])
+  return linkMentions(text, entries, cited, acts)
 }
 
 export type UnplacedMention = Unplaced & {

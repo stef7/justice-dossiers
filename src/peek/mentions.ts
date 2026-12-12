@@ -27,6 +27,72 @@ const letterOrDigit = String.raw`[\p{L}\p{N}]`
 
 const sameRecord = (a: PeekRef, b: PeekRef) => a.type === b.type && a.id === b.id
 
+/** An Act a section can belong to: the names it goes by, and the sections recorded for it. */
+export type KnownAct = {
+  names: string[]
+  ref: PeekRef
+  sections: { id: number; section: string }[]
+}
+
+/** How far after, and before, "s 17" to look for the name of its Act. */
+const lookAfter = 60
+const lookBefore = 45
+
+/** Where each Act is named in a run of words: its first naming, or its last. */
+const actsNamedIn = (words: string, acts: KnownAct[], which: 'first' | 'last') =>
+  acts.flatMap((act) => {
+    const names = act.names
+      .map((name) => name.trim().replaceAll(/\s+/gu, ' '))
+      .filter((name) => name.length >= shortestPhrase)
+      .map((name) => escape(name).replaceAll(' ', String.raw`\s+`))
+    if (names.length === 0) return []
+    const pattern = new RegExp(
+      `(?<!${letterOrDigit})(?:${names.join('|')})(?!${letterOrDigit})`,
+      'giu',
+    )
+    const at = [...words.matchAll(pattern)].map((match) => match.index)
+    const index = which === 'first' ? at[0] : at.at(-1)
+    return index === undefined ? [] : [{ act: act.ref, index }]
+  })
+
+/** The Act named just after a section, or else just before it, nearest first. */
+const actNamedNear = (text: string, start: number, end: number, known: KnownAct[]) => {
+  const [after] = actsNamedIn(text.slice(end, end + lookAfter), known, 'first').toSorted(
+    (a, b) => a.index - b.index,
+  )
+  if (after) return after.act
+  const [before] = actsNamedIn(
+    text.slice(Math.max(0, start - lookBefore), start),
+    known,
+    'last',
+  ).toSorted((a, b) => b.index - a.index)
+  return before?.act
+}
+
+/**
+ * What a section mention stands for: the section's own record when it is recorded, else its
+ * Act. The Act is the one named next to it, or else the one Act the record cites.
+ */
+const placeSection = (
+  text: string,
+  match: RegExpExecArray | RegExpMatchArray,
+  cited: PeekRef[],
+  known: KnownAct[],
+): PeekRef | UnplacedReason => {
+  const start = match.index ?? 0
+  const number = match.groups?.['number'] ?? ''
+  const [onlyCited] = cited.length === 1 ? cited : []
+  const act = actNamedNear(text, start, start + match[0].length, known) ?? onlyCited
+  if (!act) return cited.length > 0 ? 'several-acts' : 'no-act'
+  const base = number.replace(/\(.*$/u, '').toUpperCase()
+  const recorded = known
+    .find((candidate) => sameRecord(candidate.ref, act))
+    ?.sections.find((item) => item.section.trim().toUpperCase() === base)
+  return recorded
+    ? { id: recorded.id, label: `s ${number}`, type: 'provisions' }
+    : { ...act, label: `${act.label}, s ${number}` }
+}
+
 /** Each name, with its spacing tidied, and the records it can stand for. */
 const recordsByPhrase = (entries: MentionEntry[]) => {
   const byPhrase = new Map<string, PeekRef[]>()
@@ -55,13 +121,16 @@ const mentionPattern = (phrases: Iterable<string>) => {
  *
  * - Whole words only, and the longest name wins where names overlap.
  * - A name that stands for two different records is left plain: it is ambiguous.
- * - A section is linked to the Act when exactly one Act is in `acts`, the Acts the record
- *   and its matters cite; with none or several, it is left plain.
+ * - A section belongs to the Act named just after it, or else just before it, among the `known`
+ *   Acts; or else to the one Act in `cited`, the Acts the record and its matters cite. With no
+ *   such Act it is left plain.
+ * - A section recorded for its Act links to that section, and otherwise to the Act.
  */
 export const linkMentions = (
   text: string,
   entries: MentionEntry[],
-  acts: PeekRef[] = [],
+  cited: PeekRef[] = [],
+  known: KnownAct[] = [],
 ): { parts: TextPart[]; unplaced: Unplaced[] } => {
   const byPhrase = recordsByPhrase(entries)
   const pattern = mentionPattern(byPhrase.keys())
@@ -78,12 +147,9 @@ export const linkMentions = (
     const index = match.index ?? 0
     let ref: PeekRef | undefined
     if (match.groups?.['section']) {
-      const [act] = acts
-      if (acts.length === 1 && act) {
-        ref = { ...act, label: `${act.label}, s ${match.groups['number']}` }
-      } else {
-        unplaced.push({ reason: acts.length > 0 ? 'several-acts' : 'no-act', text: words })
-      }
+      const placed = placeSection(text, match, cited, known)
+      if (typeof placed === 'string') unplaced.push({ reason: placed, text: words })
+      else ref = placed
     } else {
       const refs = byPhrase.get(words.replaceAll(/\s+/gu, ' ')) ?? []
       if (refs.length === 1) ref = refs[0]
