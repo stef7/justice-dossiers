@@ -158,10 +158,12 @@ describe('mentions of the records in a case', () => {
     )
     expect(found).toStrictEqual([
       {
+        case: { id: caseA, name: 'Mentions case A' },
         field: 'text',
         reason: 'ambiguous',
         source: expect.objectContaining({ type: 'sources' }),
         text: 'Dr Sample',
+        when: expect.objectContaining({ at: '2020-01-03T01:00:00.000Z' }),
       },
     ])
   })
@@ -188,10 +190,12 @@ describe('mentions of the records in a case', () => {
     )
     expect(found).toStrictEqual([
       {
+        case: { id: caseA, name: 'Mentions case A' },
         field: 'summary',
         reason: 'no-act',
         source: expect.objectContaining({ type: 'sources' }),
         text: 's 5',
+        when: expect.objectContaining({ at: '2020-01-04T01:00:00.000Z' }),
       },
     ])
   })
