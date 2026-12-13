@@ -124,6 +124,8 @@ export default buildConfig({
       ],
     },
     components: {
+      // The app's icon in the nav and on the login screen.
+      graphics: { Icon: '/graphics/Icon#Icon', Logo: '/graphics/Logo#Logo' },
       // The screens made for reading a case, beside the record types.
       beforeNavLinks: ['/views/NavLinks#NavLinks'],
       // Column widths for the list screens.
