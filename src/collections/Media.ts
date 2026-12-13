@@ -47,6 +47,8 @@ export const Media: CollectionConfig = {
   // Private by default. Which cases a file belongs to is added by the case plugin.
   access: signedInOnly({ audience: true }),
   admin: { defaultColumns: ['filename', 'alt', 'sha256'] },
+  // Files can be sorted into folders (Payload's beta folders). Only an owner sees the folders.
+  folders: true,
   fields: [
     audienceField,
     {

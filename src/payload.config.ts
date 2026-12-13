@@ -44,7 +44,7 @@ const listDefaults = (collection: CollectionConfig): CollectionConfig => ({
   admin: { groupBy: true, ...collection.admin },
 })
 
-/** Only an owner may set this field. */
+/** Only an owner may set this field, or use the folders. */
 const ownerField = ({ req }: { req: { user: Parameters<typeof isOwner>[0] } }) => isOwner(req.user)
 
 // Next bundles this file for Workers too. import.meta.url is known to survive that bundling;
@@ -152,6 +152,16 @@ export default buildConfig({
     Terms,
   ].map((collection) => listDefaults(collection)),
   editor: lexicalEditor(),
+  // Folders for files. Folders are not tied to cases yet, so their names could say something about
+  // a case another person can't see: only an owner sees or makes them, until folders follow cases.
+  folders: {
+    collectionOverrides: [
+      ({ collection }) => ({
+        ...collection,
+        access: { create: ownerField, delete: ownerField, read: ownerField, update: ownerField },
+      }),
+    ],
+  },
   // Saved views. Each one says who can see and change it (only me, everyone or chosen people);
   // a view only stores filters, columns and grouping, so the records it lists stay behind their own access.
   queryPresets: {
