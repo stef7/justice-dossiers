@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import { createLocalReq, getAccessResults } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { containsProtected, protectEntries, wordsOf } from '@/guards/pseudonym'
@@ -93,6 +94,14 @@ describe('protected words in a pseudonymous case', () => {
       where: { parent: { equals: guarded } },
     })
     expect(JSON.stringify(versions.docs)).not.toMatch(/citizen|example/iu)
+  })
+
+  it('shows the protected words box on the case screen, always empty', async () => {
+    // The admin screen leaves out any field its user cannot read, so the box must be readable.
+    const user = (await payload.find({ collection: 'users', limit: 1 })).docs[0]
+    const req = await createLocalReq({ user: { ...user, collection: 'users' } as never }, payload)
+    const results = await getAccessResults({ req })
+    expect(results.collections?.['cases']?.fields).toMatchObject({ protectWords: true })
   })
 
   it('refuses a record in the case that contains a protected word', async () => {

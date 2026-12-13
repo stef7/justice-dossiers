@@ -53,11 +53,10 @@ export const Cases: CollectionConfig = {
     {
       name: 'protectWords',
       type: 'text',
-      access: { read: () => false },
       admin: {
         condition: (data) => Boolean(data?.['pseudonymous']),
         description:
-          'Each real name, email address, phone number or handle to keep out of this case, one per entry. They are kept only as a keyed hash, so nobody can read them back. Any record in the case that contains one is refused.',
+          'Each real name, email address, phone number or handle to keep out of this case, one per entry. They are kept only as a keyed hash, so nobody can read them back, and this box is always empty: saved words show only in the count below. Any record in the case that contains one is refused.',
       },
       hasMany: true,
       virtual: true,
