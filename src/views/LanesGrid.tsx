@@ -34,7 +34,7 @@ type Span = { key: string; label: string; width: number }
  * column is never read against a heading from before a stretch that was folded away. Each heading
  * spans the columns up to the next, so it has room and never runs into its neighbour.
  */
-const topRow = (columns: LaneColumn[], step: Step): Span[] => {
+const topRow = (columns: LaneColumn[], step: Step) => {
   const spans: Span[] = []
   let group = ''
   for (const column of columns) {
@@ -62,20 +62,20 @@ const columnKey = (column: LaneColumn) =>
   column.kind === 'gap' ? `gap-${column.first}` : column.period
 
 /** One entry, as a line of a cell's card. */
-// Typed so each `type` stays a record type, not any string.
-const itemOf = (entry: TimelineEntry, today: string): LaneItem =>
+// Checked as a LaneItem so each `type` stays a record type, not any string.
+const itemOf = (entry: TimelineEntry, today: string) =>
   entry.kind === 'source'
-    ? {
+    ? ({
         to: { id: entry.id, label: entry.title, type: 'sources' },
         when: formatWhen({ at: entry.at, by: entry.by, precision: entry.precision }),
-      }
-    : {
+      } satisfies LaneItem)
+    : ({
         note: hasEnded(entry.status)
           ? statusLabel[entry.status]
           : `${describeDue(melbourneDay(entry.at), today)}, waiting on ${sideOf(entry) === 'us' ? 'you' : 'them'}`,
         to: { id: entry.id, label: entry.summary, type: 'deadlines' },
         when: `Due ${formatDay(melbourneDay(entry.at))}`,
-      }
+      } satisfies LaneItem)
 
 /** The marks in a cell: a dot for sources, a ring for each deadline, coloured by its status. */
 const Marks = ({ entries }: { entries: TimelineEntry[] }) => {

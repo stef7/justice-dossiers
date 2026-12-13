@@ -28,6 +28,7 @@ import { Users } from './collections/Users'
 import { accessAuth } from './connector/accessAuth'
 import { attachFileTool } from './connector/attachFile'
 import { historyTool } from './connector/history'
+import { viewTools } from './connector/views'
 import { recordTypes } from './connector/recordTypes'
 import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
@@ -41,7 +42,7 @@ import { ICON_LINKS } from './iconLinks'
  * Every list can be grouped by any of its columns (Payload's beta Group by control) and saved as a
  * named view (a query preset), unless the collection's own config turns either off.
  */
-const listDefaults = (collection: CollectionConfig): CollectionConfig => ({
+const listDefaults = (collection: CollectionConfig) => ({
   enableQueryPresets: true,
   ...collection,
   admin: { groupBy: true, ...collection.admin },
@@ -259,7 +260,7 @@ export default buildConfig({
         // bytes, which the plugin's create tool cannot carry: attachFile stores small ones.
         media: { enabled: { create: false, delete: false, find: true, update: true } },
       },
-      mcp: { tools: [historyTool, attachFileTool, requestUploadTool] },
+      mcp: { tools: [historyTool, attachFileTool, requestUploadTool, ...viewTools] },
       overrideAuth: accessAuth(),
       // Keys are named for what they do here, and listed under Admin (src/views/NavLinks).
       overrideApiKeyCollection: (collection) => ({
@@ -281,7 +282,7 @@ export default buildConfig({
 })
 
 // Adapted from https://github.com/opennextjs/opennextjs-cloudflare/blob/d00b3a13e42e65aad76fba41774815726422cc39/packages/cloudflare/src/api/cloudflare-context.ts#L328C36-L328C46
-async function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
+async function getCloudflareContextFromWrangler() {
   return import(/* webpackIgnore: true */ '__wrangler'.replaceAll('_', '')).then<CloudflareContext>(
     ({ getPlatformProxy }) =>
       // Typed, this call fails the type check: wrangler's ExecutionContext lacks the

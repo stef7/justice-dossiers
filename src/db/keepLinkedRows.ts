@@ -10,7 +10,7 @@ type ForeignKey = { child: string; column: string; parent: string; effect: 'lose
 const quote = (name: string) => `\`${name.replaceAll('`', '``')}\``
 const keepName = (table: string) => `__keep_${table}`
 
-async function rows<T>(db: DB, query: string): Promise<T[]> {
+async function rows<T>(db: DB, query: string) {
   return db.all<T>(sql.raw(query))
 }
 
@@ -21,12 +21,12 @@ async function columnInfo(db: DB, table: string) {
   )
 }
 
-async function columns(db: DB, table: string): Promise<string[]> {
+async function columns(db: DB, table: string) {
   return (await columnInfo(db, table)).map((c) => c.name)
 }
 
 /** Every foreign key in the database, and what dropping its parent table does to its rows. */
-async function foreignKeys(db: DB): Promise<ForeignKey[]> {
+async function foreignKeys(db: DB) {
   const tables = (
     await rows<{ name: string }>(
       db,
@@ -73,7 +73,7 @@ function reach(keys: ForeignKey[], rebuilt: string[]) {
 }
 
 /** Restore parents before children: a table waits for every kept table it links to. */
-function restoreOrder(keys: ForeignKey[], kept: string[]): string[] {
+function restoreOrder(keys: ForeignKey[], kept: string[]) {
   const ordered: string[] = []
   const pending = [...kept]
   while (pending.length > 0) {
@@ -136,7 +136,7 @@ type Links = (table: string) => ForeignKey[]
  *
  * Call it before the first statement of the migration and await the returned step after the last.
  */
-export async function keepLinkedRows(db: DB, rebuilt: string[]): Promise<() => Promise<void>> {
+export async function keepLinkedRows(db: DB, rebuilt: string[]) {
   const keys = await foreignKeys(db)
   const { kept, losing } = reach(keys, rebuilt)
   const ordered = restoreOrder(keys, kept)

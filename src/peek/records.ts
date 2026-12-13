@@ -13,7 +13,7 @@ import type { PeekViewer } from './peek'
 import type { Peek, PeekFact, PeekRef, PeekType } from './shape'
 
 /** Facts with nothing in them are left out. */
-const facts = (...all: (PeekFact | false | null | undefined | '')[]): PeekFact[] =>
+const facts = (...all: (PeekFact | false | null | undefined | '')[]) =>
   all.filter(
     (fact): fact is PeekFact =>
       typeof fact === 'object' &&
@@ -21,9 +21,9 @@ const facts = (...all: (PeekFact | false | null | undefined | '')[]): PeekFact[]
       ('refs' in fact ? fact.refs.length > 0 : Boolean(fact.text)),
   )
 
-const text = (label: string, value: string | null | undefined): PeekFact | undefined =>
+const text = (label: string, value: string | null | undefined) =>
   value ? { label, text: value } : undefined
-const refs = (label: string, list: PeekRef[]): PeekFact => ({ label, refs: list })
+const refs = (label: string, list: PeekRef[]) => ({ label, refs: list })
 
 /** The words a select field shows for a stored value, taken from the field itself. */
 const optionLabel = (payload: Payload, type: PeekType, field: string, value: unknown) => {
@@ -43,8 +43,8 @@ const readable = (value: string) => {
 }
 
 /** A short passage: the first 300 characters, cut at a word. */
-const excerptOf = (value: unknown): string | undefined => {
-  if (typeof value !== 'string' || !value.trim()) return undefined
+const excerptOf = (value: unknown) => {
+  if (typeof value !== 'string' || !value.trim()) return
   const trimmed = value.trim()
   if (trimmed.length <= 300) return trimmed
   return `${trimmed.slice(0, 300).replace(/\s+\S*$/u, '')}…`
@@ -63,9 +63,9 @@ const record = <K extends PeekType, S extends TypedCollectionSelect[K] & SelectT
     doc: TransformCollectionWithSelect<K, S>,
     viewer: PeekViewer,
   ) => Omit<Peek, 'ref'> | Promise<Omit<Peek, 'ref'>>,
-): PeekRecord => ({
+) => ({
   /** The peek at one record, found with the viewer's own access, or nothing. */
-  find: async (viewer: PeekViewer, id: number): Promise<Peek | undefined> => {
+  find: async (viewer: PeekViewer, id: number) => {
     const doc = await viewer.payload
       .findByID({
         collection,

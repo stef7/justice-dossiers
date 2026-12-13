@@ -6695,6 +6695,38 @@
           "autoincrement": false,
           "default": true
         },
+        "payload_mcp_tool_view_upcoming": {
+          "name": "payload_mcp_tool_view_upcoming",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": true
+        },
+        "payload_mcp_tool_view_missing_originals": {
+          "name": "payload_mcp_tool_view_missing_originals",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": true
+        },
+        "payload_mcp_tool_view_missing_links": {
+          "name": "payload_mcp_tool_view_missing_links",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": true
+        },
+        "payload_mcp_tool_view_timeline": {
+          "name": "payload_mcp_tool_view_timeline",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": true
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "text",
@@ -7977,6 +8009,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "6dff8361-03ce-4adb-804b-9dd81668dbd2",
+  "id": "f3fc7162-e7e1-47d0-9c5a-6df957af3499",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

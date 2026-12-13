@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { sideOf, urgencyOf } from '@/views/deadlineGroups'
-import type { OutstandingDeadline } from '@/views/records'
 
-const deadline = (id: number, dueDay: string, kind: 'body' | 'person'): OutstandingDeadline => ({
+const deadline = (id: number, dueDay: string, kind: 'body' | 'person') => ({
   dueDay,
   id,
   owedBy: { id, kind, name: kind === 'body' ? 'A body' : 'A person' },

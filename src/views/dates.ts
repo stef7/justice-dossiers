@@ -9,10 +9,10 @@ const dayParts = new Intl.DateTimeFormat('en-CA', {
 })
 
 /** The Melbourne calendar day a moment falls on, as `YYYY-MM-DD`. */
-export const melbourneDay = (value: Date | string): string => dayParts.format(new Date(value))
+export const melbourneDay = (value: Date | string) => dayParts.format(new Date(value))
 
 /** Whole days from one calendar day to another: negative when `to` is earlier. */
-export const daysBetween = (from: string, to: string): number =>
+export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
 
 const dateFormat = new Intl.DateTimeFormat('en-AU', {
@@ -33,17 +33,16 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-AU', {
 })
 
 /** A day, such as "Thu, 30 Jan 2020". */
-export const formatDate = (value: Date | string): string => dateFormat.format(new Date(value))
+export const formatDate = (value: Date | string) => dateFormat.format(new Date(value))
 
 /** A calendar day from `melbourneDay`, such as "Thu, 30 Jan 2020". Noon UTC is that day in Melbourne. */
-export const formatDay = (day: string): string => formatDate(`${day}T12:00:00Z`)
+export const formatDay = (day: string) => formatDate(`${day}T12:00:00Z`)
 
 /** A day and time, such as "2 Jan 2020, 11:00 am". */
-export const formatDateTime = (value: Date | string): string =>
-  dateTimeFormat.format(new Date(value))
+export const formatDateTime = (value: Date | string) => dateTimeFormat.format(new Date(value))
 
 /** How far a due day is from today, in words: "due today", "3 days left", "1 day overdue". */
-export const describeDue = (dueDay: string, today: string): string => {
+export const describeDue = (dueDay: string, today: string) => {
   const days = daysBetween(today, dueDay)
   if (days === 0) return 'due today'
   const count = Math.abs(days)
@@ -61,7 +60,7 @@ export type When = {
 }
 
 /** "2 Jan 2020, 11:00 am", "Thu, 2 Jan 2020", "January 2020", a range, or "Date unknown". */
-export const formatWhen = ({ at, by, precision }: When): string => {
+export const formatWhen = ({ at, by, precision }: When) => {
   if (!at || precision === 'unknown') return 'Date unknown'
   if (precision === 'day') return formatDate(at)
   if (precision === 'month') return monthFormat.format(new Date(at))

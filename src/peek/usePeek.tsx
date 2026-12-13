@@ -49,10 +49,7 @@ export const recordHref = (settings: PeekSettingsValue, ref: Pick<PeekRef, 'id' 
 /** Peeks already fetched on this page, so going back up a chain costs nothing. */
 const fetched = new Map<string, Promise<Peek | null>>()
 
-export const loadPeek = async (
-  endpoint: string,
-  ref: Pick<PeekRef, 'id' | 'type'>,
-): Promise<Peek | null> => {
+export const loadPeek = async (endpoint: string, ref: Pick<PeekRef, 'id' | 'type'>) => {
   const key = `${endpoint}/${ref.type}/${ref.id}`
   let found = fetched.get(key)
   if (!found) {

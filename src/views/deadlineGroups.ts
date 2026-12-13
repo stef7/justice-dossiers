@@ -12,12 +12,12 @@ export type Side = 'them' | 'us'
 
 export const sideHeading: Record<Side, string> = { them: 'Waiting on them', us: 'Waiting on you' }
 
-export const sideOf = (deadline: Pick<OutstandingDeadline, 'owedBy'>): Side =>
+export const sideOf = (deadline: Pick<OutstandingDeadline, 'owedBy'>) =>
   deadline.owedBy?.kind === 'body' ? 'them' : 'us'
 
 export type Urgency = 'later' | 'overdue' | 'soon'
 
-export const urgencyOf = (dueDay: string, today: string): Urgency => {
+export const urgencyOf = (dueDay: string, today: string) => {
   if (dueDay < today) return 'overdue'
   return daysBetween(today, dueDay) <= soonDays ? 'soon' : 'later'
 }

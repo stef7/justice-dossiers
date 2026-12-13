@@ -7,7 +7,7 @@ import type { TimelineEntry } from './timeline'
 export type Step = 'month' | 'week'
 
 /** The Monday of a day's week, or the first of its month, as `YYYY-MM-DD`. */
-export const periodOf = (day: string, step: Step): string => {
+export const periodOf = (day: string, step: Step) => {
   if (step === 'month') return `${day.slice(0, 7)}-01`
   const date = new Date(`${day}T00:00:00Z`)
   date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7))
@@ -15,7 +15,7 @@ export const periodOf = (day: string, step: Step): string => {
 }
 
 /** The period after this one. */
-const nextPeriod = (period: string, step: Step): string => {
+const nextPeriod = (period: string, step: Step) => {
   const date = new Date(`${period}T00:00:00Z`)
   if (step === 'month') date.setUTCMonth(date.getUTCMonth() + 1)
   else date.setUTCDate(date.getUTCDate() + 7)
@@ -23,7 +23,7 @@ const nextPeriod = (period: string, step: Step): string => {
 }
 
 /** Every period from the first to the last, with none missing. */
-export const periodsBetween = (first: string, last: string, step: Step): string[] => {
+export const periodsBetween = (first: string, last: string, step: Step) => {
   const periods: string[] = []
   for (let period = first; period <= last; period = nextPeriod(period, step)) periods.push(period)
   return periods
@@ -71,7 +71,7 @@ export const buildLanes = (
   entries: TimelineEntry[],
   matters: CaseMatter[],
   { step, today }: { step: Step; today: string },
-): Lanes => {
+) => {
   const dated = entries.filter((entry): entry is TimelineEntry & { at: string } => !!entry.at)
   if (dated.length === 0) return { lanes: [], periods: [] }
   const days = dated.map((entry) => melbourneDay(entry.at)).toSorted()
@@ -125,7 +125,7 @@ export const laneColumns = (
     if (run.length >= minRun && first && last) {
       columns.push({ count: run.length, first, kind: 'gap', last })
     } else {
-      columns.push(...run.map((period): LaneColumn => ({ kind: 'period', period })))
+      columns.push(...run.map((period) => ({ kind: 'period', period }) satisfies LaneColumn))
     }
     run = []
   }

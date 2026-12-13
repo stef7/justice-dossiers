@@ -46,17 +46,20 @@ const sourceEntries = async (viewer: Viewer, where: Where, matterId?: number) =>
     },
     where,
   })
-  return sources.docs.map((doc): TimelineEntry => ({
-    at: doc.occurredAt ?? null,
-    by: doc.occurredBy ?? null,
-    channel: doc.channel,
-    direction: doc.direction,
-    id: doc.id,
-    kind: 'source',
-    precision: doc.datePrecision,
-    matter: matterRef(doc.matter, matterId),
-    title: doc.title,
-  }))
+  return sources.docs.map(
+    (doc) =>
+      ({
+        at: doc.occurredAt ?? null,
+        by: doc.occurredBy ?? null,
+        channel: doc.channel,
+        direction: doc.direction,
+        id: doc.id,
+        kind: 'source',
+        precision: doc.datePrecision,
+        matter: matterRef(doc.matter, matterId),
+        title: doc.title,
+      }) satisfies TimelineEntry,
+  )
 }
 
 /** A case's deadlines, as timeline entries on the day they fall due. */
@@ -77,15 +80,18 @@ const deadlineEntries = async (viewer: Viewer, where: Where, today: string, matt
     },
     where,
   })
-  return deadlines.docs.map((doc): TimelineEntry => ({
-    at: doc.dueOn,
-    id: doc.id,
-    kind: 'deadline',
-    matter: matterRef(doc.matter, matterId),
-    owedBy: partyRef(doc.owedBy),
-    status: deadlineStatus(doc, today),
-    summary: doc.summary,
-  }))
+  return deadlines.docs.map(
+    (doc) =>
+      ({
+        at: doc.dueOn,
+        id: doc.id,
+        kind: 'deadline',
+        matter: matterRef(doc.matter, matterId),
+        owedBy: partyRef(doc.owedBy),
+        status: deadlineStatus(doc, today),
+        summary: doc.summary,
+      }) satisfies TimelineEntry,
+  )
 }
 
 /**
@@ -103,7 +109,7 @@ const byTime = (a: TimelineEntry, b: TimelineEntry) =>
 export const caseTimeline = async (
   viewer: Viewer,
   { caseId, matterId, today }: { caseId: number; matterId?: number | undefined; today: string },
-): Promise<TimelineEntry[]> => {
+) => {
   const where: Where = {
     and: [
       { case: { equals: caseId } },

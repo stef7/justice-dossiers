@@ -11,4 +11,4 @@ import './lists.scss'
 /** What a provider wraps: the rest of the admin, never a promise. */
 type Children = Exclude<ReactNode, PromiseLike<unknown>>
 
-export const ListStyles = ({ children }: { children: Children }): Children => children
+export const ListStyles = ({ children }: { children: Children }) => children
