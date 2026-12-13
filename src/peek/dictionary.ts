@@ -167,30 +167,92 @@ export type UnplacedMention = Unplaced & {
   source: PeekRef
 }
 
-/** Every mention in the viewer's sources that could not be linked, to sort out by hand. */
+/** The ids of the authorities a record cites. */
+const citedIds = (record: Citing) =>
+  (record.citations ?? [])
+    .map((citation) => idOf(citation.authority))
+    .filter((id) => id !== undefined)
+
+/**
+ * The Acts a source cites, itself or through its matters, worked out from records already
+ * fetched: the citations of every matter, and the Acts the viewer can read.
+ */
+const citedFrom = (
+  source: Citing & { matter?: unknown },
+  matterCitations: Map<number, number[]>,
+  acts: KnownAct[],
+) => {
+  const ids = new Set([
+    ...citedIds(source),
+    ...(Array.isArray(source.matter) ? source.matter : [source.matter])
+      .map((value) => idOf(value))
+      .flatMap((id) => (id === undefined ? [] : (matterCitations.get(id) ?? []))),
+  ])
+  return acts.filter((act) => ids.has(act.ref.id)).map((act) => act.ref)
+}
+
+/** What each matter the viewer can read cites, by matter. */
+const citationsByMatter = async (viewer: PeekViewer, caseId?: number) => {
+  const { docs } = await viewer.payload.find({
+    ...asViewer(viewer),
+    collection: 'matters',
+    select: { citations: true },
+    where: { and: inCase(caseId) },
+  })
+  return new Map(docs.map((doc) => [doc.id, citedIds(doc)]))
+}
+
+/** The viewer's sources that have text or a summary, oldest first. */
+const sourcesWithText = async (viewer: PeekViewer, caseId?: number) =>
+  (
+    await viewer.payload.find({
+      ...asViewer(viewer),
+      collection: 'sources',
+      select: { case: true, citations: true, matter: true, summary: true, text: true, title: true },
+      sort: 'occurredAt',
+      where: {
+        and: [
+          { or: [{ text: { exists: true } }, { summary: { exists: true } }] },
+          ...inCase(caseId),
+        ],
+      },
+    })
+  ).docs
+
+/** The names and Acts for each of these cases, fetched together. */
+const dictionaries = async (viewer: PeekViewer, cases: unknown[]) => {
+  const ids = [...new Set(cases.map((value) => idOf(value)).filter((id) => id !== undefined))]
+  return new Map(
+    await Promise.all(ids.map(async (id) => [id, await dictionary(viewer, id)] as const)),
+  )
+}
+
+/**
+ * Every mention in the viewer's sources that could not be linked, to sort out by hand. The
+ * names, Acts and matter citations are fetched once for the whole list, not once per source.
+ */
 export const unplacedMentions = async (
   viewer: PeekViewer,
   caseId?: number,
 ): Promise<UnplacedMention[]> => {
-  const { docs } = await viewer.payload.find({
-    ...asViewer(viewer),
-    collection: 'sources',
-    select: { case: true, citations: true, matter: true, summary: true, text: true, title: true },
-    sort: 'occurredAt',
-    where: {
-      and: [{ or: [{ text: { exists: true } }, { summary: { exists: true } }] }, ...inCase(caseId)],
-    },
-  })
-  const byCase: EntriesByCase = new Map()
-  const found: UnplacedMention[] = []
-  for (const doc of docs) {
+  const [docs, matterCitations] = await Promise.all([
+    sourcesWithText(viewer, caseId),
+    citationsByMatter(viewer, caseId),
+  ])
+  const byCase = await dictionaries(
+    viewer,
+    docs.map((doc) => doc.case),
+  )
+  return docs.flatMap((doc) => {
+    const found = byCase.get(idOf(doc.case) ?? -1)
+    if (!found) return []
     const source = { id: doc.id, label: doc.title, type: 'sources' as const }
-    for (const field of ['summary', 'text'] as const) {
+    const cited = citedFrom(doc, matterCitations, found.acts)
+    return (['summary', 'text'] as const).flatMap((field) => {
       const text = doc[field]
-      if (!text) continue
-      const { unplaced } = await sourceMentions(viewer, doc, text, byCase)
-      found.push(...unplaced.map((item) => ({ ...item, field, source })))
-    }
-  }
-  return found
+      if (!text) return []
+      const { unplaced } = linkMentions(text, found.entries, cited, found.acts)
+      return unplaced.map((item) => ({ ...item, field, source }))
+    })
+  })
 }
