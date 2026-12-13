@@ -23,6 +23,8 @@ import * as migration_20261213_010124_saved_views from './20261213_010124_saved_
 import * as migration_20261213_015637_remove_protected_words from './20261213_015637_remove_protected_words';
 import * as migration_20261213_015803_remove_pseudonymous_tick from './20261213_015803_remove_pseudonymous_tick';
 import * as migration_20261213_020242_media_folders from './20261213_020242_media_folders';
+import * as migration_20261213_023552_compilations from './20261213_023552_compilations';
+import * as migration_20261213_023752_citation_compilation from './20261213_023752_citation_compilation';
 
 export const migrations = [
   {
@@ -148,6 +150,16 @@ export const migrations = [
   {
     up: migration_20261213_020242_media_folders.up,
     down: migration_20261213_020242_media_folders.down,
-    name: '20261213_020242_media_folders'
+    name: '20261213_020242_media_folders',
+  },
+  {
+    up: migration_20261213_023552_compilations.up,
+    down: migration_20261213_023552_compilations.down,
+    name: '20261213_023552_compilations',
+  },
+  {
+    up: migration_20261213_023752_citation_compilation.up,
+    down: migration_20261213_023752_citation_compilation.down,
+    name: '20261213_023752_citation_compilation'
   },
 ];

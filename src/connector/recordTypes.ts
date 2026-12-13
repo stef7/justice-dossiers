@@ -5,6 +5,7 @@ export const recordTypes = [
   'authorities',
   'bodies',
   'cases',
+  'compilations',
   'deadlines',
   'matters',
   'people',
