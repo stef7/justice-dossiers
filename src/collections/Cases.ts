@@ -14,7 +14,7 @@ import { keepAllVersions } from './history'
 export const Cases: CollectionConfig = {
   slug: 'cases',
   access: signedInOnly({ shared: true }),
-  admin: { useAsTitle: 'name' },
+  admin: { defaultColumns: ['name', 'summary', 'pseudonymous'], useAsTitle: 'name' },
   fields: [
     { name: 'name', type: 'text', maxLength: 80, required: true, unique: true },
     { name: 'summary', type: 'textarea', maxLength: 600 },

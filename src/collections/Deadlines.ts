@@ -12,6 +12,7 @@ import { keepAllVersions } from './history'
 import { matterField } from './matterField'
 import { partyField } from './parties'
 import { peekCell } from '../peek/cell'
+import { dayFormat } from './dateDisplay'
 
 const hasCitations = (sibling: Partial<Deadline>) =>
   Array.isArray(sibling.citations) && sibling.citations.length > 0
@@ -47,7 +48,10 @@ export const Deadlines: CollectionConfig = {
     {
       name: 'setOn',
       type: 'date',
-      admin: { description: 'When it was set. Required with a source.' },
+      admin: {
+        date: { displayFormat: dayFormat },
+        description: 'When it was set. Required with a source.',
+      },
       validate: ((value, { siblingData }) =>
         isBlank(value) && !isBlank(siblingData.setBy)
           ? 'Give the date the source set it.'
@@ -62,6 +66,7 @@ export const Deadlines: CollectionConfig = {
     {
       name: 'dueOn',
       type: 'date',
+      admin: { date: { displayFormat: dayFormat } },
       required: true,
       validate: ((value, { siblingData }) => {
         if (!value) return 'A due date is required.'

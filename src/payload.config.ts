@@ -31,6 +31,7 @@ import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
 import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
+import { dateAndTimeFormat } from './collections/dateDisplay'
 
 /** Only an owner may set this field. */
 /** Every list can be grouped by any of its columns (Payload's beta Group by control), unless its own admin config says `groupBy: false`. */
@@ -107,9 +108,13 @@ export default buildConfig({
   // of 600,000 makes creating any account fail there.
   auth: { passwordHashIterations: 100000 },
   admin: {
+    // Short dates, so a date column stays on one line.
+    dateFormat: dateAndTimeFormat,
     components: {
       // The screens made for reading a case, beside the record types.
       beforeNavLinks: ['/views/NavLinks#NavLinks'],
+      // Column widths for the list screens.
+      providers: ['/lists/ListStyles#ListStyles'],
       views: {
         deadlines: { Component: '/views/DeadlinesView#DeadlinesView', path: '/deadlines' },
         timeline: { Component: '/views/TimelineView#TimelineView', path: '/timeline' },
