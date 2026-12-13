@@ -318,14 +318,37 @@
     text-align: left;
   }
 
+  // The matter column stays put while the weeks scroll under it.
   .dossier-lanes__label {
+    background: var(--theme-elevation-0);
+    border-right: 1px solid var(--theme-elevation-150);
     color: var(--theme-elevation-800);
     font-size: 0.85rem;
-    max-width: 16rem;
+    left: 0;
+    max-width: 14rem;
     overflow: hidden;
     padding-right: calc(var(--base) / 2);
+    position: sticky;
     text-align: left;
     text-overflow: ellipsis;
+    z-index: 1;
+  }
+
+  @media (max-width: 600px) {
+    .dossier-lanes__label {
+      max-width: 8rem;
+    }
+  }
+
+  // A stretch with nothing in it, folded into one narrow column.
+  .dossier-lanes__gap {
+    background: repeating-linear-gradient(
+      90deg,
+      var(--theme-elevation-50) 0 2px,
+      transparent 2px 4px
+    );
+    color: var(--theme-elevation-500);
+    min-width: 1rem;
   }
 
   @for $d from 1 through 4 {
@@ -376,3 +399,12 @@
   }
 }
 
+// The card for a cell of the lanes: what is in it, each with its own preview.
+.dossier-lanes__card ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

@@ -102,3 +102,39 @@ export const buildLanes = (
   if (loose) lanes.push({ cells: loose, depth: 0 })
   return { lanes, periods }
 }
+
+/** A column of the lanes: one period, or a run of empty periods folded into one narrow gap. */
+export type LaneColumn =
+  | { kind: 'period'; period: string }
+  | { count: number; first: string; kind: 'gap'; last: string }
+
+/**
+ * The lanes' columns, with each run of `minRun` or more periods that have nothing in any lane
+ * folded into one gap. The period holding today is never folded away.
+ */
+export const laneColumns = (
+  { lanes, periods }: Lanes,
+  { keep, minRun = 3 }: { keep: string; minRun?: number },
+): LaneColumn[] => {
+  const used = (period: string) => period === keep || lanes.some((lane) => lane.cells.has(period))
+  const columns: LaneColumn[] = []
+  let run: string[] = []
+  const flush = () => {
+    const [first] = run
+    const last = run.at(-1)
+    if (run.length >= minRun && first && last) {
+      columns.push({ count: run.length, first, kind: 'gap', last })
+    } else {
+      columns.push(...run.map((period): LaneColumn => ({ kind: 'period', period })))
+    }
+    run = []
+  }
+  for (const period of periods) {
+    if (used(period)) {
+      flush()
+      columns.push({ kind: 'period', period })
+    } else run.push(period)
+  }
+  flush()
+  return columns
+}
