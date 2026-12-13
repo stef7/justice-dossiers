@@ -77,8 +77,8 @@ export interface Config {
     sources: Source;
     deadlines: Deadline;
     authorities: Authority;
-    provisions: Provision;
     compilations: Compilation;
+    provisions: Provision;
     terms: Term;
     'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
@@ -98,11 +98,11 @@ export interface Config {
       citedBySources: 'sources';
       citedByMatters: 'matters';
     };
-    provisions: {
+    compilations: {
       citedBySources: 'sources';
       citedByMatters: 'matters';
     };
-    compilations: {
+    provisions: {
       citedBySources: 'sources';
       citedByMatters: 'matters';
     };
@@ -120,8 +120,8 @@ export interface Config {
     sources: SourcesSelect<false> | SourcesSelect<true>;
     deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
     authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
-    provisions: ProvisionsSelect<false> | ProvisionsSelect<true>;
     compilations: CompilationsSelect<false> | CompilationsSelect<true>;
+    provisions: ProvisionsSelect<false> | ProvisionsSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -1059,12 +1059,12 @@ export interface PayloadLockedDocument {
         value: number | Authority;
       } | null)
     | ({
-        relationTo: 'provisions';
-        value: number | Provision;
-      } | null)
-    | ({
         relationTo: 'compilations';
         value: number | Compilation;
+      } | null)
+    | ({
+        relationTo: 'provisions';
+        value: number | Provision;
       } | null)
     | ({
         relationTo: 'terms';
@@ -1181,8 +1181,8 @@ export interface PayloadQueryPreset {
     | 'sources'
     | 'deadlines'
     | 'authorities'
-    | 'provisions'
     | 'compilations'
+    | 'provisions'
     | 'terms';
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
@@ -1408,6 +1408,21 @@ export interface AuthoritiesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "compilations_select".
+ */
+export interface CompilationsSelect<T extends boolean = true> {
+  authority?: T;
+  label?: T;
+  asAt?: T;
+  url?: T;
+  citedBySources?: T;
+  citedByMatters?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "provisions_select".
  */
 export interface ProvisionsSelect<T extends boolean = true> {
@@ -1422,21 +1437,6 @@ export interface ProvisionsSelect<T extends boolean = true> {
         reminder?: T;
         id?: T;
       };
-  url?: T;
-  citedBySources?: T;
-  citedByMatters?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "compilations_select".
- */
-export interface CompilationsSelect<T extends boolean = true> {
-  authority?: T;
-  label?: T;
-  asAt?: T;
   url?: T;
   citedBySources?: T;
   citedByMatters?: T;
