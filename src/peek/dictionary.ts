@@ -1,6 +1,6 @@
 import type { Where } from 'payload'
 
-import { matterLabel } from '../views/records'
+import { matterName } from '../views/records'
 import { linkMentions } from './mentions'
 import type { KnownAct, MentionEntry, TextPart, Unplaced } from './mentions'
 import type { PeekViewer } from './peek'
@@ -48,7 +48,7 @@ export const mentionEntries = async (
   }
   for (const matter of matters.docs) {
     add(
-      { id: matter.id, label: `${matterLabel(matter)} · ${matter.title}`, type: 'matters' },
+      { id: matter.id, label: matterName(matter), type: 'matters' },
       matter.reference,
       ...(matter.otherReferences ?? []),
     )

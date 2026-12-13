@@ -316,7 +316,7 @@ export interface Matter {
    */
   audience?: ('everyone' | 'core') | null;
   /**
-   * The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none: the matter then shows as Matter #, then its number in this app, such as Matter #42.
+   * The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none: the matter then shows by its title.
    */
   reference?: string | null;
   /**

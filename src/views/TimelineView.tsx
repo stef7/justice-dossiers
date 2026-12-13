@@ -5,7 +5,7 @@ import { Fragment } from 'react'
 import { PeekLink } from '../peek/PeekLink'
 
 import { formatDate, formatDay, formatWhen, melbourneDay } from './dates'
-import { caseMatters, matterLabel, visibleCases } from './records'
+import { caseMatters, matterLabel, matterName, visibleCases } from './records'
 import type { Viewer } from './records'
 import { caseTimeline } from './timeline'
 import type { TimelineEntry } from './timeline'
@@ -94,7 +94,7 @@ const TimelineFilters = ({
         <option value="">All matters</option>
         {matters.map((m) => (
           <option key={m.id} value={m.id}>
-            {matterLabel(m)}: {m.title}
+            {matterName(m)}
           </option>
         ))}
       </select>

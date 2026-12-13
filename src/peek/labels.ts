@@ -1,4 +1,4 @@
-import { matterLabel } from '../views/records'
+import { matterName } from '../views/records'
 import type { PeekRef, PeekType } from './shape'
 
 /**
@@ -46,7 +46,10 @@ const labelOf = (type: PeekType, doc: Named): string => {
       return sectionLabel(textOf(doc, 'section') ?? '')
     }
     case 'matters': {
-      return `${matterLabel({ id: doc.id, reference: textOf(doc, 'reference') ?? null })} · ${textOf(doc, 'title') ?? ''}`
+      return matterName({
+        reference: textOf(doc, 'reference') ?? null,
+        title: textOf(doc, 'title') ?? '',
+      })
     }
     case 'sources': {
       return textOf(doc, 'title') ?? ''

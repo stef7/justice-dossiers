@@ -13,11 +13,15 @@ export const asViewer = ({ user }: Viewer) => ({ depth: 1, overrideAccess: false
 export type MatterRef = Pick<Matter, 'id' | 'reference' | 'title'>
 
 /**
- * What to call a matter in a list: the body's reference, or its number here if it gave none.
- * Nothing when there is no matter.
+ * What to call a matter in a short list column: the body's reference, or its title if it gave
+ * none, such as a case's Background matter. Nothing when there is no matter.
  */
-export const matterLabel = (matter: Pick<Matter, 'id' | 'reference'> | null | undefined) =>
-  matter ? matter.reference || `Matter #${matter.id}` : null
+export const matterLabel = (matter: Pick<Matter, 'reference' | 'title'> | null | undefined) =>
+  matter ? matter.reference || matter.title : null
+
+/** A matter's full name: its reference and title, or just the title when it has no reference. */
+export const matterName = ({ reference, title }: Pick<Matter, 'reference' | 'title'>) =>
+  reference ? `${reference} · ${title}` : title
 type CaseRef = Pick<Case, 'id' | 'name'>
 
 /**
