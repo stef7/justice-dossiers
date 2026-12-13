@@ -172,17 +172,21 @@
     }
   }
 
-  .dossier-view__find-group {
-    margin-bottom: var(--base);
+  .dossier-view__find {
+    border-collapse: collapse;
+    width: 100%;
 
-    h2 {
-      font-size: 1.1rem;
-      margin-bottom: calc(var(--base) / 4);
+    th,
+    td {
+      border-bottom: 1px solid var(--theme-elevation-150);
+      padding: calc(var(--base) / 4) calc(var(--base) / 2);
+      text-align: left;
+      vertical-align: top;
     }
 
-    ul {
-      margin: 0 0 calc(var(--base) / 4);
-      padding-left: var(--base);
+    mark {
+      background: var(--theme-warning-100);
+      color: inherit;
     }
   }
 
