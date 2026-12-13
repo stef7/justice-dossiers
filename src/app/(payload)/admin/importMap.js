@@ -5,6 +5,7 @@ import { PeekCell as PeekCell_59d3dd471a856ffff6c6d6ffc523854d } from '../../../
 import { SourceText as SourceText_cf7a011c59a83eb2dd521d675497bc79 } from '../../../peek/SourceText'
 import { TenantSelector as TenantSelector_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { NavLinks as NavLinks_6ca9430ae7c6df35b1230cf5fa2c7186 } from '../../../views/NavLinks'
+import { ListStyles as ListStyles_3472cfca6475e1854199751509725bf1 } from '../../../lists/ListStyles'
 import { TenantSelectionProvider as TenantSelectionProvider_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { DeadlinesView as DeadlinesView_152ac05b249e6a602f6992eb96507448 } from '../../../views/DeadlinesView'
 import { TimelineView as TimelineView_7d3ca059daeec0aedc6af6b6008f1569 } from '../../../views/TimelineView'
@@ -22,6 +23,7 @@ export const importMap = {
   "/peek/SourceText#SourceText": SourceText_cf7a011c59a83eb2dd521d675497bc79,
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelector": TenantSelector_d6d5f193a167989e2ee7d14202901e62,
   "/views/NavLinks#NavLinks": NavLinks_6ca9430ae7c6df35b1230cf5fa2c7186,
+  "/lists/ListStyles#ListStyles": ListStyles_3472cfca6475e1854199751509725bf1,
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelectionProvider": TenantSelectionProvider_d6d5f193a167989e2ee7d14202901e62,
   "/views/DeadlinesView#DeadlinesView": DeadlinesView_152ac05b249e6a602f6992eb96507448,
   "/views/TimelineView#TimelineView": TimelineView_7d3ca059daeec0aedc6af6b6008f1569,

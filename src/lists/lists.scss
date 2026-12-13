@@ -1,0 +1,29 @@
+// Column widths for Payload's list screens. Payload gives every column the same 150px
+// minimum and lets long titles take the rest, so short columns wrap onto many lines.
+// Each cell carries the class `cell-<field name>`.
+.collection-list .table {
+  // Dates: one line each.
+  .cell-occurredAt,
+  .cell-occurredBy,
+  .cell-documentDate,
+  .cell-setOn,
+  .cell-dueOn,
+  .cell-outcomeOn {
+    white-space: nowrap;
+  }
+
+  // Who a record is from or owed by is often a body with a long name: room for two lines.
+  .cell-from,
+  .cell-owedBy,
+  .cell-body {
+    min-width: 15rem;
+  }
+
+  // Titles and matters share what is left, so neither crowds the other out.
+  .cell-title,
+  .cell-summary,
+  .cell-matter,
+  .cell-metBy {
+    min-width: 16rem;
+  }
+}
