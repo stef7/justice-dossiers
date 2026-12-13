@@ -2,7 +2,6 @@ import type { CollectionConfig } from 'payload'
 
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
-import { refuseProtectedWords } from '../guards/pseudonym'
 import { keepAllVersions } from './history'
 import { peekCell } from '../peek/cell'
 
@@ -49,7 +48,6 @@ export const People: CollectionConfig = {
     },
     { name: 'body', type: 'relationship', admin: { components: peekCell }, relationTo: 'bodies' },
   ],
-  hooks: { beforeChange: [refuseProtectedWords] },
   trash: true,
   versions: keepAllVersions,
 }

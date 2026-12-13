@@ -31,7 +31,7 @@ describe('text limits', () => {
     await expect(
       payload.create({
         collection: 'cases',
-        data: { name: 'Limit test case', pseudonymous: true, pseudonym: 'x'.repeat(41) },
+        data: { name: 'Limit test case', pseudonym: 'x'.repeat(41) },
       }),
     ).rejects.toThrow(/pseudonym/iu)
   })

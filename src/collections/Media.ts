@@ -6,7 +6,6 @@ import type {
 
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
-import { refuseProtectedWords } from '../guards/pseudonym'
 import { sha256Hex } from '../files/sha256'
 import type { Media as MediaDoc } from '../payload-types'
 
@@ -73,7 +72,7 @@ export const Media: CollectionConfig = {
       validate: notUploadedBefore,
     },
   ],
-  hooks: { beforeChange: [refuseProtectedWords], beforeValidate: [hashUploadedFile] },
+  hooks: { beforeValidate: [hashUploadedFile] },
   trash: true,
   upload: {
     // These are not supported on Workers yet due to lack of sharp

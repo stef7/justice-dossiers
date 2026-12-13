@@ -9,7 +9,6 @@ import type { Source } from '../payload-types'
 
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
-import { refuseProtectedWords } from '../guards/pseudonym'
 import { isBlank } from './checkIn'
 import type { CheckIn } from './checkIn'
 import { citations } from './citations'
@@ -176,7 +175,7 @@ export const Sources: CollectionConfig = {
     },
     citations,
   ],
-  hooks: { beforeChange: [refuseProtectedWords], beforeValidate: [hashFromFile] },
+  hooks: { beforeValidate: [hashFromFile] },
   trash: true,
   versions: keepAllVersions,
 }

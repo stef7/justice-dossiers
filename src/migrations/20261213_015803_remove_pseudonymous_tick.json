@@ -330,13 +330,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "folder_id": {
-          "name": "folder_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "text",
@@ -418,13 +411,6 @@
           ],
           "isUnique": true
         },
-        "media_folder_idx": {
-          "name": "media_folder_idx",
-          "columns": [
-            "folder_id"
-          ],
-          "isUnique": false
-        },
         "media_updated_at_idx": {
           "name": "media_updated_at_idx",
           "columns": [
@@ -454,21 +440,7 @@
           "isUnique": true
         }
       },
-      "foreignKeys": {
-        "media_folder_id_payload_folders_id_fk": {
-          "name": "media_folder_id_payload_folders_id_fk",
-          "tableFrom": "media",
-          "tableTo": "payload_folders",
-          "columnsFrom": [
-            "folder_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -606,24 +578,9 @@
           "autoincrement": false,
           "default": "'trash-own'"
         },
-        "pseudonymous": {
-          "name": "pseudonymous",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": false
-        },
         "pseudonym": {
           "name": "pseudonym",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "protected_word_count": {
-          "name": "protected_word_count",
-          "type": "numeric",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -687,74 +644,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "cases_texts": {
-      "name": "cases_texts",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "order": {
-          "name": "order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "path": {
-          "name": "path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "cases_texts_order_parent": {
-          "name": "cases_texts_order_parent",
-          "columns": [
-            "order",
-            "parent_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "cases_texts_parent_fk": {
-          "name": "cases_texts_parent_fk",
-          "tableFrom": "cases_texts",
-          "tableTo": "cases",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "_cases_v": {
       "name": "_cases_v",
       "columns": {
@@ -794,24 +683,9 @@
           "autoincrement": false,
           "default": "'trash-own'"
         },
-        "version_pseudonymous": {
-          "name": "version_pseudonymous",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false,
-          "default": false
-        },
         "version_pseudonym": {
           "name": "version_pseudonym",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "version_protected_word_count": {
-          "name": "version_protected_word_count",
-          "type": "numeric",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -917,74 +791,6 @@
             "id"
           ],
           "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "_cases_v_texts": {
-      "name": "_cases_v_texts",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "order": {
-          "name": "order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "path": {
-          "name": "path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "_cases_v_texts_order_parent": {
-          "name": "_cases_v_texts_order_parent",
-          "columns": [
-            "order",
-            "parent_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "_cases_v_texts_parent_fk": {
-          "name": "_cases_v_texts_parent_fk",
-          "tableFrom": "_cases_v_texts",
-          "tableTo": "_cases_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -6421,163 +6227,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "payload_folders_folder_type": {
-      "name": "payload_folders_folder_type",
-      "columns": {
-        "order": {
-          "name": "order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "value": {
-          "name": "value",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "payload_folders_folder_type_order_idx": {
-          "name": "payload_folders_folder_type_order_idx",
-          "columns": [
-            "order"
-          ],
-          "isUnique": false
-        },
-        "payload_folders_folder_type_parent_idx": {
-          "name": "payload_folders_folder_type_parent_idx",
-          "columns": [
-            "parent_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "payload_folders_folder_type_parent_fk": {
-          "name": "payload_folders_folder_type_parent_fk",
-          "tableFrom": "payload_folders_folder_type",
-          "tableTo": "payload_folders",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "payload_folders": {
-      "name": "payload_folders",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "folder_id": {
-          "name": "folder_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
-        }
-      },
-      "indexes": {
-        "payload_folders_name_idx": {
-          "name": "payload_folders_name_idx",
-          "columns": [
-            "name"
-          ],
-          "isUnique": false
-        },
-        "payload_folders_folder_idx": {
-          "name": "payload_folders_folder_idx",
-          "columns": [
-            "folder_id"
-          ],
-          "isUnique": false
-        },
-        "payload_folders_updated_at_idx": {
-          "name": "payload_folders_updated_at_idx",
-          "columns": [
-            "updated_at"
-          ],
-          "isUnique": false
-        },
-        "payload_folders_created_at_idx": {
-          "name": "payload_folders_created_at_idx",
-          "columns": [
-            "created_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "payload_folders_folder_id_payload_folders_id_fk": {
-          "name": "payload_folders_folder_id_payload_folders_id_fk",
-          "tableFrom": "payload_folders",
-          "tableTo": "payload_folders",
-          "columnsFrom": [
-            "folder_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "payload_locked_documents": {
       "name": "payload_locked_documents",
       "columns": {
@@ -6754,13 +6403,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "payload_folders_id": {
-          "name": "payload_folders_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -6866,13 +6508,6 @@
           "name": "payload_locked_documents_rels_payload_mcp_api_keys_id_idx",
           "columns": [
             "payload_mcp_api_keys_id"
-          ],
-          "isUnique": false
-        },
-        "payload_locked_documents_rels_payload_folders_id_idx": {
-          "name": "payload_locked_documents_rels_payload_folders_id_idx",
-          "columns": [
-            "payload_folders_id"
           ],
           "isUnique": false
         }
@@ -7040,19 +6675,6 @@
           "tableTo": "payload_mcp_api_keys",
           "columnsFrom": [
             "payload_mcp_api_keys_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_payload_folders_fk": {
-          "name": "payload_locked_documents_rels_payload_folders_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "payload_folders",
-          "columnsFrom": [
-            "payload_folders_id"
           ],
           "columnsTo": [
             "id"
@@ -7557,6 +7179,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "826b19a6-e798-41ac-9439-235f43116b4b",
+  "id": "39594896-99d5-40c7-b3bd-da4eac2d9ec3",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

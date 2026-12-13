@@ -4,7 +4,6 @@ import type { Matter } from '../payload-types'
 
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
-import { refuseProtectedWords } from '../guards/pseudonym'
 import { isBlank } from './checkIn'
 import type { CheckIn } from './checkIn'
 import { citations } from './citations'
@@ -101,7 +100,6 @@ export const Matters: CollectionConfig = {
     },
     citations,
   ],
-  hooks: { beforeChange: [refuseProtectedWords] },
   trash: true,
   versions: keepAllVersions,
 }
