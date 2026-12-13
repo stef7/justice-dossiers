@@ -118,4 +118,75 @@ describe('mentions of records in text', () => {
     const { parts } = linkMentions('s 47F of the Privacy Act 1988', [], [act], known)
     expect(parts[0]).toMatchObject({ ref: { id: otherAct.id, type: 'authorities' } })
   })
+
+  it('finds a section written with capitals', () => {
+    const { parts } = linkMentions('Section 15 and S 16 and S. 17', [], [act])
+    expect(parts.filter((part) => typeof part !== 'string')).toStrictEqual([
+      { ref: { ...act, label: 'Freedom of Information Act 1982, s 15' }, text: 'Section 15' },
+      { ref: { ...act, label: 'Freedom of Information Act 1982, s 16' }, text: 'S 16' },
+      { ref: { ...act, label: 'Freedom of Information Act 1982, s 17' }, text: 'S. 17' },
+    ])
+  })
+
+  it('links a name of two or more words in any capitals', () => {
+    const { parts } = linkMentions('ALEX EXAMPLE wrote to the example information office.', entries)
+    expect(parts).toStrictEqual([
+      { ref: person, text: 'ALEX EXAMPLE' },
+      ' wrote to the ',
+      { ref: office, text: 'example information office' },
+      '.',
+    ])
+  })
+
+  it('links a one-word name only in its own capitals, and lists nothing else', () => {
+    const will: PeekRef = { id: 7, label: 'Will', type: 'people' }
+    const { parts, unplaced } = linkMentions('Will said he will reply. WILL', [
+      { phrase: 'Will', ref: will },
+    ])
+    expect(parts).toStrictEqual([{ ref: will, text: 'Will' }, ' said he will reply. WILL'])
+    expect(unplaced).toStrictEqual([])
+  })
+
+  it('never reads the "s" after an apostrophe as a section', () => {
+    const text = "Alex's 2 letters and the office’s 3 replies"
+    expect(linkMentions(text, [], [act])).toStrictEqual({ parts: [text], unplaced: [] })
+  })
+
+  it('links each number in a range or list of sections', () => {
+    const fullName = 'Freedom of Information Act 1982'
+    const { parts } = linkMentions('ss 27–29 and sections 47F, 47G or 50; s 3-4', [], [act], known)
+    expect(parts).toStrictEqual([
+      { ref: { ...act, label: `${fullName}, s 27` }, text: 'ss 27' },
+      '–',
+      { ref: { ...act, label: `${fullName}, s 29` }, text: '29' },
+      ' and ',
+      { ref: { ...section47F, label: 's 47F' }, text: 'sections 47F' },
+      ', ',
+      { ref: { ...act, label: `${fullName}, s 47G` }, text: '47G' },
+      ' or ',
+      { ref: { ...act, label: `${fullName}, s 50` }, text: '50' },
+      '; ',
+      { ref: { ...act, label: `${fullName}, s 3` }, text: 's 3' },
+      '-',
+      { ref: { ...act, label: `${fullName}, s 4` }, text: '4' },
+    ])
+  })
+
+  it('keeps a number after one section plain unless a dash joins it', () => {
+    const { parts } = linkMentions('under s 5, 12 people and s 6 and 7 days', [], [act])
+    expect(parts.filter((part) => typeof part !== 'string').map((part) => part.text)).toStrictEqual(
+      ['s 5', 's 6'],
+    )
+  })
+
+  it('links a range of subsections in the same section', () => {
+    const fullName = 'Freedom of Information Act 1982'
+    const { parts } = linkMentions('see s 20(2)-(3) and s 22(1)(a)–(c)', [], [act])
+    expect(parts.filter((part) => typeof part !== 'string')).toStrictEqual([
+      { ref: { ...act, label: `${fullName}, s 20(2)` }, text: 's 20(2)' },
+      { ref: { ...act, label: `${fullName}, s 20(3)` }, text: '(3)' },
+      { ref: { ...act, label: `${fullName}, s 22(1)(a)` }, text: 's 22(1)(a)' },
+      { ref: { ...act, label: `${fullName}, s 22(1)(c)` }, text: '(c)' },
+    ])
+  })
 })
