@@ -154,6 +154,8 @@ export default buildConfig({
     Users,
   ].map((collection) => listDefaults(collection)),
   editor: lexicalEditor(),
+  // An empty cell in a list shows a dash, not Payload's "<No Reference>" and the like.
+  i18n: { translations: { en: { general: { noLabel: '–' } } } },
   // Folders for files. Folders are not tied to cases yet, so their names could say something about
   // a case another person can't see: only an owner sees or makes them, until folders follow cases.
   folders: {
