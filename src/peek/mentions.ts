@@ -29,6 +29,9 @@ export const shortestPhrase = 3
 /** A section number with its pinpoint: "15", "24AB", "47F(1)(b)". */
 const sectionNumber = String.raw`\d+[A-Z]{0,3}(?:\([0-9A-Za-z]{1,4}\))*`
 
+/** A further number in a range or list: a whole section, or a pinpoint alone as in "20(2)–(3)". */
+const furtherNumber = String.raw`${sectionNumber}|(?:\([0-9A-Za-z]{1,4}\))+`
+
 /** What joins the numbers of a range or list: "27–29", "27, 28 and 30". */
 const joiner = String.raw`\s*[-–,]\s*|\s+(?:and|or|to)\s+`
 
@@ -37,10 +40,10 @@ const joiner = String.raw`\s*[-–,]\s*|\s+(?:and|or|to)\s+`
  * with any more numbers after it. Never the "s" ending a word after an apostrophe, as in
  * "Alex's 2 letters".
  */
-const section = String.raw`(?<![\p{L}\p{N}'’])(?<word>ss?\.?|sections?)\s+(?<number>${sectionNumber})(?<more>(?:(?:${joiner})${sectionNumber})*)`
+const section = String.raw`(?<![\p{L}\p{N}'’])(?<word>ss?\.?|sections?)\s+(?<number>${sectionNumber})(?<more>(?:(?:${joiner})(?:${furtherNumber}))*)`
 
 /** Each further number after the first, with the words joining it on. */
-const moreNumbers = new RegExp(String.raw`(?<join>${joiner})(?<number>${sectionNumber})`, 'giu')
+const moreNumbers = new RegExp(String.raw`(?<join>${joiner})(?<number>${furtherNumber})`, 'giu')
 
 const escape = (value: string) => value.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 const letterOrDigit = String.raw`[\p{L}\p{N}]`
@@ -114,6 +117,14 @@ const sectionRef = (act: PeekRef, number: string, known: KnownAct[]) => {
     : { ...act, label: `${act.label}, s ${number}` }
 }
 
+/** The section a further number names: itself, or for a pinpoint alone, the one before with its last pinpoints swapped. */
+const withPinpoint = (previous: string, further: string) => {
+  if (!further.startsWith('(')) return further
+  const swapped = further.split('(').length - 1
+  const kept = previous.split('(').slice(0, -swapped)
+  return kept.length > 0 ? `${kept.join('(')}${further}` : further
+}
+
 /**
  * A section mention as links, one for each number in it, all in the same Act. A range or list
  * after "s" or "section" counts only when joined by a dash, so "s 5, 12 people" stays one link.
@@ -131,10 +142,12 @@ const placeSection = (
   const parts: TextPart[] = [
     { ref: sectionRef(act, number, known), text: match[0].slice(0, match[0].length - more.length) },
   ]
+  let previous = number
   for (const next of more.matchAll(moreNumbers)) {
     const { join = '', number: further = '' } = next.groups ?? {}
     if (!plural && !/[-–]/u.test(join)) break
-    parts.push(join, { ref: sectionRef(act, further, known), text: further })
+    previous = withPinpoint(previous, further)
+    parts.push(join, { ref: sectionRef(act, previous, known), text: further })
   }
   return parts
 }

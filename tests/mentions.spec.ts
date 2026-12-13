@@ -178,4 +178,15 @@ describe('mentions of records in text', () => {
       ['s 5', 's 6'],
     )
   })
+
+  it('links a range of subsections in the same section', () => {
+    const fullName = 'Freedom of Information Act 1982'
+    const { parts } = linkMentions('see s 20(2)-(3) and s 22(1)(a)–(c)', [], [act])
+    expect(parts.filter((part) => typeof part !== 'string')).toStrictEqual([
+      { ref: { ...act, label: `${fullName}, s 20(2)` }, text: 's 20(2)' },
+      { ref: { ...act, label: `${fullName}, s 20(3)` }, text: '(3)' },
+      { ref: { ...act, label: `${fullName}, s 22(1)(a)` }, text: 's 22(1)(a)' },
+      { ref: { ...act, label: `${fullName}, s 22(1)(c)` }, text: '(c)' },
+    ])
+  })
 })
