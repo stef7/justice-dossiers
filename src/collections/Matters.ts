@@ -20,19 +20,30 @@ export const Matters: CollectionConfig = {
   defaultSort: 'title',
   admin: {
     group: navGroups.caseWork,
-    defaultColumns: ['title', 'reference', 'kind', 'body'],
-    listSearchableFields: ['title', 'reference', 'otherReferences'],
+    defaultColumns: ['title', 'shortName', 'reference', 'kind', 'body'],
+    listSearchableFields: ['title', 'shortName', 'reference', 'otherReferences'],
     useAsTitle: 'title',
   },
   fields: [
     audienceField,
+    {
+      name: 'shortName',
+      type: 'text',
+      label: 'Our short name',
+      maxLength: 30,
+      admin: {
+        description:
+          'Our short label, shown first in lists. Make it say at a glance which case and which matter, such as "Council FOI 1" or "Uni background", not "R1". Must be unique. If empty: lists show the reference instead; if no reference, the title.',
+      },
+      unique: true,
+    },
     {
       name: 'reference',
       type: 'text',
       maxLength: 40,
       admin: {
         description:
-          "The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none: the matter then shows by its title.",
+          "The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none.",
       },
       unique: true,
     },

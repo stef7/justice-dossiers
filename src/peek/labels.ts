@@ -11,7 +11,7 @@ export const labelFields = {
   bodies: { name: true },
   cases: { name: true },
   deadlines: { summary: true },
-  matters: { reference: true, title: true },
+  matters: { reference: true, shortName: true, title: true },
   people: { name: true },
   provisions: { section: true },
   sources: { title: true },
@@ -24,7 +24,7 @@ type Named = object & { id: number }
 /** A text field of a record, if it has one. */
 const textOf = (
   doc: object,
-  field: 'citation' | 'name' | 'reference' | 'section' | 'summary' | 'title',
+  field: 'citation' | 'name' | 'reference' | 'section' | 'shortName' | 'summary' | 'title',
 ) => {
   const value: unknown = Object.getOwnPropertyDescriptor(doc, field)?.value
   return typeof value === 'string' ? value : undefined
@@ -48,6 +48,7 @@ const labelOf = (type: PeekType, doc: Named): string => {
     case 'matters': {
       return matterName({
         reference: textOf(doc, 'reference') ?? null,
+        shortName: textOf(doc, 'shortName') ?? null,
         title: textOf(doc, 'title') ?? '',
       })
     }

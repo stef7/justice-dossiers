@@ -4,7 +4,9 @@ import { matterName } from './records'
 import type { PartyRef } from './records'
 
 /** References to peek at, for the records these views list. */
-export const matterPeek = (matter: Pick<Matter, 'id' | 'reference' | 'title'>): PeekRef => ({
+export const matterPeek = (
+  matter: Pick<Matter, 'id' | 'reference' | 'shortName' | 'title'>,
+): PeekRef => ({
   id: matter.id,
   label: matterName(matter),
   type: 'matters',

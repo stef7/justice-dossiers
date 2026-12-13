@@ -29,7 +29,7 @@ export const mentionEntries = async (
     payload.find({
       ...asViewer(viewer),
       collection: 'matters',
-      select: { otherReferences: true, reference: true, title: true },
+      select: { otherReferences: true, reference: true, shortName: true, title: true },
       where: { case: { equals: caseId } },
     }),
     payload.find({

@@ -138,6 +138,7 @@ export const peekRecords: Record<PeekType, PeekRecord> = {
       outcomeOn: true,
       parent: true,
       reference: true,
+      shortName: true,
       status: true,
       title: true,
     },
@@ -145,6 +146,8 @@ export const peekRecords: Record<PeekType, PeekRecord> = {
       kind: 'Matter',
       gist: doc.title,
       facts: facts(
+        text('Our short name', doc.shortName),
+        text('Their reference', doc.reference),
         text('Kind', optionLabel(payload, 'matters', 'kind', doc.kind)),
         text('Status', optionLabel(payload, 'matters', 'status', doc.status)),
         refs('Body', refsOf('bodies', doc.body)),

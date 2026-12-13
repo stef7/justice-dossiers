@@ -14,18 +14,25 @@ export const asViewer = ({ user }: Viewer) => ({ depth: 1, overrideAccess: false
 export const inCase = (caseId: number | undefined) =>
   caseId === undefined ? [] : [{ case: { equals: caseId } }]
 
-export type MatterRef = Pick<Matter, 'id' | 'reference' | 'title'>
+export type MatterRef = Pick<Matter, 'id' | 'reference' | 'shortName' | 'title'>
+
+type MatterNames = Pick<Matter, 'reference' | 'title'> & Partial<Pick<Matter, 'shortName'>>
+
+/** Our short name for a matter, else the body's reference: whichever is set. */
+const shortLabel = ({ reference, shortName }: MatterNames) => shortName || reference || null
 
 /**
- * What to call a matter in a short list column: the body's reference, or its title if it gave
- * none, such as a case's Background matter. Nothing when there is no matter.
+ * What to call a matter in a short list column: our short name, else the body's reference, else
+ * its title. Nothing when there is no matter.
  */
-export const matterLabel = (matter: Pick<Matter, 'reference' | 'title'> | null | undefined) =>
-  matter ? matter.reference || matter.title : null
+export const matterLabel = (matter: MatterNames | null | undefined) =>
+  matter ? (shortLabel(matter) ?? matter.title) : null
 
-/** A matter's full name: its reference and title, or just the title when it has no reference. */
-export const matterName = ({ reference, title }: Pick<Matter, 'reference' | 'title'>) =>
-  reference ? `${reference} · ${title}` : title
+/** A matter's full name: its short label and title, or just the title when it has neither. */
+export const matterName = (matter: MatterNames) => {
+  const label = shortLabel(matter)
+  return label ? `${label} · ${matter.title}` : matter.title
+}
 export type CaseRef = Pick<Case, 'id' | 'name'>
 
 /**
@@ -89,7 +96,7 @@ export const outstandingDeadlines = async (
     pagination: false,
     populate: {
       cases: { name: true },
-      matters: { reference: true, title: true },
+      matters: { reference: true, shortName: true, title: true },
       ...owedByPopulate,
     },
     select: { case: true, dueOn: true, matter: true, owedBy: true, summary: true },
@@ -129,7 +136,7 @@ export const caseMatters = async (viewer: Viewer, caseId: number): Promise<CaseM
     collection: 'matters',
     depth: 0,
     pagination: false,
-    select: { parent: true, reference: true, title: true },
+    select: { parent: true, reference: true, shortName: true, title: true },
     sort: ['reference', 'title'],
     where: { case: { equals: caseId } },
   })
@@ -179,7 +186,7 @@ export const missingOriginals = async (
     ...asViewer(viewer),
     collection: 'sources',
     pagination: false,
-    populate: { cases: { name: true }, matters: { reference: true, title: true } },
+    populate: { cases: { name: true }, matters: { reference: true, shortName: true, title: true } },
     select: {
       case: true,
       channel: true,

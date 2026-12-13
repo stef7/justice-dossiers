@@ -99,6 +99,13 @@ describe('matters', () => {
     expect(matterName(first)).toBe('Unnumbered complaint')
     expect(matterLabel({ reference: 'REQ-0001', title: 'A request' })).toBe('REQ-0001')
     expect(matterName({ reference: 'REQ-0001', title: 'A request' })).toBe('REQ-0001 · A request')
+    // Our short name comes first, then the body's reference, then the title.
+    const named = { reference: 'REQ-0001', shortName: 'R1', title: 'A request' }
+    expect(matterLabel(named)).toBe('R1')
+    expect(matterName(named)).toBe('R1 · A request')
+    expect(
+      matterLabel({ reference: null, shortName: 'Background', title: 'Background notes' }),
+    ).toBe('Background')
     expect(matterLabel(null)).toBeNull()
   })
 })

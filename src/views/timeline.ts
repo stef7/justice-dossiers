@@ -26,7 +26,7 @@ export type TimelineEntry =
       summary: string
     }
 
-const matterPopulate = { matters: { reference: true, title: true } } as const
+const matterPopulate = { matters: { reference: true, shortName: true, title: true } } as const
 
 /** A case's sources, as timeline entries. */
 const sourceEntries = async (viewer: Viewer, where: Where, matterId?: number) => {
