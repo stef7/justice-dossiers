@@ -28,6 +28,7 @@ import { Users } from './collections/Users'
 import { accessAuth } from './connector/accessAuth'
 import { attachFileTool } from './connector/attachFile'
 import { historyTool } from './connector/history'
+import { viewTools } from './connector/views'
 import { recordTypes } from './connector/recordTypes'
 import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
@@ -259,7 +260,7 @@ export default buildConfig({
         // bytes, which the plugin's create tool cannot carry: attachFile stores small ones.
         media: { enabled: { create: false, delete: false, find: true, update: true } },
       },
-      mcp: { tools: [historyTool, attachFileTool, requestUploadTool] },
+      mcp: { tools: [historyTool, attachFileTool, requestUploadTool, ...viewTools] },
       overrideAuth: accessAuth(),
       // Keys are named for what they do here, and listed under Admin (src/views/NavLinks).
       overrideApiKeyCollection: (collection) => ({

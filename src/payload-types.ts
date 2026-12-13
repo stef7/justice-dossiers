@@ -993,6 +993,22 @@ export interface PayloadMcpApiKey {
      * Get a link to upload one file of up to 52428800 bytes straight into the app, for a file you can reach from a code sandbox or terminal. Work out its size and SHA-256 first. Send it with the returned curl command (a PUT of the raw bytes) within 15 minutes; the reply gives the stored file's id, for a source's file field. If the file is already stored, you get its id instead of a link.
      */
     requestUpload?: boolean | null;
+    /**
+     * What the Upcoming screen shows: every deadline not yet met, in rows for whose move it is (you or them) and columns for how soon it falls due (overdue, next 14 days, later). Days are Melbourne days.
+     */
+    viewUpcoming?: boolean | null;
+    /**
+     * What the Missing originals screen shows: every source whose original document is not stored yet, oldest first, and how many originals are stored.
+     */
+    viewMissingOriginals?: boolean | null;
+    /**
+     * What the Missing links screen shows: names and section numbers in sources’ text and summaries that could not be linked to one record, each with what would fix it.
+     */
+    viewMissingLinks?: boolean | null;
+    /**
+     * What the Timeline screen shows: one case’s sources, and its deadlines on the day they fall due, in date order, optionally for one matter.
+     */
+    viewTimeline?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1551,6 +1567,10 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         findHistory?: T;
         attachFile?: T;
         requestUpload?: T;
+        viewUpcoming?: T;
+        viewMissingOriginals?: T;
+        viewMissingLinks?: T;
+        viewTimeline?: T;
       };
   updatedAt?: T;
   createdAt?: T;
