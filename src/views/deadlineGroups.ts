@@ -10,6 +10,8 @@ export const soonDays = 14
  */
 export type Side = 'them' | 'us'
 
+export const sideHeading: Record<Side, string> = { them: 'Waiting on them', us: 'Waiting on you' }
+
 export const sideOf = (deadline: Pick<OutstandingDeadline, 'owedBy'>): Side =>
   deadline.owedBy?.kind === 'body' ? 'them' : 'us'
 

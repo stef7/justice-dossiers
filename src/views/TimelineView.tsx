@@ -4,7 +4,8 @@ import { Fragment } from 'react'
 
 import { PeekLink } from '../peek/PeekLink'
 
-import { formatDate, formatDay, formatWhen, melbourneDay } from './dates'
+import { describeDue, formatDate, formatDay, formatWhen, melbourneDay } from './dates'
+import { sideHeading, sideOf } from './deadlineGroups'
 import { caseMatters, matterLabel, matterName, visibleCases } from './records'
 import type { Viewer } from './records'
 import { caseTimeline } from './timeline'
@@ -13,15 +14,13 @@ import { channels, directions } from '../collections/sourceOptions'
 import { matterPeek, partyPeek } from './peekRefs'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 
-const statusLabel = { met: 'met', outstanding: 'outstanding', overdue: 'overdue' } as const
-
 /** A positive whole number from the query string, if it is one. */
 const idParam = (value: string | string[] | undefined): number | undefined => {
   const id = Number(Array.isArray(value) ? value[0] : value)
   return Number.isInteger(id) && id > 0 ? id : undefined
 }
 
-const EntryRow = ({ entry }: { entry: TimelineEntry }) =>
+const EntryRow = ({ entry, today }: { entry: TimelineEntry; today: string }) =>
   entry.kind === 'source' ? (
     <tr>
       <td className="dossier-view__nowrap">
@@ -46,11 +45,14 @@ const EntryRow = ({ entry }: { entry: TimelineEntry }) =>
         Due: <PeekLink to={{ id: entry.id, label: entry.summary, type: 'deadlines' }} />
         <div className="dossier-view__muted">
           <span className={`dossier-view__status dossier-view__status--${entry.status}`}>
-            {statusLabel[entry.status]}
+            {entry.status === 'met' ? 'met' : describeDue(melbourneDay(entry.at), today)}
           </span>{' '}
+          {entry.status === 'met' ? null : sideHeading[sideOf(entry)].toLowerCase()}
           {entry.owedBy ? (
             <>
-              <PeekLink to={partyPeek(entry.owedBy)} /> acts
+              {entry.status === 'met' ? '' : ': '}
+              <PeekLink to={partyPeek(entry.owedBy)} />
+              {entry.status === 'met' ? ' acted' : null}
             </>
           ) : null}
         </div>
@@ -120,7 +122,7 @@ const TimelineTable = ({ entries, today }: { entries: TimelineEntry[]; today: st
         {entries.map((entry, index) => (
           <Fragment key={`${entry.kind}-${entry.id}`}>
             {index === todayAt ? <TodayRow today={today} /> : null}
-            <EntryRow entry={entry} />
+            <EntryRow entry={entry} today={today} />
           </Fragment>
         ))}
         {todayAt === -1 ? <TodayRow today={today} /> : null}
@@ -166,7 +168,7 @@ export const TimelineView = async (props: AdminViewServerProps) => {
       />
       <p className="dossier-view__muted">
         Sources by when they were sent, received or made; deadlines on the day they fall due. Times
-        are Melbourne time.
+        are Melbourne time. <a href="#today">Jump to today</a>
       </p>
       {entries.length === 0 ? (
         <p>Nothing recorded {matter ? 'in this matter' : 'in this case'} yet.</p>
@@ -178,7 +180,7 @@ export const TimelineView = async (props: AdminViewServerProps) => {
 }
 
 const TodayRow = ({ today }: { today: string }) => (
-  <tr className="dossier-view__today">
+  <tr className="dossier-view__today" id="today">
     <td colSpan={3}>Today, {formatDay(today)}</td>
   </tr>
 )

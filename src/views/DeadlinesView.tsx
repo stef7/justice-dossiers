@@ -2,7 +2,7 @@ import type { AdminViewServerProps } from 'payload'
 
 import { PeekLink } from '../peek/PeekLink'
 import { describeDue, formatDay, melbourneDay } from './dates'
-import { groupDeadlines, soonDays, urgencyOf } from './deadlineGroups'
+import { groupDeadlines, sideHeading, soonDays, urgencyOf } from './deadlineGroups'
 import type { DeadlineGroup, Side, Urgency } from './deadlineGroups'
 import { matterLabel, outstandingDeadlines } from './records'
 import type { OutstandingDeadline, Viewer } from './records'
@@ -18,8 +18,6 @@ const urgencyClass: Record<Urgency, string> = {
   overdue: 'overdue',
   soon: 'outstanding',
 }
-
-const sideHeading: Record<Side, string> = { them: 'Waiting on them', us: 'Waiting on you' }
 
 const urgencyHeading = (side: Side, urgency: Urgency): string => {
   if (urgency === 'soon') return `Due in the next ${soonDays} days`
