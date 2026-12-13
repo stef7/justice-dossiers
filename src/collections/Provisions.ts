@@ -20,6 +20,7 @@ export const Provisions: CollectionConfig = {
   admin: {
     defaultColumns: ['section', 'authority', 'reminder'],
     description: 'Sections of Acts and other authorities, each with a reminder of what it says.',
+    listSearchableFields: ['section', 'reminder', 'what'],
     useAsTitle: 'section',
   },
   fields: [

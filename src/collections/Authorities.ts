@@ -7,7 +7,12 @@ import { keepAllVersions } from './history'
 export const Authorities: CollectionConfig = {
   slug: 'authorities',
   access: signedInOnly({ shared: true }),
-  admin: { defaultColumns: ['citation', 'kind', 'title'], useAsTitle: 'citation' },
+  defaultSort: 'citation',
+  admin: {
+    defaultColumns: ['citation', 'kind', 'title'],
+    listSearchableFields: ['citation', 'shortName', 'title'],
+    useAsTitle: 'citation',
+  },
   fields: [
     {
       name: 'citation',
