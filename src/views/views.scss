@@ -238,10 +238,12 @@
     label {
       display: flex;
       flex-direction: column;
+      max-width: 100%;
       gap: calc(var(--base) / 6);
     }
 
     select {
+      max-width: 100%;
       min-width: 14rem;
       padding: calc(var(--base) / 4);
     }
