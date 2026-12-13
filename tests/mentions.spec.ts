@@ -146,4 +146,9 @@ describe('mentions of records in text', () => {
     expect(parts).toStrictEqual([{ ref: will, text: 'Will' }, ' said he will reply. WILL'])
     expect(unplaced).toStrictEqual([])
   })
+
+  it('never reads the "s" after an apostrophe as a section', () => {
+    const text = "Alex's 2 letters and the office’s 3 replies"
+    expect(linkMentions(text, [], [act])).toStrictEqual({ parts: [text], unplaced: [] })
+  })
 })

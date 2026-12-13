@@ -26,8 +26,11 @@ export const unplacedReasons = {
 /** Names shorter than this are too likely to match ordinary words. */
 export const shortestPhrase = 3
 
-/** "s 15", "S. 15(5)(b)", "Section 24AB(6)", "ss 27": a section of an Act, in any capitals. */
-const section = String.raw`\b(?:ss?\.?|sections?)\s+(?<number>\d+[A-Z]{0,3}(?:\([0-9A-Za-z]{1,4}\))*)`
+/**
+ * "s 15", "S. 15(5)(b)", "Section 24AB(6)", "ss 27": a section of an Act, in any capitals.
+ * Never the "s" ending a word after an apostrophe, as in "Alex's 2 letters".
+ */
+const section = String.raw`(?<![\p{L}\p{N}'’])(?:ss?\.?|sections?)\s+(?<number>\d+[A-Z]{0,3}(?:\([0-9A-Za-z]{1,4}\))*)`
 
 const escape = (value: string) => value.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 const letterOrDigit = String.raw`[\p{L}\p{N}]`
