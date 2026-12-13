@@ -224,11 +224,7 @@ export interface Case {
    */
   whenDeleted?: ('trash-own' | 'keep') | null;
   /**
-   * The case runs under a pseudonym.
-   */
-  pseudonymous?: boolean | null;
-  /**
-   * The name the case runs under, such as initials.
+   * The name the case runs under, such as initials. Leave blank if the case runs under real names.
    */
   pseudonym?: string | null;
   updatedAt: string;
@@ -1138,7 +1134,6 @@ export interface CasesSelect<T extends boolean = true> {
   name?: T;
   summary?: T;
   whenDeleted?: T;
-  pseudonymous?: T;
   pseudonym?: T;
   updatedAt?: T;
   createdAt?: T;

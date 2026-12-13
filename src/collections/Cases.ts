@@ -1,8 +1,4 @@
-import type { CollectionConfig, TextFieldSingleValidation } from 'payload'
-
-import type { Case } from '../payload-types'
-import type { CheckIn } from './checkIn'
-import { text } from 'payload/shared'
+import type { CollectionConfig } from 'payload'
 
 import { signedInOnly } from '../access/signedIn'
 import { trashWhatOnlyThisCaseUses } from './caseDeletion'
@@ -13,7 +9,7 @@ export const Cases: CollectionConfig = {
   slug: 'cases',
   access: signedInOnly({ shared: true }),
   admin: {
-    defaultColumns: ['name', 'summary', 'pseudonymous'],
+    defaultColumns: ['name', 'summary', 'pseudonym'],
     listSearchableFields: ['name', 'summary'],
     useAsTitle: 'name',
   },
@@ -34,23 +30,13 @@ export const Cases: CollectionConfig = {
       ],
     },
     {
-      name: 'pseudonymous',
-      type: 'checkbox',
-      admin: { description: 'The case runs under a pseudonym.' },
-      defaultValue: false,
-    },
-    {
       name: 'pseudonym',
       type: 'text',
       admin: {
-        condition: (data) => Boolean(data?.['pseudonymous']),
-        description: 'The name the case runs under, such as initials.',
+        description:
+          'The name the case runs under, such as initials. Leave blank if the case runs under real names.',
       },
       maxLength: 40,
-      validate: (async (value, options) =>
-        options.siblingData.pseudonymous && !value
-          ? 'Give the pseudonym the case runs under.'
-          : text(value, options)) satisfies CheckIn<Case, TextFieldSingleValidation>,
     },
   ],
   trash: true,

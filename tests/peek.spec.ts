@@ -183,7 +183,6 @@ describe('peeks at linked records', () => {
       collection: 'cases',
       data: {
         name: 'Peek pseudonym case',
-        pseudonymous: true,
         pseudonym: 'X Y',
       },
     })
