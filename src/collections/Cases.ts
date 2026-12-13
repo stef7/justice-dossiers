@@ -55,6 +55,8 @@ export const Cases: CollectionConfig = {
       type: 'text',
       admin: {
         condition: (data) => Boolean(data?.['pseudonymous']),
+        // Payload shows virtual fields read-only unless told otherwise.
+        readOnly: false,
         description:
           'Each real name, email address, phone number or handle to keep out of this case, one per entry. They are kept only as a keyed hash, so nobody can read them back, and this box is always empty: saved words show only in the count below. Any record in the case that contains one is refused.',
       },
@@ -77,6 +79,7 @@ export const Cases: CollectionConfig = {
       admin: {
         condition: (data) => Boolean(data?.['pseudonymous']),
         description: 'Forget every protected word, to type the list again.',
+        readOnly: false,
       },
       virtual: true,
     },
