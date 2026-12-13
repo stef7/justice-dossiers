@@ -13,5 +13,8 @@ export default defineConfig({
     // database for every file. Over half the run went on that reloading. Files already share
     // one database, so each must leave it as it found it (drop any table it adds).
     isolate: false,
+    // Whichever file runs first also loads the app in its first hook, which takes several seconds
+    // on its own, so hooks get more than the default 10 seconds.
+    hookTimeout: 30_000,
   },
 })

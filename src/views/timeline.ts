@@ -69,7 +69,15 @@ const deadlineEntries = async (viewer: Viewer, where: Where, today: string, matt
     collection: 'deadlines',
     pagination: false,
     populate: { ...matterPopulate, ...owedByPopulate },
-    select: { dueOn: true, matter: true, metBy: true, owedBy: true, summary: true },
+    select: {
+      closedAs: true,
+      dueOn: true,
+      matter: true,
+      metBy: true,
+      owedBy: true,
+      replacedBy: true,
+      summary: true,
+    },
     where,
   })
   return deadlines.docs.map(

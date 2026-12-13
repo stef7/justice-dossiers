@@ -223,6 +223,13 @@
     color: var(--theme-elevation-800);
   }
 
+  .dossier-view__status--replaced,
+  .dossier-view__status--letPass,
+  .dossier-view__status--noLongerApplies {
+    background: var(--theme-elevation-100);
+    color: var(--theme-elevation-700);
+  }
+
   .dossier-view__status--met {
     background: var(--theme-success-100);
     color: var(--theme-success-800);
@@ -319,7 +326,9 @@
     text-decoration: none;
   }
 
+  // Each heading spans its weeks (or months); a rule marks where it starts.
   .dossier-lanes__month {
+    border-left: 1px solid var(--theme-elevation-150);
     color: var(--theme-elevation-800);
     font-weight: 600;
     text-align: left;
@@ -399,6 +408,12 @@
 
   .dossier-lanes__ring--outstanding {
     border-color: var(--theme-warning-500);
+  }
+
+  .dossier-lanes__ring--replaced,
+  .dossier-lanes__ring--letPass,
+  .dossier-lanes__ring--noLongerApplies {
+    border-color: var(--theme-elevation-400);
   }
 
   .dossier-lanes__ring--met {

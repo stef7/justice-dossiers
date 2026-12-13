@@ -1,4 +1,4 @@
-import type { CollectionConfig, DateFieldValidation, Validate } from 'payload'
+import type { CollectionConfig, DateFieldValidation, FilterOptions, Validate } from 'payload'
 
 import type { Deadline } from '../payload-types'
 
@@ -10,6 +10,7 @@ import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { matterField } from './matterField'
 import { partyField } from './parties'
+import { relationId } from '../db/relationId'
 import { peekCell } from '../peek/cell'
 import { dayFormat } from './dateDisplay'
 import { navGroups } from '../nav/groups'
@@ -23,7 +24,27 @@ const setBySourceOrRule: CheckIn<Deadline, Validate> = (value, { siblingData }) 
     ? true
     : 'Give the source that set this deadline, or cite the rule that sets it.'
 
-/** Something owed by a date, set by a source or a rule, and met by another source. */
+/** Another deadline in the same case: the one that replaced this. */
+const otherInSameCase: FilterOptions<Deadline> = ({ data, id }) => {
+  const caseId = relationId(data.case)
+  return {
+    and: [
+      ...(caseId === undefined ? [] : [{ case: { equals: caseId } }]),
+      ...(id === undefined ? [] : [{ id: { not_equals: id } }]),
+    ],
+  }
+}
+
+/** Ways a deadline can end without being met. */
+export const closedWithoutMeeting = [
+  { label: 'We let it pass', value: 'letPass' },
+  { label: 'No longer applies', value: 'noLongerApplies' },
+] as const satisfies { label: string; value: string }[]
+
+/**
+ * Something owed by a date, set by a source or a rule. It ends when a source meets it, a later
+ * deadline replaces it, or it is closed without being met.
+ */
 export const Deadlines: CollectionConfig = {
   slug: 'deadlines',
   access: signedInOnly({ audience: true }),
@@ -84,9 +105,31 @@ export const Deadlines: CollectionConfig = {
       type: 'relationship',
       admin: {
         components: peekCell,
-        description: 'The source that met it. Empty means it is still outstanding.',
+        description:
+          'The source that met it. A deadline with none of Met by, Replaced by or Closed without being met is still outstanding.',
       },
       relationTo: 'sources',
+    },
+    {
+      name: 'replacedBy',
+      type: 'relationship',
+      admin: {
+        components: peekCell,
+        description:
+          'The later deadline that replaced this one, such as an extension or a new date.',
+      },
+      filterOptions: otherInSameCase,
+      relationTo: 'deadlines',
+    },
+    {
+      name: 'closedAs',
+      type: 'select',
+      admin: {
+        description:
+          'For a deadline that ended without being met: an option you chose not to take, or one that something else made moot.',
+      },
+      label: 'Closed without being met',
+      options: [...closedWithoutMeeting],
     },
     {
       ...citations,

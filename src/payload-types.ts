@@ -742,9 +742,17 @@ export interface Deadline {
   derived?: boolean | null;
   dueOn: string;
   /**
-   * The source that met it. Empty means it is still outstanding.
+   * The source that met it. A deadline with none of Met by, Replaced by or Closed without being met is still outstanding.
    */
   metBy?: (number | null) | Source;
+  /**
+   * The later deadline that replaced this one, such as an extension or a new date.
+   */
+  replacedBy?: (number | null) | Deadline;
+  /**
+   * For a deadline that ended without being met: an option you chose not to take, or one that something else made moot.
+   */
+  closedAs?: ('letPass' | 'noLongerApplies') | null;
   /**
    * The rule that sets the deadline, such as "s 15(5)", and any other authority it cites.
    */
@@ -1315,6 +1323,8 @@ export interface DeadlinesSelect<T extends boolean = true> {
   derived?: T;
   dueOn?: T;
   metBy?: T;
+  replacedBy?: T;
+  closedAs?: T;
   citations?:
     | T
     | {

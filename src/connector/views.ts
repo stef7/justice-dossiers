@@ -37,7 +37,8 @@ const timelineInput = z.object({
   matter: z.number().int().optional().describe('Only this matter in the case, by id.'),
 })
 
-const viewerOf = (req: PayloadRequest): Viewer => ({ payload: req.payload, user: req.user })
+const viewerOf = (req: PayloadRequest) =>
+  ({ payload: req.payload, user: req.user }) satisfies Viewer
 
 /** A case asked for that the viewer cannot see, or that does not exist. */
 class UnknownCase extends Error {}

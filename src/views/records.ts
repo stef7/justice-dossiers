@@ -63,15 +63,40 @@ export const partyRef = (value: Deadline['owedBy'] | null | undefined) =>
 /** Deadline queries show who owes each one by name. */
 export const owedByPopulate = { bodies: { name: true }, people: { name: true } } as const
 
-export type DeadlineStatus = 'met' | 'overdue' | 'outstanding'
+/**
+ * How a deadline stands: still open (outstanding, or overdue once its day has passed), or ended,
+ * because a source met it, a later deadline replaced it, or it was closed without being met.
+ */
+export type DeadlineStatus =
+  | 'letPass'
+  | 'met'
+  | 'noLongerApplies'
+  | 'outstanding'
+  | 'overdue'
+  | 'replaced'
 
-/** A deadline is outstanding until a source meets it, and overdue once its day has passed. */
-export const deadlineStatus = (deadline: Pick<Deadline, 'dueOn' | 'metBy'>, today: string) =>
-  deadline.metBy == null
-    ? melbourneDay(deadline.dueOn) < today
-      ? 'overdue'
-      : 'outstanding'
-    : 'met'
+/** What each status says, where a deadline is listed. */
+export const statusLabel = {
+  letPass: 'let pass',
+  met: 'met',
+  noLongerApplies: 'no longer applies',
+  outstanding: 'outstanding',
+  overdue: 'overdue',
+  replaced: 'replaced by a later date',
+} as const satisfies Record<DeadlineStatus, string>
+
+/** Whether a deadline has ended, one way or another, so nothing more is owed on it. */
+export const hasEnded = (status: DeadlineStatus) => status !== 'outstanding' && status !== 'overdue'
+
+export const deadlineStatus = (
+  deadline: Pick<Deadline, 'closedAs' | 'dueOn' | 'metBy' | 'replacedBy'>,
+  today: string,
+) => {
+  if (deadline.metBy != null) return 'met'
+  if (deadline.replacedBy != null) return 'replaced'
+  if (deadline.closedAs) return deadline.closedAs
+  return melbourneDay(deadline.dueOn) < today ? 'overdue' : 'outstanding'
+}
 
 export type OutstandingDeadline = {
   case?: CaseRef | undefined
@@ -95,7 +120,14 @@ export const outstandingDeadlines = async (viewer: Viewer, caseId?: number) => {
     },
     select: { case: true, dueOn: true, matter: true, owedBy: true, summary: true },
     sort: 'dueOn',
-    where: { and: [{ metBy: { exists: false } }, ...inCase(caseId)] },
+    where: {
+      and: [
+        { metBy: { exists: false } },
+        { replacedBy: { exists: false } },
+        { closedAs: { exists: false } },
+        ...inCase(caseId),
+      ],
+    },
   })
   return docs.map(
     (doc) =>

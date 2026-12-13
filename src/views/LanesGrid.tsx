@@ -4,29 +4,53 @@ import { LaneCell } from './LaneCell'
 import type { LaneItem } from './LaneCell'
 import type { Lane, LaneColumn, Lanes, Step } from './lanes'
 import { laneColumns, periodOf } from './lanes'
-import { matterLabel, matterName } from './records'
+import { hasEnded, matterLabel, matterName, statusLabel } from './records'
 import type { TimelineEntry } from './timeline'
 
 const monthName = new Intl.DateTimeFormat('en-AU', { month: 'short', timeZone: 'UTC' })
+const monthAndYear = new Intl.DateTimeFormat('en-AU', {
+  month: 'short',
+  timeZone: 'UTC',
+  year: 'numeric',
+})
 
-/** A column's heading: the month's name, or the week's day of the month, with the year at January. */
-const periodHeading = (period: string, step: Step, index: number) => {
+/** A column's heading: the week's day of the month, or the month's name. */
+const periodHeading = (period: string, step: Step) => {
   const date = new Date(`${period}T00:00:00Z`)
-  const month = monthName.format(date)
-  if (step === 'week') return String(date.getUTCDate())
-  return index === 0 || month === 'Jan' ? `${month} ${period.slice(2, 4)}` : month
+  return step === 'week' ? String(date.getUTCDate()) : monthName.format(date)
 }
 
-/** The month a week column starts in, shown above the first week of each month. */
-const monthAbove = (columns: LaneColumn[], index: number) => {
-  const column = columns[index]
-  if (column?.kind !== 'period') return ''
-  const before = columns[index - 1]
-  const previous = before?.kind === 'gap' ? before.last : before?.period
-  const { period } = column
-  return previous === undefined || previous.slice(0, 7) !== period.slice(0, 7)
-    ? `${monthName.format(new Date(`${period}T00:00:00Z`))} ${period.slice(2, 4)}`
-    : ''
+/** What the top row names: a week's month and year, or a month's year. */
+const groupOf = (period: string, step: Step) =>
+  step === 'week' ? period.slice(0, 7) : period.slice(0, 4)
+
+const groupLabel = (period: string, step: Step) =>
+  step === 'week' ? monthAndYear.format(new Date(`${period}T00:00:00Z`)) : period.slice(0, 4)
+
+type Span = { key: string; label: string; width: number }
+
+/**
+ * The top row: the month and year (or the year) wherever it changes and after every gap, so a
+ * column is never read against a heading from before a stretch that was folded away. Each heading
+ * spans the columns up to the next, so it has room and never runs into its neighbour.
+ */
+const topRow = (columns: LaneColumn[], step: Step) => {
+  const spans: Span[] = []
+  let group = ''
+  for (const column of columns) {
+    const last = spans.at(-1)
+    if (column.kind === 'gap') {
+      group = ''
+      if (last) last.width += 1
+      else spans.push({ key: columnKey(column), label: '', width: 1 })
+    } else if (last && groupOf(column.period, step) === group) {
+      last.width += 1
+    } else {
+      group = groupOf(column.period, step)
+      spans.push({ key: column.period, label: groupLabel(column.period, step), width: 1 })
+    }
+  }
+  return spans
 }
 
 /** A gap's tooltip: how many empty weeks or months it stands for. */
@@ -46,10 +70,9 @@ const itemOf = (entry: TimelineEntry, today: string) =>
         when: formatWhen({ at: entry.at, by: entry.by, precision: entry.precision }),
       } satisfies LaneItem)
     : ({
-        note:
-          entry.status === 'met'
-            ? 'met'
-            : `${describeDue(melbourneDay(entry.at), today)}, waiting on ${sideOf(entry) === 'us' ? 'you' : 'them'}`,
+        note: hasEnded(entry.status)
+          ? statusLabel[entry.status]
+          : `${describeDue(melbourneDay(entry.at), today)}, waiting on ${sideOf(entry) === 'us' ? 'you' : 'them'}`,
         to: { id: entry.id, label: entry.summary, type: 'deadlines' },
         when: `Due ${formatDay(melbourneDay(entry.at))}`,
       } satisfies LaneItem)
@@ -114,7 +137,7 @@ const LaneRow = ({
   </tr>
 )
 
-/** Column headings: the weeks under their months, or the months; a gap shows as a dotted mark. */
+/** Column headings: the weeks under their months, or the months under their years; a gap shows as a dotted mark. */
 const LanesHead = ({
   columns,
   step,
@@ -125,21 +148,19 @@ const LanesHead = ({
   thisPeriod: string
 }) => (
   <thead>
-    {step === 'week' ? (
-      <tr>
-        <th className="dossier-lanes__label" />
-        {columns.map((column, index) => (
-          <th className="dossier-lanes__month" key={columnKey(column)}>
-            {monthAbove(columns, index)}
-          </th>
-        ))}
-      </tr>
-    ) : null}
+    <tr>
+      <th className="dossier-lanes__label" />
+      {topRow(columns, step).map((span) => (
+        <th className="dossier-lanes__month" colSpan={span.width} key={span.key}>
+          {span.label}
+        </th>
+      ))}
+    </tr>
     <tr>
       <th className="dossier-lanes__label dossier-view__muted">
         {step === 'week' ? 'Week of' : 'Month'}
       </th>
-      {columns.map((column, index) =>
+      {columns.map((column) =>
         column.kind === 'gap' ? (
           <th className="dossier-lanes__gap" key={columnKey(column)} title={gapTitle(column, step)}>
             ⋯
@@ -149,7 +170,7 @@ const LanesHead = ({
             className={column.period === thisPeriod ? 'dossier-lanes__now' : undefined}
             key={column.period}
           >
-            {periodHeading(column.period, step, index)}
+            {periodHeading(column.period, step)}
           </th>
         ),
       )}
@@ -181,8 +202,9 @@ export const LanesGrid = ({ lanes, step, today }: { lanes: Lanes; step: Step; to
       </div>
       <p className="dossier-view__muted">
         A dot is a source (with a number when there are several); a ring is a deadline: red overdue,
-        amber outstanding, blue met. The shaded column is now, and ⋯ stands for a stretch with
-        nothing in it. Point at a cell for what is in it, and click to jump to it in the list below.
+        amber outstanding, blue met, grey replaced or closed. The shaded column is now, and ⋯ stands
+        for a stretch with nothing in it. Point at a cell for what is in it, and click to jump to it
+        in the list below.
       </p>
     </>
   )
