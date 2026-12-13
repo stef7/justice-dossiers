@@ -34,6 +34,7 @@ import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
 import { clearableCaseSelector } from './nav/clearableCaseSelector'
 import { dateAndTimeFormat } from './collections/dateDisplay'
+import { ICON_LINKS } from './iconLinks'
 
 /**
  * Every list can be grouped by any of its columns (Payload's beta Group by control) and saved as a
@@ -116,6 +117,8 @@ export default buildConfig({
   admin: {
     // Short dates, so a date column stays on one line.
     dateFormat: dateAndTimeFormat,
+    // The tab icon comes from the site's own icon files, in place of Payload's.
+    meta: { icons: ICON_LINKS },
     components: {
       // The screens made for reading a case, beside the record types.
       beforeNavLinks: ['/views/NavLinks#NavLinks'],
