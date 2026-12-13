@@ -121,6 +121,11 @@ describe('deadline and timeline screens', () => {
     ])
   })
 
+  it('lists only the case picked in the case filter, when one is picked', async () => {
+    const list = await outstandingDeadlines(asUser(owner), theirs)
+    expect(list.map((d) => d.summary)).toStrictEqual(['Other case'])
+  })
+
   it("puts a case's sources and deadlines in date order, with each deadline's status", async () => {
     const timeline = await caseTimeline(asUser(owner), { caseId: mine, today: '2020-02-01' })
     expect(

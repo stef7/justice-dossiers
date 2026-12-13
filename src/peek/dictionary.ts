@@ -1,6 +1,6 @@
 import type { Where } from 'payload'
 
-import { matterLabel } from '../views/records'
+import { inCase, matterName } from '../views/records'
 import { linkMentions } from './mentions'
 import type { KnownAct, MentionEntry, TextPart, Unplaced } from './mentions'
 import type { PeekViewer } from './peek'
@@ -29,7 +29,7 @@ export const mentionEntries = async (
     payload.find({
       ...asViewer(viewer),
       collection: 'matters',
-      select: { otherReferences: true, reference: true, title: true },
+      select: { otherReferences: true, reference: true, shortName: true, title: true },
       where: { case: { equals: caseId } },
     }),
     payload.find({
@@ -48,7 +48,7 @@ export const mentionEntries = async (
   }
   for (const matter of matters.docs) {
     add(
-      { id: matter.id, label: `${matterLabel(matter)} · ${matter.title}`, type: 'matters' },
+      { id: matter.id, label: matterName(matter), type: 'matters' },
       matter.reference,
       ...(matter.otherReferences ?? []),
     )
@@ -168,13 +168,18 @@ export type UnplacedMention = Unplaced & {
 }
 
 /** Every mention in the viewer's sources that could not be linked, to sort out by hand. */
-export const unplacedMentions = async (viewer: PeekViewer): Promise<UnplacedMention[]> => {
+export const unplacedMentions = async (
+  viewer: PeekViewer,
+  caseId?: number,
+): Promise<UnplacedMention[]> => {
   const { docs } = await viewer.payload.find({
     ...asViewer(viewer),
     collection: 'sources',
     select: { case: true, citations: true, matter: true, summary: true, text: true, title: true },
     sort: 'occurredAt',
-    where: { or: [{ text: { exists: true } }, { summary: { exists: true } }] },
+    where: {
+      and: [{ or: [{ text: { exists: true } }, { summary: { exists: true } }] }, ...inCase(caseId)],
+    },
   })
   const byCase: EntriesByCase = new Map()
   const found: UnplacedMention[] = []

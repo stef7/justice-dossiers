@@ -215,7 +215,11 @@ export interface Matter {
    */
   audience?: ('everyone' | 'core') | null;
   /**
-   * The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none: the matter then shows as Matter #, then its number in this app, such as Matter #42.
+   * Our short label, shown first in lists. Make it say at a glance which case and which matter, such as "Council FOI 1" or "Uni background", not "R1". Must be unique. If empty: lists show the reference instead; if no reference, the title.
+   */
+  shortName?: string | null;
+  /**
+   * The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none.
    */
   reference?: string | null;
   /**
@@ -1211,6 +1215,7 @@ export interface CasesSelect<T extends boolean = true> {
 export interface MattersSelect<T extends boolean = true> {
   case?: T;
   audience?: T;
+  shortName?: T;
   reference?: T;
   otherReferences?: T;
   title?: T;

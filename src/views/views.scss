@@ -15,24 +15,86 @@
     width: 100%;
   }
 
-  // Same column widths in every group, so the tables line up.
-  .dossier-view__deadlines th {
-    &:nth-child(1) {
-      width: 11rem;
+  // Upcoming: a board with a column for how soon, and a row for whose move it is.
+  .dossier-view__board {
+    align-items: start;
+    display: grid;
+    gap: calc(var(--base) / 2);
+    grid-template-columns: 10rem repeat(3, minmax(14rem, 1fr));
+    margin: var(--base) 0;
+    overflow-x: auto;
+
+    h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0;
     }
-    &:nth-child(2) {
-      width: 10rem;
+
+    ul {
+      display: flex;
+      flex-direction: column;
+      gap: calc(var(--base) / 3);
+      list-style: none;
+      margin: 0;
+      padding: 0;
     }
-    // Who acts is often a body with a long name, so it gets room for two lines.
-    &:nth-child(4) {
-      width: 15rem;
+
+    details {
+      margin-top: calc(var(--base) / 3);
+
+      > summary {
+        color: var(--theme-elevation-600);
+        cursor: pointer;
+        margin-bottom: calc(var(--base) / 3);
+      }
     }
-    &:nth-child(5) {
-      width: 9rem;
+  }
+
+  .dossier-view__board-head {
+    border-bottom: 2px solid var(--theme-elevation-150);
+    padding-bottom: calc(var(--base) / 4);
+  }
+
+  .dossier-view__board-side {
+    padding-top: calc(var(--base) / 3);
+
+    span {
+      white-space: nowrap;
     }
-    &:nth-child(6) {
-      width: 13rem;
-    }
+  }
+
+  .dossier-view__cell {
+    background: var(--theme-elevation-50);
+    border-radius: var(--style-radius-m);
+    min-height: 4rem;
+    padding: calc(var(--base) / 3);
+  }
+
+  .dossier-view__card {
+    background: var(--theme-elevation-0);
+    border: 1px solid var(--theme-elevation-150);
+    border-left-width: 4px;
+    border-radius: var(--style-radius-s);
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) / 6);
+    padding: calc(var(--base) / 3) calc(var(--base) / 2);
+  }
+
+  .dossier-view__card--us {
+    border-left-color: var(--theme-warning-500);
+  }
+
+  .dossier-view__card--them {
+    border-left-color: var(--theme-elevation-300);
+  }
+
+  .dossier-view__card-meta {
+    color: var(--theme-elevation-600);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.85rem;
+    gap: 0 calc(var(--base) / 2);
   }
 
   .dossier-view__missing th {
@@ -138,6 +200,11 @@
     color: var(--theme-warning-800);
   }
 
+  .dossier-view__status--later {
+    background: var(--theme-elevation-100);
+    color: var(--theme-elevation-800);
+  }
+
   .dossier-view__status--met {
     background: var(--theme-success-100);
     color: var(--theme-success-800);
@@ -195,5 +262,103 @@
   .dossier-view__filters input[type='search'] {
     min-width: 20rem;
     padding: calc(var(--base) / 4);
+  }
+}
+
+// The Timeline at a glance: a lane per matter, a narrow column per week or month.
+.dossier-lanes {
+  margin-bottom: var(--base);
+  overflow-x: auto;
+
+  table {
+    border-collapse: collapse;
+    table-layout: auto;
+    width: auto;
+  }
+
+  th,
+  td {
+    border-bottom: 1px solid var(--theme-elevation-100);
+    font-size: 0.75rem;
+    min-width: 1.6rem;
+    padding: 2px;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  td {
+    border-left: 1px solid var(--theme-elevation-50);
+    height: 1.8rem;
+  }
+
+  a {
+    align-items: center;
+    display: inline-flex;
+    gap: 2px;
+    text-decoration: none;
+  }
+
+  .dossier-lanes__month {
+    color: var(--theme-elevation-800);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .dossier-lanes__label {
+    color: var(--theme-elevation-800);
+    font-size: 0.85rem;
+    max-width: 16rem;
+    overflow: hidden;
+    padding-right: calc(var(--base) / 2);
+    text-align: left;
+    text-overflow: ellipsis;
+  }
+
+  @for $d from 1 through 4 {
+    .dossier-lanes__label--d#{$d} {
+      padding-left: #{$d}rem;
+    }
+  }
+
+  .dossier-lanes__now {
+    background: var(--theme-elevation-100);
+  }
+
+  .dossier-lanes__dot {
+    background: var(--theme-elevation-800);
+    border-radius: 999px;
+    color: var(--theme-elevation-0);
+    display: inline-block;
+    font-size: 0.65rem;
+    height: 0.7rem;
+    line-height: 1;
+    min-width: 0.7rem;
+
+    &[data-many] {
+      height: 1rem;
+      min-width: 1rem;
+      padding: 0.15rem 0.2rem;
+    }
+  }
+
+  .dossier-lanes__ring {
+    border: 2px solid;
+    border-radius: 999px;
+    display: inline-block;
+    height: 0.8rem;
+    width: 0.8rem;
+  }
+
+  .dossier-lanes__ring--overdue {
+    border-color: var(--theme-error-500);
+  }
+
+  .dossier-lanes__ring--outstanding {
+    border-color: var(--theme-warning-500);
+  }
+
+  .dossier-lanes__ring--met {
+    border-color: var(--theme-success-500);
   }
 }

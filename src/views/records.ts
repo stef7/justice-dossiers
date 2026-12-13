@@ -10,15 +10,30 @@ export type Viewer = { payload: Payload; user: PayloadRequest['user'] }
 
 export const asViewer = ({ user }: Viewer) => ({ depth: 1, overrideAccess: false, user }) as const
 
-export type MatterRef = Pick<Matter, 'id' | 'reference' | 'title'>
+/** Only records in this case, when one is given; every case the viewer can see otherwise. */
+export const inCase = (caseId: number | undefined) =>
+  caseId === undefined ? [] : [{ case: { equals: caseId } }]
+
+export type MatterRef = Pick<Matter, 'id' | 'reference' | 'shortName' | 'title'>
+
+type MatterNames = Pick<Matter, 'reference' | 'title'> & Partial<Pick<Matter, 'shortName'>>
+
+/** Our short name for a matter, else the body's reference: whichever is set. */
+const shortLabel = ({ reference, shortName }: MatterNames) => shortName || reference || null
 
 /**
- * What to call a matter in a list: the body's reference, or its number here if it gave none.
- * Nothing when there is no matter.
+ * What to call a matter in a short list column: our short name, else the body's reference, else
+ * its title. Nothing when there is no matter.
  */
-export const matterLabel = (matter: Pick<Matter, 'id' | 'reference'> | null | undefined) =>
-  matter ? matter.reference || `Matter #${matter.id}` : null
-type CaseRef = Pick<Case, 'id' | 'name'>
+export const matterLabel = (matter: MatterNames | null | undefined) =>
+  matter ? (shortLabel(matter) ?? matter.title) : null
+
+/** A matter's full name: its short label and title, or just the title when it has neither. */
+export const matterName = (matter: MatterNames) => {
+  const label = shortLabel(matter)
+  return label ? `${label} · ${matter.title}` : matter.title
+}
+export type CaseRef = Pick<Case, 'id' | 'name'>
 
 /**
  * The matter to show for a record: the one asked for, if it is among the record's
@@ -70,20 +85,23 @@ export type OutstandingDeadline = {
   summary: string
 }
 
-/** Every deadline not yet met, in every case the viewer can see, soonest first. */
-export const outstandingDeadlines = async (viewer: Viewer): Promise<OutstandingDeadline[]> => {
+/** Every deadline not yet met, in one case or every case the viewer can see, soonest first. */
+export const outstandingDeadlines = async (
+  viewer: Viewer,
+  caseId?: number,
+): Promise<OutstandingDeadline[]> => {
   const { docs } = await viewer.payload.find({
     ...asViewer(viewer),
     collection: 'deadlines',
     pagination: false,
     populate: {
       cases: { name: true },
-      matters: { reference: true, title: true },
+      matters: { reference: true, shortName: true, title: true },
       ...owedByPopulate,
     },
     select: { case: true, dueOn: true, matter: true, owedBy: true, summary: true },
     sort: 'dueOn',
-    where: { metBy: { exists: false } },
+    where: { and: [{ metBy: { exists: false } }, ...inCase(caseId)] },
   })
   return docs.map((doc) => ({
     case: caseRef(doc.case),
@@ -108,14 +126,17 @@ export const visibleCases = async (viewer: Viewer): Promise<CaseRef[]> => {
   return docs
 }
 
+/** A matter in a case's list, with the matter it arises from, if any. */
+export type CaseMatter = MatterRef & { parent?: Matter['parent'] }
+
 /** The matters in one case, by reference, then title. */
-export const caseMatters = async (viewer: Viewer, caseId: number): Promise<MatterRef[]> => {
+export const caseMatters = async (viewer: Viewer, caseId: number): Promise<CaseMatter[]> => {
   const { docs } = await viewer.payload.find({
     ...asViewer(viewer),
     collection: 'matters',
     depth: 0,
     pagination: false,
-    select: { reference: true, title: true },
+    select: { parent: true, reference: true, shortName: true, title: true },
     sort: ['reference', 'title'],
     where: { case: { equals: caseId } },
   })
@@ -123,17 +144,22 @@ export const caseMatters = async (viewer: Viewer, caseId: number): Promise<Matte
 }
 
 /** How many of the viewer's sources have, or should have, an original: calls and meetings count once a recording is attached. */
-export const sourcesWithOriginals = async (viewer: Viewer): Promise<number> =>
+export const sourcesWithOriginals = async (viewer: Viewer, caseId?: number): Promise<number> =>
   (
     await viewer.payload.count({
       collection: 'sources',
       overrideAccess: false,
       user: viewer.user,
       where: {
-        or: [
-          { channel: { not_in: channelsWithoutOriginals } },
-          { channel: { exists: false } },
-          { file: { exists: true } },
+        and: [
+          {
+            or: [
+              { channel: { not_in: channelsWithoutOriginals } },
+              { channel: { exists: false } },
+              { file: { exists: true } },
+            ],
+          },
+          ...inCase(caseId),
         ],
       },
     })
@@ -149,15 +175,18 @@ export type MissingOriginal = {
 }
 
 /**
- * Every source whose original document is not stored yet, in every case the viewer can see,
- * oldest first. Calls and meetings are left out, as an original for them is optional.
+ * Every source whose original document is not stored yet, in one case or every case the viewer
+ * can see, oldest first. Calls and meetings are left out, as an original for them is optional.
  */
-export const missingOriginals = async (viewer: Viewer): Promise<MissingOriginal[]> => {
+export const missingOriginals = async (
+  viewer: Viewer,
+  caseId?: number,
+): Promise<MissingOriginal[]> => {
   const { docs } = await viewer.payload.find({
     ...asViewer(viewer),
     collection: 'sources',
     pagination: false,
-    populate: { cases: { name: true }, matters: { reference: true, title: true } },
+    populate: { cases: { name: true }, matters: { reference: true, shortName: true, title: true } },
     select: {
       case: true,
       channel: true,
@@ -174,6 +203,7 @@ export const missingOriginals = async (viewer: Viewer): Promise<MissingOriginal[
         {
           or: [{ channel: { not_in: channelsWithoutOriginals } }, { channel: { exists: false } }],
         },
+        ...inCase(caseId),
       ],
     },
   })

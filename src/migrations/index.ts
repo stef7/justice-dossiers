@@ -25,6 +25,7 @@ import * as migration_20261213_015803_remove_pseudonymous_tick from './20261213_
 import * as migration_20261213_020242_media_folders from './20261213_020242_media_folders';
 import * as migration_20261213_023552_compilations from './20261213_023552_compilations';
 import * as migration_20261213_023752_citation_compilation from './20261213_023752_citation_compilation';
+import * as migration_20261213_080523_matter_short_name from './20261213_080523_matter_short_name';
 
 export const migrations = [
   {
@@ -160,6 +161,11 @@ export const migrations = [
   {
     up: migration_20261213_023752_citation_compilation.up,
     down: migration_20261213_023752_citation_compilation.down,
-    name: '20261213_023752_citation_compilation'
+    name: '20261213_023752_citation_compilation',
+  },
+  {
+    up: migration_20261213_080523_matter_short_name.up,
+    down: migration_20261213_080523_matter_short_name.down,
+    name: '20261213_080523_matter_short_name'
   },
 ];
