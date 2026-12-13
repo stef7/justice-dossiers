@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { signedInOnly } from '../access/signedIn'
 import { keepAllVersions } from './history'
+import { navGroups } from '../nav/groups'
 
 /**
  * An organisation a matter is with: an agency, a regulator, a tribunal, a publisher, a charity.
@@ -11,7 +12,11 @@ export const Bodies: CollectionConfig = {
   slug: 'bodies',
   access: signedInOnly({ shared: true }),
   defaultSort: 'name',
-  admin: { listSearchableFields: ['name', 'shortName'], useAsTitle: 'name' },
+  admin: {
+    group: navGroups.parties,
+    listSearchableFields: ['name', 'shortName'],
+    useAsTitle: 'name',
+  },
   fields: [
     { name: 'name', type: 'text', maxLength: 120, required: true, unique: true },
     {
