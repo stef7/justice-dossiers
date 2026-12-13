@@ -12,6 +12,7 @@ import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
 import { r2Storage } from '@payloadcms/storage-r2'
 
 import { isOwner } from './access/owner'
+import { signedIn } from './access/signedIn'
 import { Authorities } from './collections/Authorities'
 import { Bodies } from './collections/Bodies'
 import { Cases } from './collections/Cases'
@@ -33,13 +34,17 @@ import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
 import { dateAndTimeFormat } from './collections/dateDisplay'
 
-/** Only an owner may set this field. */
-/** Every list can be grouped by any of its columns (Payload's beta Group by control), unless its own admin config says `groupBy: false`. */
-const groupable = (collection: CollectionConfig): CollectionConfig => ({
+/**
+ * Every list can be grouped by any of its columns (Payload's beta Group by control) and saved as a
+ * named view (a query preset), unless the collection's own config turns either off.
+ */
+const listDefaults = (collection: CollectionConfig): CollectionConfig => ({
+  enableQueryPresets: true,
   ...collection,
   admin: { groupBy: true, ...collection.admin },
 })
 
+/** Only an owner may set this field. */
 const ownerField = ({ req }: { req: { user: Parameters<typeof isOwner>[0] } }) => isOwner(req.user)
 
 // Next bundles this file for Workers too. import.meta.url is known to survive that bundling;
@@ -145,8 +150,15 @@ export default buildConfig({
     Authorities,
     Provisions,
     Terms,
-  ].map((collection) => groupable(collection)),
+  ].map((collection) => listDefaults(collection)),
   editor: lexicalEditor(),
+  // Saved views. Each one says who can see and change it (only me, everyone or chosen people);
+  // a view only stores filters, columns and grouping, so the records it lists stay behind their own access.
+  queryPresets: {
+    access: { create: signedIn, delete: signedIn, read: signedIn, update: signedIn },
+    // No extra sharing choices beyond Payload's own.
+    constraints: {},
+  },
   endpoints: [
     // The short card shown when someone points at a reference to a record.
     peekEndpoint,
