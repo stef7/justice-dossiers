@@ -23,28 +23,43 @@ const idParam = (value: string | string[] | undefined): number | undefined => {
   return Number.isInteger(id) && id > 0 ? id : undefined
 }
 
-const EntryRow = ({ entry, today }: { entry: TimelineEntry; today: string }) =>
+/** The entry's matter, unless one matter is picked. */
+const MatterCell = ({ entry, show }: { entry: TimelineEntry; show: boolean }) =>
+  show ? (
+    <td className="dossier-view__matter">
+      {entry.matter ? (
+        <PeekLink to={matterPeek(entry.matter)}>{matterLabel(entry.matter)}</PeekLink>
+      ) : null}
+    </td>
+  ) : null
+
+const EntryRow = ({
+  entry,
+  showMatter,
+  today,
+}: {
+  entry: TimelineEntry
+  showMatter: boolean
+  today: string
+}) =>
   entry.kind === 'source' ? (
     <tr id={`source-${entry.id}`}>
       <td className="dossier-view__nowrap">
         {formatWhen({ at: entry.at, by: entry.by, precision: entry.precision })}
       </td>
-      <td>
+      <MatterCell entry={entry} show={showMatter} />
+      <td className="dossier-view__item">
         <PeekLink to={{ id: entry.id, label: entry.title, type: 'sources' }} />
         <div className="dossier-view__muted">
           {directions[entry.direction]} {entry.channel ? channels[entry.channel].phrase : null}
         </div>
       </td>
-      <td title={entry.matter?.title}>
-        {entry.matter ? (
-          <PeekLink to={matterPeek(entry.matter)}>{matterLabel(entry.matter)}</PeekLink>
-        ) : null}
-      </td>
     </tr>
   ) : (
     <tr id={`deadline-${entry.id}`}>
       <td className="dossier-view__nowrap">{formatDate(entry.at)}</td>
-      <td>
+      <MatterCell entry={entry} show={showMatter} />
+      <td className="dossier-view__item">
         Due: <PeekLink to={{ id: entry.id, label: entry.summary, type: 'deadlines' }} />
         <div className="dossier-view__muted">
           <span className={`dossier-view__status dossier-view__status--${entry.status}`}>
@@ -59,11 +74,6 @@ const EntryRow = ({ entry, today }: { entry: TimelineEntry; today: string }) =>
             </>
           ) : null}
         </div>
-      </td>
-      <td title={entry.matter?.title}>
-        {entry.matter ? (
-          <PeekLink to={matterPeek(entry.matter)}>{matterLabel(entry.matter)}</PeekLink>
-        ) : null}
       </td>
     </tr>
   )
@@ -118,28 +128,38 @@ const TimelineFilters = ({
 )
 
 /** The entries in date order, with a row marking today. */
-const TimelineTable = ({ entries, today }: { entries: TimelineEntry[]; today: string }) => {
+const TimelineTable = ({
+  entries,
+  showMatter,
+  today,
+}: {
+  entries: TimelineEntry[]
+  showMatter: boolean
+  today: string
+}) => {
   // Where today falls: before the first entry dated after it. Undated entries come last.
   const todayAt = entries.findIndex((entry) => !entry.at || melbourneDay(entry.at) > today)
   return (
-    <table className="dossier-view__timeline">
-      <thead>
-        <tr>
-          <th>When</th>
-          <th>What</th>
-          <th>Matter</th>
-        </tr>
-      </thead>
-      <tbody>
-        {entries.map((entry, index) => (
-          <Fragment key={`${entry.kind}-${entry.id}`}>
-            {index === todayAt ? <TodayRow today={today} /> : null}
-            <EntryRow entry={entry} today={today} />
-          </Fragment>
-        ))}
-        {todayAt === -1 ? <TodayRow today={today} /> : null}
-      </tbody>
-    </table>
+    <div className="dossier-view__scroll">
+      <table className="dossier-view__timeline">
+        <thead>
+          <tr>
+            <th>When</th>
+            {showMatter ? <th>Matter</th> : null}
+            <th>What</th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((entry, index) => (
+            <Fragment key={`${entry.kind}-${entry.id}`}>
+              {index === todayAt ? <TodayRow columns={showMatter ? 3 : 2} today={today} /> : null}
+              <EntryRow entry={entry} showMatter={showMatter} today={today} />
+            </Fragment>
+          ))}
+          {todayAt === -1 ? <TodayRow columns={showMatter ? 3 : 2} today={today} /> : null}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -214,12 +234,12 @@ const TimelineBody = ({
       <h2>At a glance</h2>
       <LanesGrid lanes={lanes} step={step} today={today} />
       <h2>In date order</h2>
-      <TimelineTable entries={entries} today={today} />
+      <TimelineTable entries={entries} showMatter={!matter} today={today} />
     </>
   )
 
-const TodayRow = ({ today }: { today: string }) => (
+const TodayRow = ({ columns, today }: { columns: number; today: string }) => (
   <tr className="dossier-view__today" id="today">
-    <td colSpan={3}>Today, {formatDay(today)}</td>
+    <td colSpan={columns}>Today, {formatDay(today)}</td>
   </tr>
 )

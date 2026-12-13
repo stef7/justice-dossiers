@@ -11,8 +11,23 @@
 
   table {
     border-collapse: collapse;
-    table-layout: fixed;
+    table-layout: auto;
     width: 100%;
+  }
+
+  // A wide table scrolls sideways on a narrow screen rather than squeezing its columns.
+  .dossier-view__scroll {
+    overflow-x: auto;
+  }
+
+  // Columns size to fit; a matter's label stays short, and the item gets the room left.
+  .dossier-view__matter {
+    max-width: 14rem;
+    min-width: 6rem;
+  }
+
+  .dossier-view__item {
+    min-width: 16rem;
   }
 
   // Upcoming: a board with a column for how soon, and a row for whose move it is.
@@ -20,9 +35,8 @@
     align-items: start;
     display: grid;
     gap: calc(var(--base) / 2);
-    grid-template-columns: 10rem repeat(3, minmax(14rem, 1fr));
+    grid-template-columns: 11rem repeat(3, minmax(0, 1fr));
     margin: var(--base) 0;
-    overflow-x: auto;
 
     h2 {
       font-size: 1rem;
@@ -47,6 +61,29 @@
         cursor: pointer;
         margin-bottom: calc(var(--base) / 3);
       }
+    }
+  }
+
+  // On a narrow screen the board becomes one column: each cell says which column it was.
+  .dossier-view__cell-head {
+    display: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin: 0 0 calc(var(--base) / 3);
+  }
+
+  @media (max-width: 900px) {
+    .dossier-view__board {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dossier-view__board-corner,
+    .dossier-view__board-head {
+      display: none;
+    }
+
+    .dossier-view__cell-head {
+      display: block;
     }
   }
 
@@ -97,21 +134,6 @@
     gap: 0 calc(var(--base) / 2);
   }
 
-  .dossier-view__missing th {
-    &:nth-child(1) {
-      width: 9rem;
-    }
-    &:nth-child(3) {
-      width: 7rem;
-    }
-    &:nth-child(4) {
-      width: 12rem;
-    }
-    &:nth-child(5) {
-      width: 6rem;
-    }
-  }
-
   .dossier-view__progress {
     margin-bottom: var(--base);
     max-width: 32rem;
@@ -152,15 +174,6 @@
     overflow: hidden;
     position: absolute;
     width: 1px;
-  }
-
-  .dossier-view__timeline th {
-    &:nth-child(1) {
-      width: 12rem;
-    }
-    &:nth-child(3) {
-      width: 9rem;
-    }
   }
 
   th,
@@ -362,3 +375,4 @@
     border-color: var(--theme-success-500);
   }
 }
+
