@@ -3,6 +3,9 @@
   "main": ".open-next/worker.js",
   "name": "dossiers",
   "compatibility_date": "2026-07-30",
+  // No workers.dev address: the app is served only where the dashboard routes it. Without this,
+  // each deploy turns the workers.dev address back on.
+  "workers_dev": false,
   // No per-version preview URLs: each would be a public address outside Cloudflare Access.
   "preview_urls": false,
   // Keep error logs, so a crash in production can be traced.
