@@ -19,13 +19,13 @@ export const UnplacedMentionsView = async (props: AdminViewServerProps) => {
   const viewer = viewerOf(props)
   const mentions = await unplacedMentions(viewer)
   return (
-    <ViewFrame props={props} title="Mentions not linked">
+    <ViewFrame props={props} title="Names to match">
       <p className="dossier-view__muted">
         Names and sections in your sources’ text and summaries that could not be linked to exactly
         one record. Each says what would let it be linked.
       </p>
       {mentions.length === 0 ? (
-        <p>Every mention is linked.</p>
+        <p>Every name and section is matched to a record.</p>
       ) : (
         <table className="dossier-view__unplaced">
           <thead>
