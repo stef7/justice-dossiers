@@ -27,7 +27,7 @@ const urgencyClass: Record<Urgency, string> = {
   soon: 'outstanding',
 }
 
-/** One deadline as a card: when, what, who acts (theirs only), its matter and its case. */
+/** One deadline as a card: when, its case (with none picked) and matter, what, and who acts (theirs only). */
 const Card = ({
   allCases,
   deadline,
@@ -48,11 +48,8 @@ const Card = ({
       </span>{' '}
       <span className="dossier-view__muted">{formatDay(deadline.dueDay)}</span>
     </div>
-    <PeekLink to={{ id: deadline.id, label: deadline.summary, type: 'deadlines' }} />
     <div className="dossier-view__card-meta">
-      {sideOf(deadline) === 'them' && deadline.owedBy ? (
-        <PeekLink to={partyPeek(deadline.owedBy)} />
-      ) : null}
+      {allCases && deadline.case ? <PeekLink to={casePeek(deadline.case)} /> : null}
       {deadline.matter && deadline.case ? (
         <PeekLink
           href={adminPath(
@@ -64,19 +61,26 @@ const Card = ({
           {matterLabel(deadline.matter)}
         </PeekLink>
       ) : null}
-      {allCases && deadline.case ? <PeekLink to={casePeek(deadline.case)} /> : null}
     </div>
+    <PeekLink to={{ id: deadline.id, label: deadline.summary, type: 'deadlines' }} />
+    {sideOf(deadline) === 'them' && deadline.owedBy ? (
+      <div className="dossier-view__card-meta">
+        Waiting on <PeekLink to={partyPeek(deadline.owedBy)} />
+      </div>
+    ) : null}
   </li>
 )
 
 /** One cell of the board: its cards, with any past the first few folded away. */
 const Cell = ({
   allCases,
+  heading,
   items,
   today,
   viewer,
 }: {
   allCases: boolean
+  heading: string
   items: OutstandingDeadline[]
   today: string
   viewer: Viewer
@@ -86,6 +90,9 @@ const Cell = ({
   )
   return (
     <div className="dossier-view__cell">
+      <h3 className="dossier-view__cell-head">
+        {heading} <span className="dossier-view__muted">({items.length})</span>
+      </h3>
       {items.length === 0 ? <p className="dossier-view__muted">None</p> : null}
       <ul>{items.slice(0, shown).map((deadline) => card(deadline))}</ul>
       {items.length > shown ? (
@@ -116,10 +123,13 @@ export const DeadlinesView = async (props: AdminViewServerProps) => {
         <p>Nothing outstanding.</p>
       ) : (
         <div className="dossier-view__board">
-          <div />
+          <div className="dossier-view__board-corner" />
           {columns.map((column) => (
             <h2 className="dossier-view__board-head" key={column.urgency}>
-              {column.heading}
+              {column.heading}{' '}
+              <span className="dossier-view__muted">
+                ({deadlines.filter((d) => urgencyOf(d.dueDay, today) === column.urgency).length})
+              </span>
             </h2>
           ))}
           {sides.map((side) => [
@@ -132,6 +142,7 @@ export const DeadlinesView = async (props: AdminViewServerProps) => {
             ...columns.map((column) => (
               <Cell
                 allCases={!picked}
+                heading={column.heading}
                 items={items(side, column.urgency)}
                 key={`${side}-${column.urgency}`}
                 today={today}
