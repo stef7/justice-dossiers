@@ -27,6 +27,7 @@ const setBySourceOrRule: CheckIn<Deadline, Validate> = (value, { siblingData }) 
 export const Deadlines: CollectionConfig = {
   slug: 'deadlines',
   access: signedInOnly({ audience: true }),
+  defaultSort: 'dueOn',
   admin: {
     defaultColumns: ['summary', 'matter', 'owedBy', 'dueOn', 'metBy'],
     useAsTitle: 'summary',

@@ -14,7 +14,12 @@ import { peekCell } from '../peek/cell'
 export const People: CollectionConfig = {
   slug: 'people',
   access: signedInOnly({ audience: true }),
-  admin: { defaultColumns: ['name', 'role', 'body'], useAsTitle: 'name' },
+  defaultSort: 'name',
+  admin: {
+    defaultColumns: ['name', 'role', 'body'],
+    listSearchableFields: ['name', 'aliases'],
+    useAsTitle: 'name',
+  },
   fields: [
     audienceField,
     {
