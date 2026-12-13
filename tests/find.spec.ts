@@ -12,13 +12,15 @@ let member: User
 
 const viewer = (user: User) => ({ payload, user: { ...user, collection: 'users' as const } })
 
-const groups = async (user: User, text: string) =>
-  Object.fromEntries(
-    (await findEverywhere(viewer(user), text)).map((group) => [
-      group.slug,
-      group.matches.map((match) => match.title),
+const groups = async (user: User, text: string) => {
+  const { results } = await findEverywhere(viewer(user), text)
+  return Object.fromEntries(
+    [...new Set(results.map((result) => result.slug))].map((slug) => [
+      slug,
+      results.filter((result) => result.slug === slug).map((result) => result.title),
     ]),
   )
+}
 
 describe('find screen', () => {
   beforeAll(async () => {
@@ -57,6 +59,7 @@ describe('find screen', () => {
 
     expect(found['bodies']).toStrictEqual(['Findable Agency'])
     expect(found['matters']).toHaveLength(2)
+    expect(found['matters']?.[0]).toBe('Findable request in view')
   })
 
   it('shows only records from cases the person can see', async () => {
@@ -66,6 +69,9 @@ describe('find screen', () => {
   })
 
   it('waits for more than one letter', async () => {
-    await expect(findEverywhere(viewer(owner), ' F ')).resolves.toStrictEqual([])
+    await expect(findEverywhere(viewer(owner), ' F ')).resolves.toStrictEqual({
+      results: [],
+      totals: [],
+    })
   })
 })
