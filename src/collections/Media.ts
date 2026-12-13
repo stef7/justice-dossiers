@@ -51,7 +51,7 @@ export const Media: CollectionConfig = {
   access: signedInOnly({ audience: true }),
   admin: {
     group: navGroups.caseWork,
-    defaultColumns: ['filename', 'alt', 'sha256'],
+    defaultColumns: ['filename', 'case', 'alt', 'sha256'],
     listSearchableFields: ['filename', 'alt', 'sha256'],
   },
   // Files can be sorted into folders (Payload's beta folders). Only an owner sees the folders.

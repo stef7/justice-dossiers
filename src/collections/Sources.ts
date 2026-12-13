@@ -29,7 +29,7 @@ export const Sources: CollectionConfig = {
   defaultSort: '-occurredAt',
   admin: {
     group: navGroups.caseWork,
-    defaultColumns: ['title', 'matter', 'occurredAt', 'direction', 'from'],
+    defaultColumns: ['title', 'case', 'matter', 'occurredAt', 'direction', 'from'],
     listSearchableFields: ['title', 'summary', 'text', 'sha256'],
     useAsTitle: 'title',
   },
