@@ -78,6 +78,7 @@ export interface Config {
     deadlines: Deadline;
     authorities: Authority;
     provisions: Provision;
+    compilations: Compilation;
     terms: Term;
     'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
@@ -93,6 +94,7 @@ export interface Config {
     };
     authorities: {
       provisions: 'provisions';
+      compilations: 'compilations';
       citedBySources: 'sources';
       citedByMatters: 'matters';
     };
@@ -115,6 +117,7 @@ export interface Config {
     deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
     authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
     provisions: ProvisionsSelect<false> | ProvisionsSelect<true>;
+    compilations: CompilationsSelect<false> | CompilationsSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -402,6 +405,11 @@ export interface Authority {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  compilations?: {
+    docs?: (number | Compilation)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   citedBySources?: {
     docs?: (number | Source)[];
     hasNextPage?: boolean;
@@ -679,6 +687,34 @@ export interface Person {
   deletedAt?: string | null;
 }
 /**
+ * Compilations (or authorised versions) of Acts and other authorities, each with its own link.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "compilations".
+ */
+export interface Compilation {
+  id: number;
+  /**
+   * The Act, rules or other authority this is a compilation of.
+   */
+  authority: number | Authority;
+  /**
+   * How the register names it, such as "Compilation No. 12", "Version 034" or "March 2026".
+   */
+  label: string;
+  /**
+   * The day this compilation is in force from.
+   */
+  asAt: string;
+  /**
+   * This compilation on the official register.
+   */
+  url: string;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "deadlines".
  */
@@ -803,6 +839,20 @@ export interface PayloadMcpApiKey {
     create?: boolean | null;
     /**
      * Allow clients to update cases.
+     */
+    update?: boolean | null;
+  };
+  compilations?: {
+    /**
+     * Allow clients to find compilations.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create compilations.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update compilations.
      */
     update?: boolean | null;
   };
@@ -987,6 +1037,10 @@ export interface PayloadLockedDocument {
         value: number | Provision;
       } | null)
     | ({
+        relationTo: 'compilations';
+        value: number | Compilation;
+      } | null)
+    | ({
         relationTo: 'terms';
         value: number | Term;
       } | null)
@@ -1102,6 +1156,7 @@ export interface PayloadQueryPreset {
     | 'deadlines'
     | 'authorities'
     | 'provisions'
+    | 'compilations'
     | 'terms';
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
@@ -1315,6 +1370,7 @@ export interface AuthoritiesSelect<T extends boolean = true> {
   url?: T;
   note?: T;
   provisions?: T;
+  compilations?: T;
   citedBySources?: T;
   citedByMatters?: T;
   updatedAt?: T;
@@ -1340,6 +1396,19 @@ export interface ProvisionsSelect<T extends boolean = true> {
   url?: T;
   citedBySources?: T;
   citedByMatters?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "compilations_select".
+ */
+export interface CompilationsSelect<T extends boolean = true> {
+  authority?: T;
+  label?: T;
+  asAt?: T;
+  url?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -1379,6 +1448,13 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         update?: T;
       };
   cases?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  compilations?:
     | T
     | {
         find?: T;

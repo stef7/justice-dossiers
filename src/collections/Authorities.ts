@@ -46,6 +46,15 @@ export const Authorities: CollectionConfig = {
       on: 'authority',
     },
     {
+      name: 'compilations',
+      type: 'join',
+      admin: { defaultColumns: ['label', 'asAt'] },
+      collection: 'compilations',
+      defaultSort: '-asAt',
+      label: 'Compilations recorded',
+      on: 'authority',
+    },
+    {
       name: 'citedBySources',
       type: 'join',
       admin: { defaultColumns: ['title', 'matter', 'occurredAt'] },
