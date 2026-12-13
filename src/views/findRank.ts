@@ -30,10 +30,23 @@ const occurrences = (haystack: string, needle: string) => {
   return count
 }
 
-/** How often the words appear in a field, counting the title more than the body. */
+const escaped = (word: string) => word.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+
+/** How often a word appears on its own, not inside a longer word ("time", not "Times"). */
+const wholeWords = (haystack: string, word: string) =>
+  haystack.match(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(word)}(?![\\p{L}\\p{N}])`, 'gu'))
+    ?.length ?? 0
+
+/**
+ * How often the words appear in a field: a whole word counts twice as much as part of a longer
+ * one, and the title counts more than the body.
+ */
 const fieldScore = (field: FieldText, words: string[]) => {
   const lower = field.text.toLowerCase()
-  const hits = words.reduce((sum, word) => sum + occurrences(lower, word), 0)
+  const hits = words.reduce(
+    (sum, word) => sum + occurrences(lower, word) + wholeWords(lower, word),
+    0,
+  )
   return field.title ? hits * titleWeight : hits
 }
 
@@ -46,7 +59,7 @@ const titleBonus = (fields: FieldText[], phrase: string) => {
 
 /** The words found in a stretch of text, split out so they can be highlighted. */
 export const markWords = (text: string, words: string[]): ExcerptPart[] => {
-  const pattern = words.map((word) => word.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')).join('|')
+  const pattern = words.map((word) => escaped(word)).join('|')
   if (!pattern) return [{ marked: false, text }]
   const wanted = new Set(words)
   return text

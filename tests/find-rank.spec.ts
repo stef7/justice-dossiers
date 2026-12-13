@@ -26,6 +26,13 @@ describe('find ranking', () => {
     expect(often.score).toBeGreaterThan(once.score)
   })
 
+  it('ranks a whole word above the same letters inside a longer word', () => {
+    const whole = rank(record('Out of time', ''), 'time')
+    const part = rank(record('Canberra Times', ''), 'time')
+
+    expect(whole.score).toBeGreaterThan(part.score)
+  })
+
   it('takes the excerpt from the body when the body matches', () => {
     const ranked = rank(record('Booking', 'The council cancelled the booking.'), 'booking')
 

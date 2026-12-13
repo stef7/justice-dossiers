@@ -172,8 +172,10 @@
     }
   }
 
+  // Columns take the width their contents need: names and types stay narrow, excerpts get the rest.
   .dossier-view__find {
     border-collapse: collapse;
+    table-layout: auto;
     width: 100%;
 
     th,
