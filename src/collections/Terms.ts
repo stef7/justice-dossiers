@@ -8,7 +8,6 @@ import type { CheckIn } from './checkIn'
 import { signedInOnly } from '../access/signedIn'
 import { keepAllVersions } from './history'
 import { relationId } from '../db/relationId'
-import { navGroups } from '../nav/groups'
 
 /** The lists a term can belong to. Each list fills one kind of field. */
 export const termLists = [
@@ -30,7 +29,8 @@ export const Terms: CollectionConfig = {
   access: signedInOnly({ shared: true }),
   defaultSort: 'name',
   admin: {
-    group: navGroups.termLists,
+    // Listed under Admin at the top of the side menu (src/views/NavLinks), not among the records.
+    group: false,
     defaultColumns: ['name', 'list', 'meaning'],
     listSearchableFields: ['name', 'meaning'],
     useAsTitle: 'name',

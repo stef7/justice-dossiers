@@ -72,11 +72,11 @@ export interface Config {
     matters: Matter;
     sources: Source;
     deadlines: Deadline;
+    media: Media;
     people: Person;
     bodies: Body;
     authorities: Authority;
     provisions: Provision;
-    media: Media;
     terms: Term;
     users: User;
     'payload-mcp-api-keys': PayloadMcpApiKey;
@@ -109,11 +109,11 @@ export interface Config {
     matters: MattersSelect<false> | MattersSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
     deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
     people: PeopleSelect<false> | PeopleSelect<true>;
     bodies: BodiesSelect<false> | BodiesSelect<true>;
     authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
     provisions: ProvisionsSelect<false> | ProvisionsSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
@@ -963,6 +963,10 @@ export interface PayloadLockedDocument {
         value: number | Deadline;
       } | null)
     | ({
+        relationTo: 'media';
+        value: number | Media;
+      } | null)
+    | ({
         relationTo: 'people';
         value: number | Person;
       } | null)
@@ -977,10 +981,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'provisions';
         value: number | Provision;
-      } | null)
-    | ({
-        relationTo: 'media';
-        value: number | Media;
       } | null)
     | ({
         relationTo: 'terms';
@@ -1096,11 +1096,11 @@ export interface PayloadQueryPreset {
     | 'matters'
     | 'sources'
     | 'deadlines'
+    | 'media'
     | 'people'
     | 'bodies'
     | 'authorities'
     | 'provisions'
-    | 'media'
     | 'terms'
     | 'users';
   /**
@@ -1225,6 +1225,28 @@ export interface DeadlinesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  case?: T;
+  audience?: T;
+  alt?: T;
+  sha256?: T;
+  _objectKey?: T;
+  folder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "people_select".
  */
 export interface PeopleSelect<T extends boolean = true> {
@@ -1290,28 +1312,6 @@ export interface ProvisionsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  case?: T;
-  audience?: T;
-  alt?: T;
-  sha256?: T;
-  _objectKey?: T;
-  folder?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

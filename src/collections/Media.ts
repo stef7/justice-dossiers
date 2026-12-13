@@ -47,7 +47,7 @@ export const Media: CollectionConfig = {
   // Private by default. Which cases a file belongs to is added by the case plugin.
   access: signedInOnly({ audience: true }),
   admin: {
-    group: navGroups.files,
+    group: navGroups.caseWork,
     defaultColumns: ['filename', 'alt', 'sha256'],
     listSearchableFields: ['filename', 'alt', 'sha256'],
   },

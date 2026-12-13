@@ -17,9 +17,10 @@ const NavLinkGroup = ({ label, links }: { label: string; links: NavLink[] }) =>
   )
 
 /**
- * The top of the side menu: Admin (people and keys), then the overview screens. The record types
- * follow, under Payload's own Collections heading. Users and API keys are left out of that list
- * with `admin.group: false`, which keeps their screens, so they appear here instead.
+ * The top of the side menu: Admin (people, keys and the term lists that fields pick from), then
+ * the overview screens. The record types follow, under their headings (src/nav/groups). Users,
+ * API keys and Terms are left out of those with `admin.group: false`, which keeps their screens,
+ * so they appear here instead.
  */
 export const NavLinks = ({ payload, permissions }: ServerProps) => {
   const admin = payload.config.routes.admin
@@ -38,6 +39,7 @@ export const NavLinks = ({ payload, permissions }: ServerProps) => {
   const adminLinks = [
     { label: 'Users', slug: 'users' },
     { label: 'API keys', slug: 'payload-mcp-api-keys' },
+    { label: 'Terms', slug: 'terms' },
   ]
     .filter(({ slug }) => canRead(slug))
     .map(({ label, slug }) => ({ href: `${admin}/collections/${slug}`, label }))
