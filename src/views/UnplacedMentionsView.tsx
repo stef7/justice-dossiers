@@ -19,7 +19,7 @@ export const UnplacedMentionsView = async (props: AdminViewServerProps) => {
   const viewer = viewerOf(props)
   const mentions = await unplacedMentions(viewer)
   return (
-    <ViewFrame props={props} title="Unclear references">
+    <ViewFrame props={props} title="Missing links">
       <p className="dossier-view__muted">
         Names and section numbers in your sources’ text and summaries are linked to their records
         automatically, so you can point at them for a preview. These could not be: each fits no
