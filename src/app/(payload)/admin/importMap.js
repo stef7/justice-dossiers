@@ -13,9 +13,12 @@ import { QueryPresetsColumnsCell as QueryPresetsColumnsCell_2b8867833a34864a02dd
 import { QueryPresetsColumnField as QueryPresetsColumnField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { QueryPresetsGroupByCell as QueryPresetsGroupByCell_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { QueryPresetsGroupByField as QueryPresetsGroupByField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { Icon as Icon_cb461780b1aeffaed191518352c7b455 } from '../../../brand/Graphics'
+import { Logo as Logo_cb461780b1aeffaed191518352c7b455 } from '../../../brand/Graphics'
 import { CaseSelector as CaseSelector_d1dbf58ea05c5ab197792cf19d817e8a } from '../../../nav/CaseSelector'
 import { NavLinks as NavLinks_6ca9430ae7c6df35b1230cf5fa2c7186 } from '../../../views/NavLinks'
 import { ListStyles as ListStyles_3472cfca6475e1854199751509725bf1 } from '../../../lists/ListStyles'
+import { BrandStyles as BrandStyles_bf1e8c89024d3d42617a9e23c04e99d4 } from '../../../brand/BrandStyles'
 import { TenantSelectionProvider as TenantSelectionProvider_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { DeadlinesView as DeadlinesView_152ac05b249e6a602f6992eb96507448 } from '../../../views/DeadlinesView'
 import { FindView as FindView_4e6e6be57f2aaf1a7c7d1d9a4ab4d713 } from '../../../views/FindView'
@@ -43,9 +46,12 @@ export const importMap = {
   "@payloadcms/next/client#QueryPresetsColumnField": QueryPresetsColumnField_2b8867833a34864a02ddf429b0728a40,
   "@payloadcms/next/client#QueryPresetsGroupByCell": QueryPresetsGroupByCell_2b8867833a34864a02ddf429b0728a40,
   "@payloadcms/next/client#QueryPresetsGroupByField": QueryPresetsGroupByField_2b8867833a34864a02ddf429b0728a40,
+  "/brand/Graphics#Icon": Icon_cb461780b1aeffaed191518352c7b455,
+  "/brand/Graphics#Logo": Logo_cb461780b1aeffaed191518352c7b455,
   "/nav/CaseSelector#CaseSelector": CaseSelector_d1dbf58ea05c5ab197792cf19d817e8a,
   "/views/NavLinks#NavLinks": NavLinks_6ca9430ae7c6df35b1230cf5fa2c7186,
   "/lists/ListStyles#ListStyles": ListStyles_3472cfca6475e1854199751509725bf1,
+  "/brand/BrandStyles#BrandStyles": BrandStyles_bf1e8c89024d3d42617a9e23c04e99d4,
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelectionProvider": TenantSelectionProvider_d6d5f193a167989e2ee7d14202901e62,
   "/views/DeadlinesView#DeadlinesView": DeadlinesView_152ac05b249e6a602f6992eb96507448,
   "/views/FindView#FindView": FindView_4e6e6be57f2aaf1a7c7d1d9a4ab4d713,
