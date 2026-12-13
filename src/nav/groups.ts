@@ -8,6 +8,6 @@ export const navGroups = {
   caseWork: 'Case work',
   /** Who is involved: people and the bodies they act for. */
   parties: 'Parties',
-  /** The law cited: authorities and their provisions (and versions, when they come). */
+  /** The law cited: authorities, their compilations and their provisions. */
   law: 'Law',
 } as const

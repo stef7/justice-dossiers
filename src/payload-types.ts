@@ -604,44 +604,6 @@ export interface Person {
   deletedAt?: string | null;
 }
 /**
- * Compilations (or authorised versions) of Acts and other authorities, each with its own link.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "compilations".
- */
-export interface Compilation {
-  id: number;
-  /**
-   * The Act, rules or other authority this is a compilation of.
-   */
-  authority: number | Authority;
-  /**
-   * How the register names it, such as "Compilation No. 12", "Version 034" or "March 2026".
-   */
-  label: string;
-  /**
-   * The day this compilation is in force from.
-   */
-  asAt: string;
-  /**
-   * This compilation on the official register.
-   */
-  url: string;
-  citedBySources?: {
-    docs?: (number | Source)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  citedByMatters?: {
-    docs?: (number | Matter)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-}
-/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -695,6 +657,44 @@ export interface FolderInterface {
   folderType?: 'media'[] | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * Compilations (or authorised versions) of Acts and other authorities, each with its own link.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "compilations".
+ */
+export interface Compilation {
+  id: number;
+  /**
+   * The Act, rules or other authority this is a compilation of.
+   */
+  authority: number | Authority;
+  /**
+   * How the register names it, such as "Compilation No. 12", "Version 034" or "March 2026".
+   */
+  label: string;
+  /**
+   * The day this compilation is in force from.
+   */
+  asAt: string;
+  /**
+   * This compilation on the official register.
+   */
+  url: string;
+  citedBySources?: {
+    docs?: (number | Source)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  citedByMatters?: {
+    docs?: (number | Matter)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

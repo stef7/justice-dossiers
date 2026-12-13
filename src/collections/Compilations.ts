@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { signedInOnly } from '../access/signedIn'
+import { navGroups } from '../nav/groups'
 import { peekCell } from '../peek/cell'
 import { dayFormat } from './dateDisplay'
 import { keepAllVersions } from './history'
@@ -15,6 +16,7 @@ export const Compilations: CollectionConfig = {
   defaultSort: '-asAt',
   admin: {
     defaultColumns: ['label', 'authority', 'asAt'],
+    group: navGroups.law,
     description:
       'Compilations (or authorised versions) of Acts and other authorities, each with its own link.',
     listSearchableFields: ['label'],
