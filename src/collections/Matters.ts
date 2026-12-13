@@ -20,7 +20,7 @@ export const Matters: CollectionConfig = {
   defaultSort: 'title',
   admin: {
     group: navGroups.caseWork,
-    defaultColumns: ['title', 'shortName', 'reference', 'kind', 'body'],
+    defaultColumns: ['title', 'case', 'shortName', 'reference', 'kind', 'body'],
     listSearchableFields: ['title', 'shortName', 'reference', 'otherReferences'],
     useAsTitle: 'title',
   },

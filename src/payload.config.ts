@@ -38,6 +38,7 @@ import { clearableCaseSelector } from './nav/clearableCaseSelector'
 import { dateAndTimeFormat } from './collections/dateDisplay'
 import { ADMIN_META } from './brand/meta'
 import { ADMIN_VIEWS } from './views/adminViews'
+import { caseListColumn, withCaseColumn } from './lists/caseColumn'
 
 /**
  * Every list can be grouped by any of its columns (Payload's beta Group by control) and saved as a
@@ -46,7 +47,7 @@ import { ADMIN_VIEWS } from './views/adminViews'
 const listDefaults = (collection: CollectionConfig) => ({
   enableQueryPresets: true,
   ...collection,
-  admin: { groupBy: true, ...collection.admin },
+  admin: { groupBy: true, ...withCaseColumn(collection.admin) },
 })
 
 /** Only an owner may set this field, or use the folders. */
@@ -205,14 +206,14 @@ export default buildConfig({
         },
       },
       collections: {
-        deadlines: {},
-        matters: {},
+        deadlines: { tenantFieldOverrides: { admin: caseListColumn } },
+        matters: { tenantFieldOverrides: { admin: caseListColumn } },
         // A file can be used by several cases, such as an Act as it stood on a
         // given date, so it is uploaded once and belongs to one or more cases.
-        media: { tenantFieldOverrides: { hasMany: true, label: 'Cases' } },
+        media: { tenantFieldOverrides: { admin: caseListColumn, hasMany: true, label: 'Cases' } },
         // One person can turn up in several cases, but is shown only in those listed.
-        people: { tenantFieldOverrides: { hasMany: true, label: 'Cases' } },
-        sources: {},
+        people: { tenantFieldOverrides: { admin: caseListColumn, hasMany: true, label: 'Cases' } },
+        sources: { tenantFieldOverrides: { admin: caseListColumn } },
       },
       tenantField: { name: 'case', label: 'Case' },
       tenantsArrayField: {

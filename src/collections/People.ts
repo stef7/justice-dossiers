@@ -17,7 +17,7 @@ export const People: CollectionConfig = {
   defaultSort: 'name',
   admin: {
     group: navGroups.parties,
-    defaultColumns: ['name', 'role', 'body'],
+    defaultColumns: ['name', 'case', 'role', 'body'],
     listSearchableFields: ['name', 'aliases'],
     useAsTitle: 'name',
   },

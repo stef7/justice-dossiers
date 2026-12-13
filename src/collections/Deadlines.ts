@@ -51,7 +51,7 @@ export const Deadlines: CollectionConfig = {
   defaultSort: 'dueOn',
   admin: {
     group: navGroups.caseWork,
-    defaultColumns: ['summary', 'matter', 'owedBy', 'dueOn', 'metBy'],
+    defaultColumns: ['summary', 'case', 'matter', 'owedBy', 'dueOn', 'metBy'],
     useAsTitle: 'summary',
   },
   fields: [
