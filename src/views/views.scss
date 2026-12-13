@@ -16,22 +16,72 @@
   }
 
   // Same column widths in every group, so the tables line up.
-  .dossier-view__deadlines th {
-    &:nth-child(1) {
+  .dossier-view__deadlines {
+    .dossier-view__col-due {
       width: 11rem;
     }
-    &:nth-child(2) {
-      width: 10rem;
-    }
     // Who acts is often a body with a long name, so it gets room for two lines.
-    &:nth-child(4) {
+    .dossier-view__col-party {
       width: 15rem;
     }
-    &:nth-child(5) {
-      width: 9rem;
+    .dossier-view__col-matter {
+      width: 12rem;
     }
-    &:nth-child(6) {
+    .dossier-view__col-case {
       width: 13rem;
+    }
+  }
+
+  h3 {
+    display: inline;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .dossier-view__group {
+    margin-bottom: var(--base);
+
+    > h3,
+    > summary {
+      display: block;
+      margin-bottom: calc(var(--base) / 4);
+    }
+
+    > summary {
+      cursor: pointer;
+      display: list-item;
+    }
+  }
+
+  // At a glance: how much waits on you and on them.
+  .dossier-view__tally {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--base) / 2);
+    margin: calc(var(--base) / 2) 0;
+
+    a {
+      border: 1px solid var(--theme-elevation-150);
+      border-radius: var(--style-radius-m);
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      min-width: 14rem;
+      padding: calc(var(--base) / 2);
+      text-decoration: none;
+
+      &:hover {
+        border-color: var(--theme-elevation-400);
+      }
+    }
+
+    strong {
+      font-size: 1.6rem;
+      line-height: 1.2;
+    }
+
+    .dossier-view__tally-us {
+      border-left: 4px solid var(--theme-warning-500);
     }
   }
 
@@ -136,6 +186,11 @@
   .dossier-view__status--outstanding {
     background: var(--theme-warning-100);
     color: var(--theme-warning-800);
+  }
+
+  .dossier-view__status--later {
+    background: var(--theme-elevation-100);
+    color: var(--theme-elevation-800);
   }
 
   .dossier-view__status--met {
