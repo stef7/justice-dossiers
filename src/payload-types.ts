@@ -76,6 +76,7 @@ export interface Config {
     people: Person;
     bodies: Body;
     authorities: Authority;
+    compilations: Compilation;
     provisions: Provision;
     terms: Term;
     users: User;
@@ -93,6 +94,11 @@ export interface Config {
     };
     authorities: {
       provisions: 'provisions';
+      compilations: 'compilations';
+      citedBySources: 'sources';
+      citedByMatters: 'matters';
+    };
+    compilations: {
       citedBySources: 'sources';
       citedByMatters: 'matters';
     };
@@ -113,6 +119,7 @@ export interface Config {
     people: PeopleSelect<false> | PeopleSelect<true>;
     bodies: BodiesSelect<false> | BodiesSelect<true>;
     authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
+    compilations: CompilationsSelect<false> | CompilationsSelect<true>;
     provisions: ProvisionsSelect<false> | ProvisionsSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -248,6 +255,10 @@ export interface Matter {
          * The recorded section the pinpoint names, if it is recorded.
          */
         provision?: (number | null) | Provision;
+        /**
+         * The compilation (or version) relied on, if it matters which one.
+         */
+        compilation?: (number | null) | Compilation;
         id?: string | null;
       }[]
     | null;
@@ -304,6 +315,11 @@ export interface Authority {
   note?: string | null;
   provisions?: {
     docs?: (number | Provision)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  compilations?: {
+    docs?: (number | Compilation)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
@@ -548,6 +564,10 @@ export interface Source {
          * The recorded section the pinpoint names, if it is recorded.
          */
         provision?: (number | null) | Provision;
+        /**
+         * The compilation (or version) relied on, if it matters which one.
+         */
+        compilation?: (number | null) | Compilation;
         id?: string | null;
       }[]
     | null;
@@ -639,6 +659,44 @@ export interface FolderInterface {
   createdAt: string;
 }
 /**
+ * Compilations (or authorised versions) of Acts and other authorities, each with its own link.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "compilations".
+ */
+export interface Compilation {
+  id: number;
+  /**
+   * The Act, rules or other authority this is a compilation of.
+   */
+  authority: number | Authority;
+  /**
+   * How the register names it, such as "Compilation No. 12", "Version 034" or "March 2026".
+   */
+  label: string;
+  /**
+   * The day this compilation is in force from.
+   */
+  asAt: string;
+  /**
+   * This compilation on the official register.
+   */
+  url: string;
+  citedBySources?: {
+    docs?: (number | Source)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  citedByMatters?: {
+    docs?: (number | Matter)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "deadlines".
  */
@@ -697,6 +755,10 @@ export interface Deadline {
          * The recorded section the pinpoint names, if it is recorded.
          */
         provision?: (number | null) | Provision;
+        /**
+         * The compilation (or version) relied on, if it matters which one.
+         */
+        compilation?: (number | null) | Compilation;
         id?: string | null;
       }[]
     | null;
@@ -803,6 +865,20 @@ export interface PayloadMcpApiKey {
     create?: boolean | null;
     /**
      * Allow clients to update cases.
+     */
+    update?: boolean | null;
+  };
+  compilations?: {
+    /**
+     * Allow clients to find compilations.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create compilations.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update compilations.
      */
     update?: boolean | null;
   };
@@ -979,6 +1055,10 @@ export interface PayloadLockedDocument {
         value: number | Authority;
       } | null)
     | ({
+        relationTo: 'compilations';
+        value: number | Compilation;
+      } | null)
+    | ({
         relationTo: 'provisions';
         value: number | Provision;
       } | null)
@@ -1100,6 +1180,7 @@ export interface PayloadQueryPreset {
     | 'people'
     | 'bodies'
     | 'authorities'
+    | 'compilations'
     | 'provisions'
     | 'terms'
     | 'users';
@@ -1145,6 +1226,7 @@ export interface MattersSelect<T extends boolean = true> {
         authority?: T;
         pinpoint?: T;
         provision?: T;
+        compilation?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1190,6 +1272,7 @@ export interface SourcesSelect<T extends boolean = true> {
         authority?: T;
         pinpoint?: T;
         provision?: T;
+        compilation?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1217,6 +1300,7 @@ export interface DeadlinesSelect<T extends boolean = true> {
         authority?: T;
         pinpoint?: T;
         provision?: T;
+        compilation?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1284,6 +1368,22 @@ export interface AuthoritiesSelect<T extends boolean = true> {
   url?: T;
   note?: T;
   provisions?: T;
+  compilations?: T;
+  citedBySources?: T;
+  citedByMatters?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "compilations_select".
+ */
+export interface CompilationsSelect<T extends boolean = true> {
+  authority?: T;
+  label?: T;
+  asAt?: T;
+  url?: T;
   citedBySources?: T;
   citedByMatters?: T;
   updatedAt?: T;
@@ -1379,6 +1479,13 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         update?: T;
       };
   cases?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  compilations?:
     | T
     | {
         find?: T;

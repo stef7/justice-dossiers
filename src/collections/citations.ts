@@ -8,9 +8,35 @@ import { relationId } from '../db/relationId'
 /** One row of a record's citations. */
 type Citation = NonNullable<Source['citations']>[number]
 
+/** Offers only records that belong to the authority this row cites. */
+const ofCitedAuthority = ({ siblingData }: { siblingData: unknown }): Where | true => {
+  const authority = relationId(
+    typeof siblingData === 'object' && siblingData !== null && 'authority' in siblingData
+      ? siblingData.authority
+      : undefined,
+  )
+  return authority === undefined ? true : { authority: { equals: authority } }
+}
+
+/** Refuses a section or compilation that belongs to a different authority from the one cited. */
+const partOfCitedAuthority =
+  (
+    collection: 'compilations' | 'provisions',
+    message: string,
+  ): CheckIn<Citation, RelationshipFieldSingleValidation> =>
+  async (value, { req, siblingData }) => {
+    const id = relationId(value)
+    if (id === undefined) return true
+    const found = await req.payload
+      .findByID({ collection, depth: 0, id, req })
+      .catch(() => undefined)
+    if (!found) return `No such ${collection === 'provisions' ? 'provision' : 'compilation'}.`
+    return relationId(found.authority) === relationId(siblingData.authority) || message
+  }
+
 /**
- * The laws, decisions and guidelines a record cites, each with an optional pinpoint, and the
- * recorded provision it points at, if there is one.
+ * The laws, decisions and guidelines a record cites, each with an optional pinpoint, the
+ * recorded provision it points at, and the compilation relied on, if there is one.
  */
 export const citations: ArrayField = {
   name: 'citations',
@@ -46,27 +72,23 @@ export const citations: ArrayField = {
       type: 'relationship',
       admin: { description: 'The recorded section the pinpoint names, if it is recorded.' },
       // Only the cited authority's own sections are offered.
-      filterOptions: ({ siblingData }): Where | true => {
-        const authority = relationId(
-          typeof siblingData === 'object' && siblingData !== null && 'authority' in siblingData
-            ? siblingData.authority
-            : undefined,
-        )
-        return authority === undefined ? true : { authority: { equals: authority } }
-      },
+      filterOptions: ofCitedAuthority,
       relationTo: 'provisions',
-      validate: (async (value, { req, siblingData }) => {
-        const id = relationId(value)
-        if (id === undefined) return true
-        const provision = await req.payload
-          .findByID({ collection: 'provisions', depth: 0, id, req })
-          .catch(() => undefined)
-        if (!provision) return 'No such provision.'
-        return (
-          relationId(provision.authority) === relationId(siblingData.authority) ||
-          'Must be a section of the cited authority.'
-        )
-      }) satisfies CheckIn<Citation, RelationshipFieldSingleValidation>,
+      validate: partOfCitedAuthority('provisions', 'Must be a section of the cited authority.'),
+    },
+    {
+      name: 'compilation',
+      type: 'relationship',
+      admin: {
+        description: 'The compilation (or version) relied on, if it matters which one.',
+      },
+      // Only the cited authority's own compilations are offered.
+      filterOptions: ofCitedAuthority,
+      relationTo: 'compilations',
+      validate: partOfCitedAuthority(
+        'compilations',
+        'Must be a compilation of the cited authority.',
+      ),
     },
   ],
 }

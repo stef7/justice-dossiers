@@ -15,6 +15,7 @@ import { isOwner } from './access/owner'
 import { signedIn } from './access/signedIn'
 import { Authorities } from './collections/Authorities'
 import { Bodies } from './collections/Bodies'
+import { Compilations } from './collections/Compilations'
 import { Cases } from './collections/Cases'
 import { Deadlines } from './collections/Deadlines'
 import { Matters } from './collections/Matters'
@@ -153,6 +154,7 @@ export default buildConfig({
     People,
     Bodies,
     Authorities,
+    Compilations,
     Provisions,
     Terms,
     Users,
