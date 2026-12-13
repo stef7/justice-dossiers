@@ -3,6 +3,8 @@ import type { AdminViewServerProps } from 'payload'
 import { unplacedMentions } from '../peek/dictionary'
 import type { UnplacedReason } from '../peek/mentions'
 import { PeekLink } from '../peek/PeekLink'
+import { formatWhen } from './dates'
+import { casePeek } from './peekRefs'
 import { CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame'
 
 const reasons = {
@@ -34,6 +36,8 @@ export const UnplacedMentionsView = async (props: AdminViewServerProps) => {
           <table className="dossier-view__unplaced">
             <thead>
               <tr>
+                <th>When</th>
+                {picked ? null : <th>Case</th>}
                 <th>Source</th>
                 <th>In</th>
                 <th>Words</th>
@@ -43,6 +47,10 @@ export const UnplacedMentionsView = async (props: AdminViewServerProps) => {
             <tbody>
               {mentions.map((mention, index) => (
                 <tr key={index}>
+                  <td className="dossier-view__nowrap">{formatWhen(mention.when)}</td>
+                  {picked ? null : (
+                    <td>{mention.case ? <PeekLink to={casePeek(mention.case)} /> : null}</td>
+                  )}
                   <td className="dossier-view__item">
                     <PeekLink to={mention.source} />
                   </td>
