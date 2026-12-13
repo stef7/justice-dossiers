@@ -23,14 +23,15 @@
     &:nth-child(2) {
       width: 10rem;
     }
+    // Who acts is often a body with a long name, so it gets room for two lines.
     &:nth-child(4) {
-      width: 8rem;
+      width: 15rem;
     }
     &:nth-child(5) {
       width: 9rem;
     }
     &:nth-child(6) {
-      width: 14rem;
+      width: 13rem;
     }
   }
 
