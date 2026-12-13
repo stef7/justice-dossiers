@@ -7,7 +7,10 @@ import { PeekLink } from '../peek/PeekLink'
 import { describeDue, formatDate, formatDay, formatWhen, melbourneDay } from './dates'
 import { sideHeading, sideOf } from './deadlineGroups'
 import { caseMatters, matterLabel, matterName, visibleCases } from './records'
-import type { Viewer } from './records'
+import type { MatterRef, Viewer } from './records'
+import { buildLanes } from './lanes'
+import type { Lanes, Step } from './lanes'
+import { LanesGrid } from './LanesGrid'
 import { caseTimeline } from './timeline'
 import type { TimelineEntry } from './timeline'
 import { channels, directions } from '../collections/sourceOptions'
@@ -22,7 +25,7 @@ const idParam = (value: string | string[] | undefined): number | undefined => {
 
 const EntryRow = ({ entry, today }: { entry: TimelineEntry; today: string }) =>
   entry.kind === 'source' ? (
-    <tr>
+    <tr id={`source-${entry.id}`}>
       <td className="dossier-view__nowrap">
         {formatWhen({ at: entry.at, by: entry.by, precision: entry.precision })}
       </td>
@@ -39,7 +42,7 @@ const EntryRow = ({ entry, today }: { entry: TimelineEntry; today: string }) =>
       </td>
     </tr>
   ) : (
-    <tr>
+    <tr id={`deadline-${entry.id}`}>
       <td className="dossier-view__nowrap">{formatDate(entry.at)}</td>
       <td>
         Due: <PeekLink to={{ id: entry.id, label: entry.summary, type: 'deadlines' }} />
@@ -71,12 +74,14 @@ const TimelineFilters = ({
   current,
   matter,
   matters,
+  step,
   viewer,
 }: {
   cases: Awaited<ReturnType<typeof visibleCases>>
   current: number
   matter: number | undefined
   matters: Awaited<ReturnType<typeof caseMatters>>
+  step: Step
   viewer: Viewer
 }) => (
   <form action={adminPath(viewer, '/timeline')} className="dossier-view__filters" method="get">
@@ -99,6 +104,13 @@ const TimelineFilters = ({
             {matterName(m)}
           </option>
         ))}
+      </select>
+    </label>
+    <label>
+      At a glance, by
+      <select defaultValue={step} name="by">
+        <option value="week">Week</option>
+        <option value="month">Month</option>
       </select>
     </label>
     <button type="submit">Show</button>
@@ -156,6 +168,11 @@ export const TimelineView = async (props: AdminViewServerProps) => {
   const matters = await caseMatters(viewer, current.id)
   const matter = matters.find((m) => m.id === idParam(query['matter']))
   const entries = await caseTimeline(viewer, { caseId: current.id, matterId: matter?.id, today })
+  const step: Step = query['by'] === 'month' ? 'month' : 'week'
+  const lanes = buildLanes(entries, matter ? matters.filter((m) => m.id === matter.id) : matters, {
+    step,
+    today,
+  })
 
   return (
     <ViewFrame props={props} title="Timeline">
@@ -164,20 +181,42 @@ export const TimelineView = async (props: AdminViewServerProps) => {
         matter={matter?.id}
         matters={matters}
         cases={cases}
+        step={step}
         viewer={viewer}
       />
       <p className="dossier-view__muted">
         Sources by when they were sent, received or made; deadlines on the day they fall due. Times
         are Melbourne time. <a href="#today">Jump to today</a>
       </p>
-      {entries.length === 0 ? (
-        <p>Nothing recorded {matter ? 'in this matter' : 'in this case'} yet.</p>
-      ) : (
-        <TimelineTable entries={entries} today={today} />
-      )}
+      <TimelineBody entries={entries} lanes={lanes} matter={matter} step={step} today={today} />
     </ViewFrame>
   )
 }
+
+/** The lanes at a glance, then every entry in date order. */
+const TimelineBody = ({
+  entries,
+  lanes,
+  matter,
+  step,
+  today,
+}: {
+  entries: TimelineEntry[]
+  lanes: Lanes
+  matter: MatterRef | undefined
+  step: Step
+  today: string
+}) =>
+  entries.length === 0 ? (
+    <p>Nothing recorded {matter ? 'in this matter' : 'in this case'} yet.</p>
+  ) : (
+    <>
+      <h2>At a glance</h2>
+      <LanesGrid lanes={lanes} step={step} today={today} />
+      <h2>In date order</h2>
+      <TimelineTable entries={entries} today={today} />
+    </>
+  )
 
 const TodayRow = ({ today }: { today: string }) => (
   <tr className="dossier-view__today" id="today">

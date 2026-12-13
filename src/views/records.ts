@@ -119,14 +119,17 @@ export const visibleCases = async (viewer: Viewer): Promise<CaseRef[]> => {
   return docs
 }
 
+/** A matter in a case's list, with the matter it arises from, if any. */
+export type CaseMatter = MatterRef & { parent?: Matter['parent'] }
+
 /** The matters in one case, by reference, then title. */
-export const caseMatters = async (viewer: Viewer, caseId: number): Promise<MatterRef[]> => {
+export const caseMatters = async (viewer: Viewer, caseId: number): Promise<CaseMatter[]> => {
   const { docs } = await viewer.payload.find({
     ...asViewer(viewer),
     collection: 'matters',
     depth: 0,
     pagination: false,
-    select: { reference: true, title: true },
+    select: { parent: true, reference: true, title: true },
     sort: ['reference', 'title'],
     where: { case: { equals: caseId } },
   })

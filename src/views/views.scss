@@ -262,3 +262,101 @@
     padding: calc(var(--base) / 4);
   }
 }
+
+// The Timeline at a glance: a lane per matter, a narrow column per week or month.
+.dossier-lanes {
+  margin-bottom: var(--base);
+  overflow-x: auto;
+
+  table {
+    border-collapse: collapse;
+    table-layout: auto;
+    width: auto;
+  }
+
+  th,
+  td {
+    border-bottom: 1px solid var(--theme-elevation-100);
+    font-size: 0.75rem;
+    min-width: 1.6rem;
+    padding: 2px;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  td {
+    border-left: 1px solid var(--theme-elevation-50);
+    height: 1.8rem;
+  }
+
+  a {
+    align-items: center;
+    display: inline-flex;
+    gap: 2px;
+    text-decoration: none;
+  }
+
+  .dossier-lanes__month {
+    color: var(--theme-elevation-800);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .dossier-lanes__label {
+    color: var(--theme-elevation-800);
+    font-size: 0.85rem;
+    max-width: 16rem;
+    overflow: hidden;
+    padding-right: calc(var(--base) / 2);
+    text-align: left;
+    text-overflow: ellipsis;
+  }
+
+  @for $d from 1 through 4 {
+    .dossier-lanes__label--d#{$d} {
+      padding-left: #{$d}rem;
+    }
+  }
+
+  .dossier-lanes__now {
+    background: var(--theme-elevation-100);
+  }
+
+  .dossier-lanes__dot {
+    background: var(--theme-elevation-800);
+    border-radius: 999px;
+    color: var(--theme-elevation-0);
+    display: inline-block;
+    font-size: 0.65rem;
+    height: 0.7rem;
+    line-height: 1;
+    min-width: 0.7rem;
+
+    &[data-many] {
+      height: 1rem;
+      min-width: 1rem;
+      padding: 0.15rem 0.2rem;
+    }
+  }
+
+  .dossier-lanes__ring {
+    border: 2px solid;
+    border-radius: 999px;
+    display: inline-block;
+    height: 0.8rem;
+    width: 0.8rem;
+  }
+
+  .dossier-lanes__ring--overdue {
+    border-color: var(--theme-error-500);
+  }
+
+  .dossier-lanes__ring--outstanding {
+    border-color: var(--theme-warning-500);
+  }
+
+  .dossier-lanes__ring--met {
+    border-color: var(--theme-success-500);
+  }
+}
