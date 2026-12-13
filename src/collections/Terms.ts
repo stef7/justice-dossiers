@@ -29,6 +29,8 @@ export const Terms: CollectionConfig = {
   access: signedInOnly({ shared: true }),
   defaultSort: 'name',
   admin: {
+    // Listed under Admin at the top of the side menu (src/views/NavLinks), not among the records.
+    group: false,
     defaultColumns: ['name', 'list', 'meaning'],
     listSearchableFields: ['name', 'meaning'],
     useAsTitle: 'name',

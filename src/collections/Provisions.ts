@@ -9,6 +9,7 @@ import { signedInOnly } from '../access/signedIn'
 import { relationId } from '../db/relationId'
 import { keepAllVersions } from './history'
 import { peekCell } from '../peek/cell'
+import { navGroups } from '../nav/groups'
 
 /**
  * One section, rule or schedule of an Act or other authority, with a reminder of a few words and
@@ -18,6 +19,7 @@ export const Provisions: CollectionConfig = {
   slug: 'provisions',
   access: signedInOnly({ shared: true }),
   admin: {
+    group: navGroups.law,
     defaultColumns: ['section', 'authority', 'reminder'],
     description: 'Sections of Acts and other authorities, each with a reminder of what it says.',
     listSearchableFields: ['section', 'reminder', 'what'],

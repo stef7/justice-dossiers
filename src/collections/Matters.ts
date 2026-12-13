@@ -11,6 +11,7 @@ import { keepAllVersions } from './history'
 import { termField } from './Terms'
 import { peekCell } from '../peek/cell'
 import { dayFormat } from './dateDisplay'
+import { navGroups } from '../nav/groups'
 
 /** One proceeding with one body: a request, a review, a complaint, a submission. */
 export const Matters: CollectionConfig = {
@@ -18,6 +19,7 @@ export const Matters: CollectionConfig = {
   access: signedInOnly({ audience: true }),
   defaultSort: 'title',
   admin: {
+    group: navGroups.caseWork,
     defaultColumns: ['title', 'reference', 'kind', 'body'],
     listSearchableFields: ['title', 'reference', 'otherReferences'],
     useAsTitle: 'title',

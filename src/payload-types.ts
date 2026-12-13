@@ -68,17 +68,17 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    users: User;
-    media: Media;
     cases: Case;
-    bodies: Body;
     matters: Matter;
-    people: Person;
     sources: Source;
     deadlines: Deadline;
+    media: Media;
+    people: Person;
+    bodies: Body;
     authorities: Authority;
     provisions: Provision;
     terms: Term;
+    users: User;
     'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
     'payload-folders': FolderInterface;
@@ -105,17 +105,17 @@ export interface Config {
     };
   };
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
     cases: CasesSelect<false> | CasesSelect<true>;
-    bodies: BodiesSelect<false> | BodiesSelect<true>;
     matters: MattersSelect<false> | MattersSelect<true>;
-    people: PeopleSelect<false> | PeopleSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
     deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
+    people: PeopleSelect<false> | PeopleSelect<true>;
+    bodies: BodiesSelect<false> | BodiesSelect<true>;
     authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
     provisions: ProvisionsSelect<false> | ProvisionsSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
@@ -178,46 +178,6 @@ export interface PayloadMcpApiKeyAuthOperations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  /**
-   * Can see and edit every case, and decide who else can.
-   */
-  allCases?: boolean | null;
-  cases?:
-    | {
-        case: number | Case;
-        /**
-         * Can see records marked core in this case.
-         */
-        core?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cases".
  */
 export interface Case {
@@ -232,74 +192,6 @@ export interface Case {
    * The name the case runs under, such as initials. Leave blank if the case runs under real names.
    */
   pseudonym?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  case?: (number | Case)[] | null;
-  /**
-   * Core: only people ticked as the case's core group can see this record.
-   */
-  audience?: ('everyone' | 'core') | null;
-  alt: string;
-  /**
-   * SHA-256 of the file, worked out by the app when the file is uploaded.
-   */
-  sha256?: string | null;
-  _objectKey?: string | null;
-  folder?: (number | null) | FolderInterface;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-folders".
- */
-export interface FolderInterface {
-  id: number;
-  name: string;
-  folder?: (number | null) | FolderInterface;
-  documentsAndFolders?: {
-    docs?: (
-      | {
-          relationTo?: 'payload-folders';
-          value: number | FolderInterface;
-        }
-      | {
-          relationTo?: 'media';
-          value: number | Media;
-        }
-    )[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  folderType?: 'media'[] | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "bodies".
- */
-export interface Body {
-  id: number;
-  name: string;
-  kind: 'agency' | 'regulator' | 'tribunal' | 'publisher' | 'charity' | 'related-entity' | 'other';
-  shortName?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -359,6 +251,19 @@ export interface Matter {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bodies".
+ */
+export interface Body {
+  id: number;
+  name: string;
+  kind: 'agency' | 'regulator' | 'tribunal' | 'publisher' | 'charity' | 'related-entity' | 'other';
+  shortName?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -680,6 +585,61 @@ export interface Person {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  case?: (number | Case)[] | null;
+  /**
+   * Core: only people ticked as the case's core group can see this record.
+   */
+  audience?: ('everyone' | 'core') | null;
+  alt: string;
+  /**
+   * SHA-256 of the file, worked out by the app when the file is uploaded.
+   */
+  sha256?: string | null;
+  _objectKey?: string | null;
+  folder?: (number | null) | FolderInterface;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-folders".
+ */
+export interface FolderInterface {
+  id: number;
+  name: string;
+  folder?: (number | null) | FolderInterface;
+  documentsAndFolders?: {
+    docs?: (
+      | {
+          relationTo?: 'payload-folders';
+          value: number | FolderInterface;
+        }
+      | {
+          relationTo?: 'media';
+          value: number | Media;
+        }
+    )[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  folderType?: 'media'[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "deadlines".
  */
 export interface Deadline {
@@ -745,7 +705,47 @@ export interface Deadline {
   deletedAt?: string | null;
 }
 /**
- * API keys control which collections, resources, tools, and prompts MCP clients can access
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  /**
+   * Can see and edit every case, and decide who else can.
+   */
+  allCases?: boolean | null;
+  cases?:
+    | {
+        case: number | Case;
+        /**
+         * Can see records marked core in this case.
+         */
+        core?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
+ * Keys that let an assistant, such as Claude through the connector, read and write records as you. The ticks on each key decide what it may do.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-mcp-api-keys".
@@ -947,28 +947,12 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'users';
-        value: number | User;
-      } | null)
-    | ({
-        relationTo: 'media';
-        value: number | Media;
-      } | null)
-    | ({
         relationTo: 'cases';
         value: number | Case;
       } | null)
     | ({
-        relationTo: 'bodies';
-        value: number | Body;
-      } | null)
-    | ({
         relationTo: 'matters';
         value: number | Matter;
-      } | null)
-    | ({
-        relationTo: 'people';
-        value: number | Person;
       } | null)
     | ({
         relationTo: 'sources';
@@ -977,6 +961,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'deadlines';
         value: number | Deadline;
+      } | null)
+    | ({
+        relationTo: 'media';
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'people';
+        value: number | Person;
+      } | null)
+    | ({
+        relationTo: 'bodies';
+        value: number | Body;
       } | null)
     | ({
         relationTo: 'authorities';
@@ -989,6 +985,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'terms';
         value: number | Term;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
       } | null)
     | ({
         relationTo: 'payload-mcp-api-keys';
@@ -1092,76 +1092,23 @@ export interface PayloadQueryPreset {
     | null;
   groupBy?: string | null;
   relatedCollection:
-    | 'users'
-    | 'media'
     | 'cases'
-    | 'bodies'
     | 'matters'
-    | 'people'
     | 'sources'
     | 'deadlines'
+    | 'media'
+    | 'people'
+    | 'bodies'
     | 'authorities'
     | 'provisions'
-    | 'terms';
+    | 'terms'
+    | 'users';
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
    */
   isTemp?: boolean | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
- */
-export interface UsersSelect<T extends boolean = true> {
-  allCases?: T;
-  cases?:
-    | T
-    | {
-        case?: T;
-        core?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  case?: T;
-  audience?: T;
-  alt?: T;
-  sha256?: T;
-  _objectKey?: T;
-  folder?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1172,18 +1119,6 @@ export interface CasesSelect<T extends boolean = true> {
   summary?: T;
   whenDeleted?: T;
   pseudonym?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "bodies_select".
- */
-export interface BodiesSelect<T extends boolean = true> {
-  name?: T;
-  kind?: T;
-  shortName?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -1212,21 +1147,6 @@ export interface MattersSelect<T extends boolean = true> {
         provision?: T;
         id?: T;
       };
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "people_select".
- */
-export interface PeopleSelect<T extends boolean = true> {
-  case?: T;
-  audience?: T;
-  name?: T;
-  aliases?: T;
-  role?: T;
-  body?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -1305,6 +1225,55 @@ export interface DeadlinesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  case?: T;
+  audience?: T;
+  alt?: T;
+  sha256?: T;
+  _objectKey?: T;
+  folder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people_select".
+ */
+export interface PeopleSelect<T extends boolean = true> {
+  case?: T;
+  audience?: T;
+  name?: T;
+  aliases?: T;
+  role?: T;
+  body?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bodies_select".
+ */
+export interface BodiesSelect<T extends boolean = true> {
+  name?: T;
+  kind?: T;
+  shortName?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "authorities_select".
  */
 export interface AuthoritiesSelect<T extends boolean = true> {
@@ -1355,6 +1324,37 @@ export interface TermsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  allCases?: T;
+  cases?:
+    | T
+    | {
+        case?: T;
+        core?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

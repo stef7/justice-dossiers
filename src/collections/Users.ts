@@ -13,6 +13,8 @@ export const Users: CollectionConfig = {
   // password, so it only works where passwords do (see README).
   access: { create: ownerOnly },
   admin: {
+    // Listed under Admin at the top of the side menu (src/views/NavLinks), not among the records.
+    group: false,
     useAsTitle: 'email',
   },
   auth: {
