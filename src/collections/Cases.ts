@@ -3,12 +3,14 @@ import type { CollectionConfig } from 'payload'
 import { signedInOnly } from '../access/signedIn'
 import { trashWhatOnlyThisCaseUses } from './caseDeletion'
 import { keepAllVersions } from './history'
+import { navGroups } from '../nav/groups'
 
 /** A case groups the matters, sources and deadlines that belong together. */
 export const Cases: CollectionConfig = {
   slug: 'cases',
   access: signedInOnly({ shared: true }),
   admin: {
+    group: navGroups.caseWork,
     defaultColumns: ['name', 'summary', 'pseudonym'],
     listSearchableFields: ['name', 'summary'],
     useAsTitle: 'name',

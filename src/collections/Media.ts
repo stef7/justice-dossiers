@@ -8,6 +8,7 @@ import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { sha256Hex } from '../files/sha256'
 import type { Media as MediaDoc } from '../payload-types'
+import { navGroups } from '../nav/groups'
 
 /**
  * Work out the file's SHA-256 from the file itself whenever one is uploaded.
@@ -46,6 +47,7 @@ export const Media: CollectionConfig = {
   // Private by default. Which cases a file belongs to is added by the case plugin.
   access: signedInOnly({ audience: true }),
   admin: {
+    group: navGroups.files,
     defaultColumns: ['filename', 'alt', 'sha256'],
     listSearchableFields: ['filename', 'alt', 'sha256'],
   },

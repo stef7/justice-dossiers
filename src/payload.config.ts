@@ -140,18 +140,19 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
+  // In side menu order: each heading (src/nav/groups) takes the place of its first collection.
   collections: [
-    Users,
-    Media,
     Cases,
-    Bodies,
     Matters,
-    People,
     Sources,
     Deadlines,
+    People,
+    Bodies,
     Authorities,
     Provisions,
+    Media,
     Terms,
+    Users,
   ].map((collection) => listDefaults(collection)),
   editor: lexicalEditor(),
   // Folders for files. Folders are not tied to cases yet, so their names could say something about
