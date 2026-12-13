@@ -20,6 +20,8 @@ import * as migration_20261211_154225_pseudonym from './20261211_154225_pseudony
 import * as migration_20261211_225746_optional_reference from './20261211_225746_optional_reference';
 import * as migration_20261212_163809_provisions from './20261212_163809_provisions';
 import * as migration_20261213_010124_saved_views from './20261213_010124_saved_views';
+import * as migration_20261213_015637_remove_protected_words from './20261213_015637_remove_protected_words';
+import * as migration_20261213_015803_remove_pseudonymous_tick from './20261213_015803_remove_pseudonymous_tick';
 
 export const migrations = [
   {
@@ -130,6 +132,16 @@ export const migrations = [
   {
     up: migration_20261213_010124_saved_views.up,
     down: migration_20261213_010124_saved_views.down,
-    name: '20261213_010124_saved_views'
+    name: '20261213_010124_saved_views',
+  },
+  {
+    up: migration_20261213_015637_remove_protected_words.up,
+    down: migration_20261213_015637_remove_protected_words.down,
+    name: '20261213_015637_remove_protected_words',
+  },
+  {
+    up: migration_20261213_015803_remove_pseudonymous_tick.up,
+    down: migration_20261213_015803_remove_pseudonymous_tick.down,
+    name: '20261213_015803_remove_pseudonymous_tick'
   },
 ];

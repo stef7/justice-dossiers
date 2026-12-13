@@ -107,15 +107,11 @@ export const peekRecords: Record<PeekType, PeekRecord> = {
     gist: doc.shortName ?? undefined,
     facts: facts(text('Kind', optionLabel(payload, 'bodies', 'kind', doc.kind))),
   })),
-  cases: record(
-    'cases',
-    { name: true, pseudonym: true, pseudonymous: true, summary: true },
-    (doc) => ({
-      kind: 'Case',
-      facts: facts(doc.pseudonymous && text('Runs under the pseudonym', doc.pseudonym)),
-      excerpt: excerptOf(doc.summary),
-    }),
-  ),
+  cases: record('cases', { name: true, pseudonym: true, summary: true }, (doc) => ({
+    kind: 'Case',
+    facts: facts(text('Runs under the pseudonym', doc.pseudonym)),
+    excerpt: excerptOf(doc.summary),
+  })),
   deadlines: record(
     'deadlines',
     { dueOn: true, matter: true, metBy: true, owedBy: true, setBy: true, summary: true },

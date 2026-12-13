@@ -178,22 +178,17 @@ describe('peeks at linked records', () => {
     await expect(peek(viewer(core), 'matters', -1)).resolves.toBeUndefined()
   })
 
-  it('shows a pseudonymous case by its pseudonym and never sends its protected words', async () => {
+  it('shows a pseudonymous case by its pseudonym', async () => {
     const guarded = await payload.create({
       collection: 'cases',
       data: {
         name: 'Peek pseudonym case',
-        pseudonymous: true,
         pseudonym: 'X Y',
-        protectWords: ['Peek Protected'],
       },
     })
     const owner = { ...core, allCases: true }
     const seen = await peek(viewer(owner), 'cases', guarded.id)
     expect(seen?.facts).toContainEqual({ label: 'Runs under the pseudonym', text: 'X Y' })
-    const sent = JSON.stringify(seen)
-    expect(sent).not.toContain('Peek Protected')
-    expect(sent).not.toContain('protected')
   })
 })
 

@@ -224,26 +224,9 @@ export interface Case {
    */
   whenDeleted?: ('trash-own' | 'keep') | null;
   /**
-   * The case runs under a pseudonym. Protected words are then refused.
-   */
-  pseudonymous?: boolean | null;
-  /**
-   * The name the case runs under, such as initials.
+   * The name the case runs under, such as initials. Leave blank if the case runs under real names.
    */
   pseudonym?: string | null;
-  /**
-   * Each real name, email address, phone number or handle to keep out of this case, one per entry. They are kept only as a keyed hash, so nobody can read them back. Any record in the case that contains one is refused.
-   */
-  protectWords?: string[] | null;
-  /**
-   * How many protected words the case has. Kept up to date by the app.
-   */
-  protectedWordCount?: number | null;
-  /**
-   * Forget every protected word, to type the list again.
-   */
-  forgetProtectedWords?: boolean | null;
-  protectedWordHashes?: string[] | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -1151,12 +1134,7 @@ export interface CasesSelect<T extends boolean = true> {
   name?: T;
   summary?: T;
   whenDeleted?: T;
-  pseudonymous?: T;
   pseudonym?: T;
-  protectWords?: T;
-  protectedWordCount?: T;
-  forgetProtectedWords?: T;
-  protectedWordHashes?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
