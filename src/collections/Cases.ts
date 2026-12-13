@@ -53,12 +53,6 @@ export const Cases: CollectionConfig = {
     {
       name: 'protectWords',
       type: 'text',
-      // Only the owner adds protected words. Nobody reads them back: the box is always empty.
-      access: {
-        create: ({ req }) => isOwner(req.user),
-        read: ({ req }) => isOwner(req.user),
-        update: ({ req }) => isOwner(req.user),
-      },
       admin: {
         condition: (data) => Boolean(data?.['pseudonymous']),
         // Payload shows virtual fields read-only unless told otherwise.
