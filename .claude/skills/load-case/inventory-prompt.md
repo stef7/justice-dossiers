@@ -48,8 +48,7 @@ than completeness: a gap I can see is fine, a guess dressed as a fact is not.
    Use a name from the list given beside the field when one fits. If none fits, write a new
    short name: the loader asks me before adding it to the list.
 10. **Pseudonymous cases.** If I use a pseudonym in this case, write only the pseudonym, never
-    the real name or anything that identifies the person, anywhere in the inventory. I type the
-    protected words into the app myself.
+    the real name or anything that identifies the person, anywhere in the inventory.
 
 ## Batches
 
@@ -100,8 +99,7 @@ batch: 00-overview # or NN-<matter key>, or 99-loose-ends
 case:
   name: '' # what I call this case
   summary: '' # 2-4 sentences
-  pseudonymous: false # true if I act under a pseudonym in this case
-  pseudonym: '' # the name I use, only if pseudonymous
+  pseudonym: '' # the name I use in this case; blank if I use my real name
 
 bodies: # organisations, and anyone known only by a role ("the FOI officer")
   - key: b-example

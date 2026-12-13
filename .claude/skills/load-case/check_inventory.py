@@ -320,7 +320,7 @@ def main():
 
     for batch, case in cases:
         if case.get('pseudonymous') and empty(case.get('pseudonym')):
-            fit['A pseudonymous case needs its `pseudonym`'].append(batch)
+            fit['The inventory says pseudonymous but gives no `pseudonym` (the app treats a blank pseudonym as real names)'].append(batch)
 
     for (section, field), options in selects.items():
         for batch, record in records[section]:

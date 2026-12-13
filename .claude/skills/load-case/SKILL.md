@@ -69,8 +69,8 @@ what makes each kind of write hard to undo. Read it before writing the report.
 ## Stage 2. Load, one matter per batch
 
 Before the first batch: the schema pull requests the plan relies on are merged and deployed
-(check the connector's tools show the fields), and for a pseudonymous case the owner has typed
-the protected words into the case. Never ask for those words in a chat or put them in a file.
+(on Workers the connector's create and update tools list no fields: take field names and shapes
+from `src/collections`, pass them at the top level, and read each record back).
 
 Order inside the first batch: the case, then shared records it needs (bodies, authorities, new
 terms the owner OK'd), then the case's people (`p-me` first), then the matter's parent if it has
