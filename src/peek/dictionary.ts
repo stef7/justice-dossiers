@@ -4,7 +4,7 @@ import type { When } from '../views/dates'
 import { inCase, matterName } from '../views/records'
 import type { CaseRef } from '../views/records'
 import { linkMentions } from './mentions'
-import type { KnownAct, MentionEntry, TextPart, Unplaced } from './mentions'
+import type { KnownAct, MentionEntry, Unplaced } from './mentions'
 import type { PeekViewer } from './peek'
 import type { PeekRef } from './shape'
 
@@ -16,10 +16,7 @@ const asViewer = ({ user }: PeekViewer) =>
  * read: the case's people and matters, and the bodies and authorities shared by every case.
  * A same-named person in another case is never a candidate.
  */
-export const mentionEntries = async (
-  viewer: PeekViewer,
-  caseId: number,
-): Promise<MentionEntry[]> => {
+export const mentionEntries = async (viewer: PeekViewer, caseId: number) => {
   const { payload } = viewer
   const [people, matters, bodies, authorities] = await Promise.all([
     payload.find({
@@ -65,18 +62,21 @@ export const mentionEntries = async (
 }
 
 /** The id of a related record, whether it was fetched or left as a bare id. */
-const idOf = (value: unknown): number | undefined => {
+const idOf = (value: unknown) => {
   if (typeof value === 'number') return value
-  if (typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'number')
-    return value.id
-  return undefined
+  return typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'number'
+    ? value.id
+    : undefined
 }
 
 /**
  * Every Act the viewer can read, with the names a text may call it by and the sections
  * recorded for it, so a section mention can be placed by the Act named next to it.
  */
-export const knownActs = async (viewer: PeekViewer): Promise<KnownAct[]> => {
+export const knownActs = async (viewer: PeekViewer) => {
   const { payload } = viewer
   const [acts, provisions] = await Promise.all([
     payload.find({
@@ -102,10 +102,7 @@ export const knownActs = async (viewer: PeekViewer): Promise<KnownAct[]> => {
 
 type Citing = { citations?: { authority: unknown }[] | null }
 /** The Acts a source cites, itself or through its matters, that the viewer can read. */
-export const citedActs = async (
-  viewer: PeekViewer,
-  source: Citing & { matter?: unknown },
-): Promise<PeekRef[]> => {
+export const citedActs = async (viewer: PeekViewer, source: Citing & { matter?: unknown }) => {
   const matterIds = (Array.isArray(source.matter) ? source.matter : [source.matter])
     .map((value) => idOf(value))
     .filter((id) => id !== undefined)
@@ -141,7 +138,7 @@ type Dictionary = { acts: KnownAct[]; entries: MentionEntry[] }
 /** Names already gathered for a case, so many texts in one case are matched with one lookup. */
 export type EntriesByCase = Map<number, Promise<Dictionary>>
 
-const dictionary = async (viewer: PeekViewer, caseId: number): Promise<Dictionary> => {
+const dictionary = async (viewer: PeekViewer, caseId: number) => {
   const [entries, acts] = await Promise.all([mentionEntries(viewer, caseId), knownActs(viewer)])
   return { acts, entries }
 }
@@ -152,7 +149,7 @@ export const sourceMentions = async (
   source: Citing & { case?: unknown; matter?: unknown },
   text: string,
   byCase: EntriesByCase = new Map(),
-): Promise<{ parts: TextPart[]; unplaced: Unplaced[] }> => {
+) => {
   const caseId = idOf(source.case)
   if (caseId == null || !text) return { parts: text ? [text] : [], unplaced: [] }
   let cached = byCase.get(caseId)
@@ -257,10 +254,7 @@ const dictionaries = async (viewer: PeekViewer, cases: unknown[]) => {
  * Every mention in the viewer's sources that could not be linked, to sort out by hand. The
  * names, Acts and matter citations are fetched once for the whole list, not once per source.
  */
-export const unplacedMentions = async (
-  viewer: PeekViewer,
-  caseId?: number,
-): Promise<UnplacedMention[]> => {
+export const unplacedMentions = async (viewer: PeekViewer, caseId?: number) => {
   const [docs, matterCitations, cases] = await Promise.all([
     sourcesWithText(viewer, caseId),
     citationsByMatter(viewer, caseId),

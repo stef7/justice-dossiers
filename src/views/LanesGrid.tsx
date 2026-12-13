@@ -38,21 +38,21 @@ const columnKey = (column: LaneColumn) =>
   column.kind === 'gap' ? `gap-${column.first}` : column.period
 
 /** One entry, as a line of a cell's card. */
-// Typed so each `type` stays a record type, not any string.
-const itemOf = (entry: TimelineEntry, today: string): LaneItem =>
+// Checked as a LaneItem so each `type` stays a record type, not any string.
+const itemOf = (entry: TimelineEntry, today: string) =>
   entry.kind === 'source'
-    ? {
+    ? ({
         to: { id: entry.id, label: entry.title, type: 'sources' },
         when: formatWhen({ at: entry.at, by: entry.by, precision: entry.precision }),
-      }
-    : {
+      } satisfies LaneItem)
+    : ({
         note:
           entry.status === 'met'
             ? 'met'
             : `${describeDue(melbourneDay(entry.at), today)}, waiting on ${sideOf(entry) === 'us' ? 'you' : 'them'}`,
         to: { id: entry.id, label: entry.summary, type: 'deadlines' },
         when: `Due ${formatDay(melbourneDay(entry.at))}`,
-      }
+      } satisfies LaneItem)
 
 /** The marks in a cell: a dot for sources, a ring for each deadline, coloured by its status. */
 const Marks = ({ entries }: { entries: TimelineEntry[] }) => {

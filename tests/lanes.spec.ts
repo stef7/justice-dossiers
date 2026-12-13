@@ -4,24 +4,26 @@ import { buildLanes, laneColumns, periodOf, periodsBetween } from '@/views/lanes
 import type { CaseMatter } from '@/views/records'
 import type { TimelineEntry } from '@/views/timeline'
 
-const matter = (id: number, title: string, parent?: number): CaseMatter => ({
-  id,
-  parent: parent ?? null,
-  reference: null,
-  title,
-})
+const matter = (id: number, title: string, parent?: number) =>
+  ({
+    id,
+    parent: parent ?? null,
+    reference: null,
+    title,
+  }) satisfies CaseMatter
 
-const source = (id: number, at: string, of?: CaseMatter): TimelineEntry => ({
-  at,
-  by: null,
-  channel: 'email',
-  direction: 'sent',
-  id,
-  kind: 'source',
-  matter: of,
-  precision: 'day',
-  title: `Source ${id}`,
-})
+const source = (id: number, at: string, of?: CaseMatter) =>
+  ({
+    at,
+    by: null,
+    channel: 'email',
+    direction: 'sent',
+    id,
+    kind: 'source',
+    matter: of,
+    precision: 'day',
+    title: `Source ${id}`,
+  }) satisfies TimelineEntry
 
 describe('timeline lanes', () => {
   it('puts a day in its week (from Monday) or its month', () => {

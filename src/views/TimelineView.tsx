@@ -18,7 +18,7 @@ import { matterPeek, partyPeek } from './peekRefs'
 import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
 
 /** A positive whole number from the query string, if it is one. */
-const idParam = (value: string | string[] | undefined): number | undefined => {
+const idParam = (value: string | string[] | undefined) => {
   const id = Number(Array.isArray(value) ? value[0] : value)
   return Number.isInteger(id) && id > 0 ? id : undefined
 }

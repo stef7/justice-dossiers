@@ -11,7 +11,7 @@ import './peek.css'
 type Place = { left: number } & ({ top: number } | { bottom: number })
 
 /** Below the link if there is room, else above it, and always inside the window. */
-const placeNear = (anchor: HTMLElement): Place => {
+const placeNear = (anchor: HTMLElement) => {
   const rect = anchor.getBoundingClientRect()
   const width = Math.min(352, window.innerWidth - 16)
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))

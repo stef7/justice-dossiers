@@ -31,12 +31,12 @@ const refusal = async (promise: Promise<unknown>) =>
       ) ?? [],
   )
 
-const collaborator = async (email: string, caseId: number): Promise<AsUser> => {
+const collaborator = async (email: string, caseId: number) => {
   const user = await payload.create({
     collection: 'users',
     data: { cases: [{ case: caseId }], email, password: 'a-long-test-password' },
   })
-  return { overrideAccess: false, user: { ...user, collection: 'users' } }
+  return { overrideAccess: false, user: { ...user, collection: 'users' } } satisfies AsUser
 }
 
 const visibleAlts = async (as: AsUser) =>

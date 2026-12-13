@@ -9,7 +9,7 @@ import { isOwner } from './owner'
 import { relationId } from '../db/relationId'
 
 /** The cases in which this user is in the core group. */
-export const coreCases = (user: PayloadRequest['user']): (number | string)[] => {
+export const coreCases = (user: PayloadRequest['user']) => {
   if (!user || user.collection !== 'users') return []
   return (user.cases ?? [])
     .filter((row) => row.core)
@@ -21,22 +21,22 @@ export const coreCases = (user: PayloadRequest['user']): (number | string)[] => 
  * Who may see a record within its case: everyone on the case can see records for
  * everyone; a core record only the core group of one of its cases. An owner sees all.
  */
-const audienceWhere = (user: PayloadRequest['user'], prefix = ''): Where => ({
-  or: [
-    { [`${prefix}audience`]: { not_equals: 'core' } },
-    { [`${prefix}audience`]: { exists: false } },
-    { [`${prefix}case`]: { in: coreCases(user) } },
-  ],
-})
+const audienceWhere = (user: PayloadRequest['user'], prefix = '') =>
+  ({
+    or: [
+      { [`${prefix}audience`]: { not_equals: 'core' } },
+      { [`${prefix}audience`]: { exists: false } },
+      { [`${prefix}case`]: { in: coreCases(user) } },
+    ],
+  }) satisfies Where
 
 /**
  * Narrows an access rule by audience. `readVersions` rules are given `version: true`, so the
  * rule also hides old versions saved while a record was core, and every version of a record
  * that is core now.
  */
-export const withAudience =
-  (base: Access, { version = false } = {}): Access =>
-  async (args) => {
+export const withAudience = (base: Access, { version = false } = {}) =>
+  (async (args) => {
     const result = await base(args)
     if (result === false || isOwner(args.req.user)) return result
     // A version is hidden if it was core when saved, or if its record is core now.
@@ -44,7 +44,7 @@ export const withAudience =
       ? { and: [audienceWhere(args.req.user, 'version.'), audienceWhere(args.req.user, 'parent.')] }
       : audienceWhere(args.req.user)
     return result === true ? where : { and: [result, where] }
-  }
+  }) satisfies Access
 
 /** Only an owner, or the core group of the record's case, may mark a record core. */
 const coreOnlyByCore = (async (value, options) => {

@@ -45,10 +45,13 @@ const call = async (method: string, params: object, apiKey: string | null = key)
 
 const hashOf = (content: string) => createHash('sha256').update(content).digest('hex')
 const tool = async (name: string, args: object) => call('tools/call', { arguments: args, name })
-const text = (result: Awaited<ReturnType<typeof call>>): string =>
+const text = (result: Awaited<ReturnType<typeof call>>) =>
   result.body?.result?.content?.[0]?.text ?? JSON.stringify(result.body)
 /** A tool's answer, read as the JSON it holds. */
-const answer = (result: Awaited<ReturnType<typeof call>>): unknown => JSON.parse(text(result))
+const answer = (result: Awaited<ReturnType<typeof call>>) => {
+  const parsed: unknown = JSON.parse(text(result))
+  return parsed
+}
 const tools = async () => (await call('tools/list', {})).body?.result?.tools ?? []
 type History = { total: number; versions: { version: { shortName?: string } }[] }
 type Stored = { id: number; sha256: string }

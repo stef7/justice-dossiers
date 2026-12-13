@@ -85,7 +85,7 @@ const placeSection = (
   match: RegExpExecArray | RegExpMatchArray,
   cited: PeekRef[],
   known: KnownAct[],
-): PeekRef | UnplacedReason => {
+) => {
   const start = match.index ?? 0
   const number = match.groups?.['number'] ?? ''
   const [onlyCited] = cited.length === 1 ? cited : []
@@ -96,7 +96,7 @@ const placeSection = (
     .find((candidate) => sameRecord(candidate.ref, act))
     ?.sections.find((item) => item.section.trim().toUpperCase() === base)
   return recorded
-    ? { id: recorded.id, label: `s ${number}`, type: 'provisions' }
+    ? ({ id: recorded.id, label: `s ${number}`, type: 'provisions' } satisfies PeekRef)
     : { ...act, label: `${act.label}, s ${number}` }
 }
 
@@ -138,7 +138,7 @@ export const linkMentions = (
   entries: MentionEntry[],
   cited: PeekRef[] = [],
   known: KnownAct[] = [],
-): { parts: TextPart[]; unplaced: Unplaced[] } => {
+) => {
   const byPhrase = recordsByPhrase(entries)
   const pattern = mentionPattern(byPhrase.keys())
 

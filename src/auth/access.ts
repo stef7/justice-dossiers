@@ -6,10 +6,10 @@ export type AccessOptions = { audience: string; issuer: string; keys: JWTVerifyG
 let remoteKeys: { issuer: string; keys: JWTVerifyGetKey } | undefined
 
 /** Cloudflare Access settings from the environment, or nothing when they are not set. */
-export const accessFromEnv = (): AccessOptions | undefined => {
+export const accessFromEnv = () => {
   const team = process.env['ACCESS_TEAM_DOMAIN']
   const audience = process.env['ACCESS_AUD']
-  if (!team || !audience) return undefined
+  if (!team || !audience) return
   const issuer = `https://${team}`
   if (remoteKeys?.issuer !== issuer) {
     remoteKeys = { issuer, keys: createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`)) }
@@ -27,16 +27,16 @@ export const accessFromEnv = (): AccessOptions | undefined => {
 export const verifyAccess = async (
   headers: Headers,
   access: AccessOptions | undefined = accessFromEnv(),
-): Promise<JWTPayload | null | undefined> => {
+) => {
   const assertion = headers.get('cf-access-jwt-assertion')
-  if (!assertion || !access) return undefined
+  if (!assertion || !access) return
   return jwtVerify(assertion, access.keys, { audience: access.audience, issuer: access.issuer })
     .then(({ payload }) => payload)
     .catch(() => null)
 }
 
 /** The person a verified token names, lower-cased as Payload stores emails. Service tokens name none. */
-export const accessEmail = (claims: JWTPayload | null | undefined): string | undefined =>
+export const accessEmail = (claims: JWTPayload | null | undefined) =>
   typeof claims?.['email'] === 'string' && claims['email']
     ? claims['email'].toLowerCase()
     : undefined

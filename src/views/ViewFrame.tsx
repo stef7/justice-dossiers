@@ -43,7 +43,7 @@ export const ViewFrame = ({
 )
 
 /** The person looking, or off to sign in when nobody is. */
-export const viewerOf = ({ initPageResult: { req } }: AdminViewServerProps): Viewer => {
+export const viewerOf = ({ initPageResult: { req } }: AdminViewServerProps) => {
   if (req.user?.collection !== 'users') redirect(req.payload.config.routes.admin)
   return { payload: req.payload, user: req.user }
 }
@@ -56,12 +56,9 @@ export const adminPath = ({ payload }: Viewer, path: string) =>
  * The case picked in the side menu's "Filter by case", if the viewer can see it. The overview
  * screens show only that case, as the record lists do; with none picked, they show every case.
  */
-export const pickedCase = async (
-  props: AdminViewServerProps,
-  viewer: Viewer,
-): Promise<CaseRef | undefined> => {
+export const pickedCase = async (props: AdminViewServerProps, viewer: Viewer) => {
   const id = Number(props.initPageResult.cookies.get('payload-tenant'))
-  if (!Number.isInteger(id) || id <= 0) return undefined
+  if (!Number.isInteger(id) || id <= 0) return
   return (await visibleCases(viewer)).find((c) => c.id === id)
 }
 

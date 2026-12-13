@@ -34,7 +34,7 @@ const textOf = (
 const sectionLabel = (section: string) => (/^\d/u.test(section) ? `s ${section}` : section)
 
 /** What to call a record when another record refers to it. */
-const labelOf = (type: PeekType, doc: Named): string => {
+const labelOf = (type: PeekType, doc: Named) => {
   switch (type) {
     case 'authorities': {
       return textOf(doc, 'citation') ?? ''
@@ -72,11 +72,11 @@ const isNamed = (value: unknown): value is Named =>
  * A reference to a related record, or nothing if it was not filled in. A related record the
  * viewer may not read comes back as a bare id, and is left out: a peek never hints at it.
  */
-export const refOf = (type: PeekType, value: unknown): PeekRef | undefined =>
+export const refOf = (type: PeekType, value: unknown) =>
   isNamed(value) ? { id: value.id, label: labelOf(type, value), type } : undefined
 
 /** References to a list of related records of one type. */
-export const refsOf = (type: PeekType, values: unknown): PeekRef[] =>
+export const refsOf = (type: PeekType, values: unknown) =>
   (Array.isArray(values) ? values : [values])
     .map((value) => refOf(type, value))
     .filter((ref): ref is PeekRef => Boolean(ref))
@@ -84,13 +84,13 @@ export const refsOf = (type: PeekType, values: unknown): PeekRef[] =>
 /** A person or a body, as stored by a field that can point at either. */
 type Party = { relationTo: 'bodies' | 'people'; value: unknown } | null | undefined
 
-export const partyRefs = (values: Party | Party[]): PeekRef[] =>
+export const partyRefs = (values: Party | Party[]) =>
   (Array.isArray(values) ? values : [values])
     .map((party) => (party ? refOf(party.relationTo, party.value) : undefined))
     .filter((ref): ref is PeekRef => Boolean(ref))
 
 /** The record's own reference, the heading of its peek. */
-export const selfRef = (type: PeekType, doc: Named): PeekRef => ({
+export const selfRef = (type: PeekType, doc: Named) => ({
   id: doc.id,
   label: labelOf(type, doc),
   type,
