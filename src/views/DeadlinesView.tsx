@@ -110,7 +110,7 @@ export const DeadlinesView = async (props: AdminViewServerProps) => {
   const items = (side: Side, urgency: Urgency) =>
     deadlines.filter((d) => sideOf(d) === side && urgencyOf(d.dueDay, today) === urgency)
   return (
-    <ViewFrame props={props} title="What’s due">
+    <ViewFrame props={props} title="Upcoming">
       <CaseScope picked={picked} />
       {deadlines.length === 0 ? (
         <p>Nothing outstanding.</p>

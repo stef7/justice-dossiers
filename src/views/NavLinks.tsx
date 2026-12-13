@@ -50,7 +50,7 @@ export const NavLinks = ({ payload, permissions }: ServerProps) => {
         label="Overview"
         links={[
           { href: `${admin}/find`, label: 'Find' },
-          { href: `${admin}/deadlines`, label: 'What’s due' },
+          { href: `${admin}/deadlines`, label: 'Upcoming' },
           { href: `${admin}/timeline`, label: 'Timeline' },
           { href: `${admin}/missing-originals`, label: 'Missing originals' },
           { href: `${admin}/mentions-not-linked`, label: 'Missing links' },
