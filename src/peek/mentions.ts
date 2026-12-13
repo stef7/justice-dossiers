@@ -16,6 +16,13 @@ export type UnplacedReason = 'ambiguous' | 'no-act' | 'several-acts'
 
 export type Unplaced = { reason: UnplacedReason; text: string }
 
+/** Why a mention is not linked, and what would fix it, as the Missing links screen and the connector say it. */
+export const unplacedReasons = {
+  ambiguous: 'Fits more than one record. Make one name or alias more specific.',
+  'no-act': 'No Act is cited. Cite the Act on the source or its matter.',
+  'several-acts': 'Several Acts are cited, so the section could be in either.',
+} as const satisfies Record<UnplacedReason, string>
+
 /** Names shorter than this are too likely to match ordinary words. */
 export const shortestPhrase = 3
 
