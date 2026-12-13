@@ -326,7 +326,9 @@
     text-decoration: none;
   }
 
+  // Each heading spans its weeks (or months); a rule marks where it starts.
   .dossier-lanes__month {
+    border-left: 1px solid var(--theme-elevation-150);
     color: var(--theme-elevation-800);
     font-weight: 600;
     text-align: left;
