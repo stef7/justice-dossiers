@@ -248,6 +248,17 @@ export default buildConfig({
       },
       mcp: { tools: [historyTool, attachFileTool, requestUploadTool] },
       overrideAuth: accessAuth(),
+      // Keys are named for what they do here, and listed under Admin (src/views/NavLinks).
+      overrideApiKeyCollection: (collection) => ({
+        ...collection,
+        admin: {
+          ...collection.admin,
+          description:
+            'Keys that let an assistant, such as Claude through the connector, read and write records as you. The ticks on each key decide what it may do.',
+          group: false,
+        },
+        labels: { plural: 'API keys', singular: 'API key' },
+      }),
     }),
     r2Storage({
       bucket: cloudflare.env.R2,

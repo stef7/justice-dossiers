@@ -745,7 +745,7 @@ export interface Deadline {
   deletedAt?: string | null;
 }
 /**
- * API keys control which collections, resources, tools, and prompts MCP clients can access
+ * Keys that let an assistant, such as Claude through the connector, read and write records as you. The ticks on each key decide what it may do.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-mcp-api-keys".
