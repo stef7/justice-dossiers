@@ -100,11 +100,20 @@ const placeSection = (
     : { ...act, label: `${act.label}, s ${number}` }
 }
 
-/** Each name, with its spacing tidied, and the records it can stand for. */
+/**
+ * How a name is looked up: spacing tidied, and capitals ignored when it has two or more words.
+ * A one-word name keeps its capitals, so a person called "Will" never links every "will".
+ */
+const phraseKey = (words: string) => {
+  const tidy = words.trim().replaceAll(/\s+/gu, ' ')
+  return tidy.includes(' ') ? tidy.toLowerCase() : tidy
+}
+
+/** Each name, by its lookup key, and the records it can stand for. */
 const recordsByPhrase = (entries: MentionEntry[]) => {
   const byPhrase = new Map<string, PeekRef[]>()
   for (const { phrase, ref } of entries) {
-    const key = phrase.trim().replaceAll(/\s+/gu, ' ')
+    const key = phraseKey(phrase)
     if (key.length < shortestPhrase) continue
     const refs = byPhrase.get(key) ?? []
     if (!refs.some((known) => sameRecord(known, ref))) refs.push(ref)
@@ -120,7 +129,7 @@ const mentionPattern = (phrases: Iterable<string>) => {
     longestFirst.length > 0
       ? `(?<![\\p{L}\\p{N}])(?<name>${longestFirst.map((p) => escape(p).replaceAll(' ', '\\s+')).join('|')})(?!${letterOrDigit})`
       : undefined
-  // Ignores capitals, so a name written in other capitals is found, then left plain.
+  // Ignores capitals: a one-word name found in other capitals is left plain by its lookup.
   return new RegExp([`(?<section>${section})`, names].filter(Boolean).join('|'), 'giu')
 }
 
@@ -128,6 +137,7 @@ const mentionPattern = (phrases: Iterable<string>) => {
  * The text split into plain words and mentions, with the mentions that could not be placed.
  *
  * - Whole words only, and the longest name wins where names overlap.
+ * - Capitals don't matter for names of two or more words; a one-word name must match exactly.
  * - A name that stands for two different records is left plain: it is ambiguous.
  * - A section belongs to the Act named just after it, or else just before it, among the `known`
  *   Acts; or else to the one Act in `cited`, the Acts the record and its matters cite. With no
@@ -159,7 +169,7 @@ export const linkMentions = (
       if (typeof placed === 'string') unplaced.push({ reason: placed, text: words })
       else ref = placed
     } else {
-      const refs = byPhrase.get(words.replaceAll(/\s+/gu, ' ')) ?? []
+      const refs = byPhrase.get(phraseKey(words)) ?? []
       if (refs.length === 1) ref = refs[0]
       else if (refs.length > 1) unplaced.push({ reason: 'ambiguous', text: words })
     }

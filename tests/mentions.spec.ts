@@ -127,4 +127,23 @@ describe('mentions of records in text', () => {
       { ref: { ...act, label: 'Freedom of Information Act 1982, s 17' }, text: 'S. 17' },
     ])
   })
+
+  it('links a name of two or more words in any capitals', () => {
+    const { parts } = linkMentions('ALEX EXAMPLE wrote to the example information office.', entries)
+    expect(parts).toStrictEqual([
+      { ref: person, text: 'ALEX EXAMPLE' },
+      ' wrote to the ',
+      { ref: office, text: 'example information office' },
+      '.',
+    ])
+  })
+
+  it('links a one-word name only in its own capitals, and lists nothing else', () => {
+    const will: PeekRef = { id: 7, label: 'Will', type: 'people' }
+    const { parts, unplaced } = linkMentions('Will said he will reply. WILL', [
+      { phrase: 'Will', ref: will },
+    ])
+    expect(parts).toStrictEqual([{ ref: will, text: 'Will' }, ' said he will reply. WILL'])
+    expect(unplaced).toStrictEqual([])
+  })
 })
