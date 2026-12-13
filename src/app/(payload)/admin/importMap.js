@@ -22,6 +22,7 @@ import { FindView as FindView_4e6e6be57f2aaf1a7c7d1d9a4ab4d713 } from '../../../
 import { TimelineView as TimelineView_7d3ca059daeec0aedc6af6b6008f1569 } from '../../../views/TimelineView'
 import { MissingOriginalsView as MissingOriginalsView_ac345249c44b81fb320871f1aa8a7879 } from '../../../views/MissingOriginalsView'
 import { UnplacedMentionsView as UnplacedMentionsView_e773e022c472c3eaaa7fda0aebb512ef } from '../../../views/UnplacedMentionsView'
+import { OldMissingLinksPath as OldMissingLinksPath_b054139f4d8d9d6545a766c2e3dd425d } from '../../../views/OldMissingLinksPath'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { R2ClientUploadHandler as R2ClientUploadHandler_85cc02ed84006fcc91d3aff39dda669d } from '@payloadcms/storage-r2/client'
 
@@ -51,6 +52,7 @@ export const importMap = {
   "/views/TimelineView#TimelineView": TimelineView_7d3ca059daeec0aedc6af6b6008f1569,
   "/views/MissingOriginalsView#MissingOriginalsView": MissingOriginalsView_ac345249c44b81fb320871f1aa8a7879,
   "/views/UnplacedMentionsView#UnplacedMentionsView": UnplacedMentionsView_e773e022c472c3eaaa7fda0aebb512ef,
+  "/views/OldMissingLinksPath#OldMissingLinksPath": OldMissingLinksPath_b054139f4d8d9d6545a766c2e3dd425d,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-r2/client#R2ClientUploadHandler": R2ClientUploadHandler_85cc02ed84006fcc91d3aff39dda669d
 }

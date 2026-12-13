@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildLanes, periodOf, periodsBetween } from '@/views/lanes'
+import { buildLanes, laneColumns, periodOf, periodsBetween } from '@/views/lanes'
 import type { CaseMatter } from '@/views/records'
 import type { TimelineEntry } from '@/views/timeline'
 
@@ -63,5 +63,33 @@ describe('timeline lanes', () => {
       ['none', 0],
     ])
     expect(lanes[1]?.cells.get('2020-02-01')?.map((e) => e.id)).toStrictEqual([3, 4])
+  })
+})
+
+const entryAt = (id: number, at: string) =>
+  ({ at, id, kind: 'source', matter: { id: 1 } }) as unknown as TimelineEntry
+
+describe('laneColumns', () => {
+  const matters = [{ id: 1, title: 'A' }] as unknown as CaseMatter[]
+
+  it('folds a run of empty weeks into one gap, but keeps short runs and today', () => {
+    const lanes = buildLanes(
+      [
+        entryAt(1, '2026-01-05T01:00:00Z'),
+        entryAt(2, '2026-01-12T01:00:00Z'),
+        entryAt(3, '2026-03-02T01:00:00Z'),
+      ],
+      matters,
+      { step: 'week', today: '2026-03-16' },
+    )
+    const columns = laneColumns(lanes, { keep: '2026-03-16' })
+    expect(columns).toStrictEqual([
+      { kind: 'period', period: '2026-01-05' },
+      { kind: 'period', period: '2026-01-12' },
+      { count: 6, first: '2026-01-19', kind: 'gap', last: '2026-02-23' },
+      { kind: 'period', period: '2026-03-02' },
+      { kind: 'period', period: '2026-03-09' },
+      { kind: 'period', period: '2026-03-16' },
+    ])
   })
 })

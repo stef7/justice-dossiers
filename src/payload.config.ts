@@ -133,8 +133,12 @@ export default buildConfig({
           Component: '/views/MissingOriginalsView#MissingOriginalsView',
           path: '/missing-originals',
         },
-        mentionsNotLinked: {
+        missingLinks: {
           Component: '/views/UnplacedMentionsView#UnplacedMentionsView',
+          path: '/missing-links',
+        },
+        oldMissingLinks: {
+          Component: '/views/OldMissingLinksPath#OldMissingLinksPath',
           path: '/mentions-not-linked',
         },
       },
