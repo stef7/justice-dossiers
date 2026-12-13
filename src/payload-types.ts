@@ -742,7 +742,7 @@ export interface Deadline {
   derived?: boolean | null;
   dueOn: string;
   /**
-   * The source that met it. With this, Replaced by and Closed all empty, it is still outstanding.
+   * The source that met it. A deadline with none of Met by, Replaced by or Closed without being met is still outstanding.
    */
   metBy?: (number | null) | Source;
   /**

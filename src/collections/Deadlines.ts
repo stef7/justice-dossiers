@@ -106,7 +106,7 @@ export const Deadlines: CollectionConfig = {
       admin: {
         components: peekCell,
         description:
-          'The source that met it. With this, Replaced by and Closed all empty, it is still outstanding.',
+          'The source that met it. A deadline with none of Met by, Replaced by or Closed without being met is still outstanding.',
       },
       relationTo: 'sources',
     },
