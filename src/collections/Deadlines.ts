@@ -12,6 +12,7 @@ import { matterField } from './matterField'
 import { partyField } from './parties'
 import { peekCell } from '../peek/cell'
 import { dayFormat } from './dateDisplay'
+import { navGroups } from '../nav/groups'
 
 const hasCitations = (sibling: Partial<Deadline>) =>
   Array.isArray(sibling.citations) && sibling.citations.length > 0
@@ -28,6 +29,7 @@ export const Deadlines: CollectionConfig = {
   access: signedInOnly({ audience: true }),
   defaultSort: 'dueOn',
   admin: {
+    group: navGroups.caseWork,
     defaultColumns: ['summary', 'matter', 'owedBy', 'dueOn', 'metBy'],
     useAsTitle: 'summary',
   },

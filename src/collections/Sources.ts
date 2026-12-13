@@ -20,6 +20,7 @@ import { termField } from './Terms'
 import { partyField } from './parties'
 import { channels, directions, directionsWithChannel, optionsOf } from './sourceOptions'
 import { dayFormat } from './dateDisplay'
+import { navGroups } from '../nav/groups'
 
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
@@ -27,6 +28,7 @@ export const Sources: CollectionConfig = {
   access: signedInOnly({ audience: true }),
   defaultSort: '-occurredAt',
   admin: {
+    group: navGroups.caseWork,
     defaultColumns: ['title', 'matter', 'occurredAt', 'direction', 'from'],
     listSearchableFields: ['title', 'summary', 'text', 'sha256'],
     useAsTitle: 'title',

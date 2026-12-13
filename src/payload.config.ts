@@ -33,6 +33,7 @@ import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
 import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
+import { clearableCaseSelector } from './nav/clearableCaseSelector'
 import { dateAndTimeFormat } from './collections/dateDisplay'
 
 /**
@@ -140,24 +141,28 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
+  // In side menu order: each heading (src/nav/groups) takes the place of its first collection.
   collections: [
-    Users,
-    Media,
     Cases,
-    Bodies,
     Matters,
-    People,
     Sources,
     Deadlines,
+    Media,
+    People,
+    Bodies,
     Authorities,
     Compilations,
     Provisions,
     Terms,
+    Users,
   ].map((collection) => listDefaults(collection)),
   editor: lexicalEditor(),
   // Folders for files. Folders are not tied to cases yet, so their names could say something about
   // a case another person can't see: only an owner sees or makes them, until folders follow cases.
   folders: {
+    // Only Media has folders, and its list has its own folder view, so the menu needs no
+    // separate "Browse by Folder" screen.
+    browseByFolder: false,
     collectionOverrides: [
       ({ collection }) => ({
         ...collection,
@@ -192,6 +197,17 @@ export default buildConfig({
     multiTenantPlugin<Config>({
       // Deleting a case for good must not silently delete everything in it.
       cleanupAfterTenantDelete: false,
+      // The plugin's own wording says "tenant"; here a tenant is a case.
+      i18n: {
+        translations: {
+          en: {
+            'assign-tenant-button-label': 'Move to another case',
+            'assign-tenant-modal-title': 'Move "{{title}}" to another case',
+            'field-assignedTenant-label': 'Case',
+            'nav-tenantSelector-label': 'Filter by case',
+          },
+        },
+      },
       collections: {
         deadlines: {},
         matters: {},
@@ -221,6 +237,7 @@ export default buildConfig({
       tenantsSlug: 'cases',
       userHasAccessToAllTenants: isOwner,
     }),
+    clearableCaseSelector,
     // The connector: an AI assistant reads and writes records through the same
     // validation and access rules as the admin screen. It can never delete.
     mcpPlugin({
@@ -237,6 +254,17 @@ export default buildConfig({
       },
       mcp: { tools: [historyTool, attachFileTool, requestUploadTool] },
       overrideAuth: accessAuth(),
+      // Keys are named for what they do here, and listed under Admin (src/views/NavLinks).
+      overrideApiKeyCollection: (collection) => ({
+        ...collection,
+        admin: {
+          ...collection.admin,
+          description:
+            'Keys that let an assistant, such as Claude through the connector, read and write records as you. The ticks on each key decide what it may do.',
+          group: false,
+        },
+        labels: { plural: 'API keys', singular: 'API key' },
+      }),
     }),
     r2Storage({
       bucket: cloudflare.env.R2,
