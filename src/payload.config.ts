@@ -126,6 +126,8 @@ export default buildConfig({
       graphics: { Icon: '/brand/Graphics#Icon', Logo: '/brand/Graphics#Logo' },
       // The screens made for reading a case, beside the record types.
       beforeNavLinks: ['/views/NavLinks#NavLinks'],
+      // Log out ends the Cloudflare Access session (see the component).
+      logout: { Button: '/auth/AccessLogout#AccessLogout' },
       // Column widths for the list screens, then the typeface and icon styles.
       providers: ['/lists/ListStyles#ListStyles', '/brand/BrandStyles#BrandStyles'],
       views: ADMIN_VIEWS,
