@@ -32,6 +32,7 @@ import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
 import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
+import { clearableCaseSelector } from './nav/clearableCaseSelector'
 import { dateAndTimeFormat } from './collections/dateDisplay'
 
 /**
@@ -230,6 +231,7 @@ export default buildConfig({
       tenantsSlug: 'cases',
       userHasAccessToAllTenants: isOwner,
     }),
+    clearableCaseSelector,
     // The connector: an AI assistant reads and writes records through the same
     // validation and access rules as the admin screen. It can never delete.
     mcpPlugin({
