@@ -37,6 +37,7 @@ import { uploadEndpoint } from './uploads/endpoint'
 import { clearableCaseSelector } from './nav/clearableCaseSelector'
 import { dateAndTimeFormat } from './collections/dateDisplay'
 import { ICON_LINKS } from './iconLinks'
+import { ADMIN_VIEWS } from './views/adminViews'
 
 /**
  * Every list can be grouped by any of its columns (Payload's beta Group by control) and saved as a
@@ -126,23 +127,7 @@ export default buildConfig({
       beforeNavLinks: ['/views/NavLinks#NavLinks'],
       // Column widths for the list screens.
       providers: ['/lists/ListStyles#ListStyles'],
-      views: {
-        deadlines: { Component: '/views/DeadlinesView#DeadlinesView', path: '/deadlines' },
-        find: { Component: '/views/FindView#FindView', path: '/find' },
-        timeline: { Component: '/views/TimelineView#TimelineView', path: '/timeline' },
-        missingOriginals: {
-          Component: '/views/MissingOriginalsView#MissingOriginalsView',
-          path: '/missing-originals',
-        },
-        missingLinks: {
-          Component: '/views/UnplacedMentionsView#UnplacedMentionsView',
-          path: '/missing-links',
-        },
-        oldMissingLinks: {
-          Component: '/views/OldMissingLinksPath#OldMissingLinksPath',
-          path: '/mentions-not-linked',
-        },
-      },
+      views: ADMIN_VIEWS,
     },
     user: Users.slug,
     importMap: {
