@@ -110,9 +110,32 @@ For each batch:
    - Files: each source with a file has the file's `sha256`.
 5. **Log.** Append to `case-loading/<case>/load-log.md`: date and time, batch, each write with its
    inventory key, the app's id for the record, and the result of each read-back check. Add the
-   app ids to a key map, `case-loading/<case>/ids.yaml`, so later batches link by id.
+   app ids to a key map, `case-loading/<case>/ids.json`, so later batches link by id.
 6. **Report** to the owner in a few lines: what was written, what the checks found, anything held
    back, and the next batch.
+
+## Lessons from the first load (13 Dec 2026)
+
+- **Fields.** The connector's create and update tools list no fields on Workers. Send the fields
+  at the top level of the call, named as in `src/collections`, and read every record back: the
+  read-back is the only proof a field was stored.
+- **Shared records.** Bodies, authorities and terms are shared across cases. Before creating any,
+  list them all (`trash: true`) and match variants by hand: the same body or Act is often worded
+  differently in two inventories. Reuse the existing record and log the match.
+- **People** belong to one case. The owner's own person is a new record in each case.
+- **Owed by.** An inventory's "owed by the body" means the matter's body. When the deadline's text
+  names another agency, it is owed by that agency: fix `owedBy` from the text, and log it.
+- **Direction.** `sent` and `received` are only for messages from or to the owner. A message
+  between other parties, such as one inside an FOI release, is `between others`.
+- **Channel.** Use the most specific channel the source shows, such as a request platform's own
+  channel, rather than plain email.
+- **One matter per reference.** A matter reference is unique across all cases. When two
+  inventories hold the same matter, the owner says which case keeps it; the other leaves it out.
+- **Limits.** A title over its limit is skipped, not cut, unless the owner OKs a shorter one.
+  Shortening one matter title can save every source that links to it, so ask early.
+- **Tooling.** A small planner that turns the inventory into an ordered list of writes, with
+  `@key` references resolved from `ids.json` as records are created, made a long load safe to
+  resume. Keep it beside the case files, not in the repository.
 
 ## Fixing a mistake
 
