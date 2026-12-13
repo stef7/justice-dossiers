@@ -157,6 +157,9 @@ export default buildConfig({
   // Folders for files. Folders are not tied to cases yet, so their names could say something about
   // a case another person can't see: only an owner sees or makes them, until folders follow cases.
   folders: {
+    // Only Media has folders, and its list has its own folder view, so the menu needs no
+    // separate "Browse by Folder" screen.
+    browseByFolder: false,
     collectionOverrides: [
       ({ collection }) => ({
         ...collection,
