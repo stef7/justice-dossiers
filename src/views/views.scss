@@ -171,4 +171,23 @@
       padding: calc(var(--base) / 4) calc(var(--base) / 2);
     }
   }
+
+  .dossier-view__find-group {
+    margin-bottom: var(--base);
+
+    h2 {
+      font-size: 1.1rem;
+      margin-bottom: calc(var(--base) / 4);
+    }
+
+    ul {
+      margin: 0 0 calc(var(--base) / 4);
+      padding-left: var(--base);
+    }
+  }
+
+  .dossier-view__filters input[type='search'] {
+    min-width: 20rem;
+    padding: calc(var(--base) / 4);
+  }
 }
