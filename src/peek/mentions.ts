@@ -26,11 +26,21 @@ export const unplacedReasons = {
 /** Names shorter than this are too likely to match ordinary words. */
 export const shortestPhrase = 3
 
+/** A section number with its pinpoint: "15", "24AB", "47F(1)(b)". */
+const sectionNumber = String.raw`\d+[A-Z]{0,3}(?:\([0-9A-Za-z]{1,4}\))*`
+
+/** What joins the numbers of a range or list: "27–29", "27, 28 and 30". */
+const joiner = String.raw`\s*[-–,]\s*|\s+(?:and|or|to)\s+`
+
 /**
- * "s 15", "S. 15(5)(b)", "Section 24AB(6)", "ss 27": a section of an Act, in any capitals.
- * Never the "s" ending a word after an apostrophe, as in "Alex's 2 letters".
+ * "s 15", "S. 15(5)(b)", "Section 24AB(6)", "ss 27–29": a section of an Act, in any capitals,
+ * with any more numbers after it. Never the "s" ending a word after an apostrophe, as in
+ * "Alex's 2 letters".
  */
-const section = String.raw`(?<![\p{L}\p{N}'’])(?:ss?\.?|sections?)\s+(?<number>\d+[A-Z]{0,3}(?:\([0-9A-Za-z]{1,4}\))*)`
+const section = String.raw`(?<![\p{L}\p{N}'’])(?<word>ss?\.?|sections?)\s+(?<number>${sectionNumber})(?<more>(?:(?:${joiner})${sectionNumber})*)`
+
+/** Each further number after the first, with the words joining it on. */
+const moreNumbers = new RegExp(String.raw`(?<join>${joiner})(?<number>${sectionNumber})`, 'giu')
 
 const escape = (value: string) => value.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')
 const letterOrDigit = String.raw`[\p{L}\p{N}]`
@@ -79,21 +89,22 @@ const actNamedNear = (text: string, start: number, end: number, known: KnownAct[
   return before?.act
 }
 
-/**
- * What a section mention stands for: the section's own record when it is recorded, else its
- * Act. The Act is the one named next to it, or else the one Act the record cites.
- */
-const placeSection = (
+/** The Act a section belongs to: the one named next to it, or else the one Act the record cites. */
+const actOf = (
   text: string,
   match: RegExpExecArray | RegExpMatchArray,
   cited: PeekRef[],
   known: KnownAct[],
 ) => {
   const start = match.index ?? 0
-  const number = match.groups?.['number'] ?? ''
   const [onlyCited] = cited.length === 1 ? cited : []
   const act = actNamedNear(text, start, start + match[0].length, known) ?? onlyCited
-  if (!act) return cited.length > 0 ? 'several-acts' : 'no-act'
+  if (act) return act
+  return cited.length > 0 ? 'several-acts' : 'no-act'
+}
+
+/** What one section number stands for: its own record when recorded for the Act, else the Act. */
+const sectionRef = (act: PeekRef, number: string, known: KnownAct[]) => {
   const base = number.replace(/\(.*$/u, '').toUpperCase()
   const recorded = known
     .find((candidate) => sameRecord(candidate.ref, act))
@@ -101,6 +112,31 @@ const placeSection = (
   return recorded
     ? ({ id: recorded.id, label: `s ${number}`, type: 'provisions' } satisfies PeekRef)
     : { ...act, label: `${act.label}, s ${number}` }
+}
+
+/**
+ * A section mention as links, one for each number in it, all in the same Act. A range or list
+ * after "s" or "section" counts only when joined by a dash, so "s 5, 12 people" stays one link.
+ */
+const placeSection = (
+  text: string,
+  match: RegExpExecArray | RegExpMatchArray,
+  cited: PeekRef[],
+  known: KnownAct[],
+) => {
+  const act = actOf(text, match, cited, known)
+  if (typeof act === 'string') return act
+  const { more = '', number = '', word = '' } = match.groups ?? {}
+  const plural = /^(?:ss|sections)/iu.test(word)
+  const parts: TextPart[] = [
+    { ref: sectionRef(act, number, known), text: match[0].slice(0, match[0].length - more.length) },
+  ]
+  for (const next of more.matchAll(moreNumbers)) {
+    const { join = '', number: further = '' } = next.groups ?? {}
+    if (!plural && !/[-–]/u.test(join)) break
+    parts.push(join, { ref: sectionRef(act, further, known), text: further })
+  }
+  return parts
 }
 
 /**
@@ -146,6 +182,7 @@ const mentionPattern = (phrases: Iterable<string>) => {
  *   Acts; or else to the one Act in `cited`, the Acts the record and its matters cite. With no
  *   such Act it is left plain.
  * - A section recorded for its Act links to that section, and otherwise to the Act.
+ * - Each number in "ss 27–29" or "ss 27, 28 and 30" links on its own, in the same Act.
  */
 export const linkMentions = (
   text: string,
@@ -166,20 +203,25 @@ export const linkMentions = (
   for (const match of text.matchAll(pattern)) {
     const words = match[0]
     const index = match.index ?? 0
-    let ref: PeekRef | undefined
+    let found: TextPart[] = []
     if (match.groups?.['section']) {
       const placed = placeSection(text, match, cited, known)
       if (typeof placed === 'string') unplaced.push({ reason: placed, text: words })
-      else ref = placed
+      else found = placed
     } else {
       const refs = byPhrase.get(phraseKey(words)) ?? []
-      if (refs.length === 1) ref = refs[0]
+      if (refs.length === 1 && refs[0]) found = [{ ref: refs[0], text: words }]
       else if (refs.length > 1) unplaced.push({ reason: 'ambiguous', text: words })
     }
-    if (!ref) continue
+    if (found.length === 0) continue
     plain(index)
-    parts.push({ ref, text: words })
-    at = index + words.length
+    parts.push(...found)
+    at =
+      index +
+      found.reduce(
+        (length, part) => length + (typeof part === 'string' ? part : part.text).length,
+        0,
+      )
   }
   plain(text.length)
   return { parts, unplaced }

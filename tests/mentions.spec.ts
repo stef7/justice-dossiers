@@ -151,4 +151,31 @@ describe('mentions of records in text', () => {
     const text = "Alex's 2 letters and the office’s 3 replies"
     expect(linkMentions(text, [], [act])).toStrictEqual({ parts: [text], unplaced: [] })
   })
+
+  it('links each number in a range or list of sections', () => {
+    const fullName = 'Freedom of Information Act 1982'
+    const { parts } = linkMentions('ss 27–29 and sections 47F, 47G or 50; s 3-4', [], [act], known)
+    expect(parts).toStrictEqual([
+      { ref: { ...act, label: `${fullName}, s 27` }, text: 'ss 27' },
+      '–',
+      { ref: { ...act, label: `${fullName}, s 29` }, text: '29' },
+      ' and ',
+      { ref: { ...section47F, label: 's 47F' }, text: 'sections 47F' },
+      ', ',
+      { ref: { ...act, label: `${fullName}, s 47G` }, text: '47G' },
+      ' or ',
+      { ref: { ...act, label: `${fullName}, s 50` }, text: '50' },
+      '; ',
+      { ref: { ...act, label: `${fullName}, s 3` }, text: 's 3' },
+      '-',
+      { ref: { ...act, label: `${fullName}, s 4` }, text: '4' },
+    ])
+  })
+
+  it('keeps a number after one section plain unless a dash joins it', () => {
+    const { parts } = linkMentions('under s 5, 12 people and s 6 and 7 days', [], [act])
+    expect(parts.filter((part) => typeof part !== 'string').map((part) => part.text)).toStrictEqual(
+      ['s 5', 's 6'],
+    )
+  })
 })
