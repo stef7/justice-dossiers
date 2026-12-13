@@ -173,7 +173,7 @@ export const DeadlinesView = async (props: AdminViewServerProps) => {
   const picked = await pickedCase(props, viewer)
   const groups = groupDeadlines(await outstandingDeadlines(viewer, picked?.id), today)
   return (
-    <ViewFrame props={props} title="Deadlines">
+    <ViewFrame props={props} title="What’s due">
       <CaseScope picked={picked} />
       {groups.length === 0 ? <p>Nothing outstanding.</p> : <Summary groups={groups} />}
       {(['us', 'them'] as const).map((side) => {
