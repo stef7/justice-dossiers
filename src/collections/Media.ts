@@ -44,8 +44,9 @@ const notUploadedBefore: TextFieldSingleValidation = async (value, { id, req }) 
 
 export const Media: CollectionConfig = {
   slug: 'media',
-  // "Media" reads like press coverage beside sources; these are stored files.
-  labels: { plural: 'Files', singular: 'File' },
+  // "Media" reads like press coverage beside sources, and "Files" like case files: these are
+  // the documents, emails and recordings uploaded here.
+  labels: { plural: 'Uploads', singular: 'Upload' },
   // Private by default. Which cases a file belongs to is added by the case plugin.
   access: signedInOnly({ audience: true }),
   admin: {
