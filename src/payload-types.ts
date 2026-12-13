@@ -102,6 +102,10 @@ export interface Config {
       citedBySources: 'sources';
       citedByMatters: 'matters';
     };
+    compilations: {
+      citedBySources: 'sources';
+      citedByMatters: 'matters';
+    };
     'payload-folders': {
       documentsAndFolders: 'payload-folders' | 'media';
     };
@@ -359,6 +363,10 @@ export interface Matter {
          * The recorded section the pinpoint names, if it is recorded.
          */
         provision?: (number | null) | Provision;
+        /**
+         * The compilation (or version) relied on, if it matters which one.
+         */
+        compilation?: (number | null) | Compilation;
         id?: string | null;
       }[]
     | null;
@@ -651,6 +659,10 @@ export interface Source {
          * The recorded section the pinpoint names, if it is recorded.
          */
         provision?: (number | null) | Provision;
+        /**
+         * The compilation (or version) relied on, if it matters which one.
+         */
+        compilation?: (number | null) | Compilation;
         id?: string | null;
       }[]
     | null;
@@ -710,6 +722,16 @@ export interface Compilation {
    * This compilation on the official register.
    */
   url: string;
+  citedBySources?: {
+    docs?: (number | Source)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  citedByMatters?: {
+    docs?: (number | Matter)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -773,6 +795,10 @@ export interface Deadline {
          * The recorded section the pinpoint names, if it is recorded.
          */
         provision?: (number | null) | Provision;
+        /**
+         * The compilation (or version) relied on, if it matters which one.
+         */
+        compilation?: (number | null) | Compilation;
         id?: string | null;
       }[]
     | null;
@@ -1265,6 +1291,7 @@ export interface MattersSelect<T extends boolean = true> {
         authority?: T;
         pinpoint?: T;
         provision?: T;
+        compilation?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1325,6 +1352,7 @@ export interface SourcesSelect<T extends boolean = true> {
         authority?: T;
         pinpoint?: T;
         provision?: T;
+        compilation?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1352,6 +1380,7 @@ export interface DeadlinesSelect<T extends boolean = true> {
         authority?: T;
         pinpoint?: T;
         provision?: T;
+        compilation?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1409,6 +1438,8 @@ export interface CompilationsSelect<T extends boolean = true> {
   label?: T;
   asAt?: T;
   url?: T;
+  citedBySources?: T;
+  citedByMatters?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
