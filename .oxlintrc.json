@@ -4,6 +4,8 @@
     "typeAware": true
   },
   "plugins": ["typescript", "react", "nextjs", "import", "unicorn", "vitest", "promise", "node"],
+  // The repository's own rules, in lint/plugin.ts.
+  "jsPlugins": ["./lint/plugin.ts"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
