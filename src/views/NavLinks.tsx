@@ -9,6 +9,7 @@ export const NavLinks = ({ payload }: ServerProps) => {
   return (
     <NavGroup label="Overview">
       {[
+        { href: `${admin}/find`, label: 'Find' },
         { href: `${admin}/deadlines`, label: 'Deadlines' },
         { href: `${admin}/timeline`, label: 'Timeline' },
         { href: `${admin}/missing-originals`, label: 'Missing originals' },

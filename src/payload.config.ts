@@ -122,6 +122,7 @@ export default buildConfig({
       providers: ['/lists/ListStyles#ListStyles'],
       views: {
         deadlines: { Component: '/views/DeadlinesView#DeadlinesView', path: '/deadlines' },
+        find: { Component: '/views/FindView#FindView', path: '/find' },
         timeline: { Component: '/views/TimelineView#TimelineView', path: '/timeline' },
         missingOriginals: {
           Component: '/views/MissingOriginalsView#MissingOriginalsView',
