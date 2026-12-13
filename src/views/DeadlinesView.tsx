@@ -5,7 +5,7 @@ import { daysBetween, describeDue, formatDay, melbourneDay } from './dates'
 import { matterLabel, outstandingDeadlines } from './records'
 import type { OutstandingDeadline, Viewer } from './records'
 import { casePeek, matterPeek, partyPeek } from './peekRefs'
-import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
+import { adminPath, CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame'
 
 /** Deadlines due within this many days are listed as coming up. */
 const soonDays = 14
@@ -85,7 +85,8 @@ const DeadlineTable = ({
 export const DeadlinesView = async (props: AdminViewServerProps) => {
   const viewer = viewerOf(props)
   const today = melbourneDay(new Date())
-  const deadlines = await outstandingDeadlines(viewer)
+  const picked = await pickedCase(props, viewer)
+  const deadlines = await outstandingDeadlines(viewer, picked?.id)
   const groups = [
     { heading: 'Overdue', items: deadlines.filter((d) => d.dueDay < today) },
     {
@@ -96,9 +97,10 @@ export const DeadlinesView = async (props: AdminViewServerProps) => {
   ]
   return (
     <ViewFrame props={props} title="Deadlines">
+      <CaseScope picked={picked} />
       <p className="dossier-view__muted">
-        Deadlines not yet met, in every case you can see. Today is {formatDay(today)}, in Melbourne.
-        A deadline is met once you set the source that met it.
+        Deadlines not yet met. Today is {formatDay(today)}, in Melbourne. A deadline is met once you
+        set the source that met it.
       </p>
       {deadlines.length === 0 ? <p>Nothing outstanding.</p> : null}
       {groups

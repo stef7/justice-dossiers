@@ -8,7 +8,7 @@ import { matterLabel, missingOriginals, sourcesWithOriginals } from './records'
 import type { MissingOriginal, Viewer } from './records'
 import { PeekLink } from '../peek/PeekLink'
 import { casePeek, matterPeek } from './peekRefs'
-import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
+import { adminPath, CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame'
 
 /** How far along the uploading is, as a sentence and a bar. */
 const Progress = ({ missing, total }: { missing: number; total: number }) => {
@@ -65,15 +65,17 @@ const MissingRow = ({ source, viewer }: { source: MissingOriginal; viewer: Viewe
  */
 export const MissingOriginalsView = async (props: AdminViewServerProps) => {
   const viewer = viewerOf(props)
+  const picked = await pickedCase(props, viewer)
   const [sources, total] = await Promise.all([
-    missingOriginals(viewer),
-    sourcesWithOriginals(viewer),
+    missingOriginals(viewer, picked?.id),
+    sourcesWithOriginals(viewer, picked?.id),
   ])
   return (
     <ViewFrame props={props} title="Missing originals">
+      <CaseScope picked={picked} />
       <p className="dossier-view__muted">
-        Sources in your cases with no stored original, oldest first. Calls and meetings aren’t
-        listed, as many have only notes. A recording you attach to one counts as its original.
+        Sources with no stored original, oldest first. Calls and meetings aren’t listed, as many
+        have only notes. A recording you attach to one counts as its original.
       </p>
       {sources.length === 0 ? (
         <p>{total ? `All ${total} originals are stored.` : 'No sources yet.'}</p>

@@ -1,6 +1,6 @@
 import type { Where } from 'payload'
 
-import { matterName } from '../views/records'
+import { inCase, matterName } from '../views/records'
 import { linkMentions } from './mentions'
 import type { KnownAct, MentionEntry, TextPart, Unplaced } from './mentions'
 import type { PeekViewer } from './peek'
@@ -168,13 +168,18 @@ export type UnplacedMention = Unplaced & {
 }
 
 /** Every mention in the viewer's sources that could not be linked, to sort out by hand. */
-export const unplacedMentions = async (viewer: PeekViewer): Promise<UnplacedMention[]> => {
+export const unplacedMentions = async (
+  viewer: PeekViewer,
+  caseId?: number,
+): Promise<UnplacedMention[]> => {
   const { docs } = await viewer.payload.find({
     ...asViewer(viewer),
     collection: 'sources',
     select: { case: true, citations: true, matter: true, summary: true, text: true, title: true },
     sort: 'occurredAt',
-    where: { or: [{ text: { exists: true } }, { summary: { exists: true } }] },
+    where: {
+      and: [{ or: [{ text: { exists: true } }, { summary: { exists: true } }] }, ...inCase(caseId)],
+    },
   })
   const byCase: EntriesByCase = new Map()
   const found: UnplacedMention[] = []

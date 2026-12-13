@@ -3,7 +3,7 @@ import type { AdminViewServerProps } from 'payload'
 import { unplacedMentions } from '../peek/dictionary'
 import type { UnplacedReason } from '../peek/mentions'
 import { PeekLink } from '../peek/PeekLink'
-import { ViewFrame, viewerOf } from './ViewFrame'
+import { CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame'
 
 const reasons: Record<UnplacedReason, string> = {
   ambiguous: 'Fits more than one record. Make one name or alias more specific.',
@@ -17,9 +17,11 @@ const reasons: Record<UnplacedReason, string> = {
  */
 export const UnplacedMentionsView = async (props: AdminViewServerProps) => {
   const viewer = viewerOf(props)
-  const mentions = await unplacedMentions(viewer)
+  const picked = await pickedCase(props, viewer)
+  const mentions = await unplacedMentions(viewer, picked?.id)
   return (
     <ViewFrame props={props} title="Mentions not linked">
+      <CaseScope picked={picked} />
       <p className="dossier-view__muted">
         Names and sections in your sources’ text and summaries that could not be linked to exactly
         one record. Each says what would let it be linked.
