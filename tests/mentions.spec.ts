@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { linkMentions } from '@/peek/mentions'
-import type { MentionEntry } from '@/peek/mentions'
+import type { KnownAct, MentionEntry } from '@/peek/mentions'
 import type { PeekRef } from '@/peek/shape'
 
 const person: PeekRef = { id: 1, label: 'Alex Example', type: 'people' }
@@ -9,6 +9,16 @@ const office: PeekRef = { id: 2, label: 'Example Information Office', type: 'bod
 const matter: PeekRef = { id: 3, label: 'REQ-0001 · A request', type: 'matters' }
 const act: PeekRef = { id: 4, label: 'Freedom of Information Act 1982', type: 'authorities' }
 const otherAct: PeekRef = { id: 5, label: 'Privacy Act 1988', type: 'authorities' }
+
+const known: KnownAct[] = [
+  {
+    names: [act.label, 'FOI Act'],
+    ref: act,
+    sections: [{ id: 40, section: '47F' }],
+  },
+  { names: [otherAct.label], ref: otherAct, sections: [] },
+]
+const section47F: PeekRef = { id: 40, label: 's 47F(1)', type: 'provisions' }
 
 const entries: MentionEntry[] = [
   { phrase: 'Alex Example', ref: person },
@@ -81,5 +91,31 @@ describe('mentions of records in text', () => {
     expect(linkMentions('under s 47F', [], [act, otherAct]).unplaced).toStrictEqual([
       { reason: 'several-acts', text: 's 47F' },
     ])
+  })
+
+  it('links a section to the Act named just after it, even when several are cited', () => {
+    const { parts } = linkMentions('see s 6 of the Privacy Act 1988', [], [act, otherAct], known)
+    expect(parts[1]).toStrictEqual({
+      ref: { ...otherAct, label: 'Privacy Act 1988, s 6' },
+      text: 's 6',
+    })
+  })
+
+  it('links a section to the Act named just before it, by its short name', () => {
+    const { parts } = linkMentions('the FOI Act s 11A applies', [], [], known)
+    expect(parts[1]).toStrictEqual({
+      ref: { ...act, label: 'Freedom of Information Act 1982, s 11A' },
+      text: 's 11A',
+    })
+  })
+
+  it('links a recorded section to its own record, keeping the pinpoint', () => {
+    const { parts } = linkMentions('exempt under s 47F(1).', [], [act], known)
+    expect(parts).toStrictEqual(['exempt under ', { ref: section47F, text: 's 47F(1)' }, '.'])
+  })
+
+  it('prefers the Act named next to a section over the one cited', () => {
+    const { parts } = linkMentions('s 47F of the Privacy Act 1988', [], [act], known)
+    expect(parts[0]).toMatchObject({ ref: { id: otherAct.id, type: 'authorities' } })
   })
 })

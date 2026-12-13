@@ -83,18 +83,28 @@ const useOpening = () => {
       if (event.pointerType === 'mouse') later(() => setOpen(false), closeDelay)
     },
   }
-  /** A first tap on a touch screen shows the peek; the next one follows the link. */
+  /**
+   * A first tap on a touch screen shows the peek; the next one follows the link. A tap also
+   * focuses the link before its click arrives, so what the pointer was, and whether the peek was
+   * already open, is noted when it goes down rather than read at the click.
+   */
+  const press = useRef<{ touch: boolean; wasOpen: boolean }>(undefined)
+  const onPointerDown = (event: PointerEvent<HTMLAnchorElement>) => {
+    press.current = { touch: event.pointerType !== 'mouse', wasOpen: open }
+  }
+  const onFocus = () => {
+    // Focus from a tap waits for the click, which decides; focus from the keyboard shows the peek.
+    if (!press.current?.touch) show()
+  }
   const onTap = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (
-      !open &&
-      event.nativeEvent instanceof globalThis.PointerEvent &&
-      event.nativeEvent.pointerType === 'touch'
-    ) {
+    const pressed = press.current
+    press.current = undefined
+    if (pressed?.touch && !pressed.wasOpen) {
       event.preventDefault()
       show()
     }
   }
-  return { anchor, hover, onTap, open, place, setOpen, show }
+  return { anchor, hover, onFocus, onPointerDown, onTap, open, place, setOpen }
 }
 
 /**
@@ -155,7 +165,7 @@ export const PeekLink = ({
   const href = recordHref(settings, to)
   const target = linkTo ?? href
   const label = children ?? to.label
-  const { anchor, hover, onTap, open, place, setOpen, show } = useOpening()
+  const { anchor, hover, onFocus, onPointerDown, onTap, open, place, setOpen } = useOpening()
   const cardId = useId()
   const peek = usePeek(to, open)
 
@@ -169,7 +179,8 @@ export const PeekLink = ({
         className="peek__link"
         href={target}
         onClick={onTap}
-        onFocus={show}
+        onFocus={onFocus}
+        onPointerDown={onPointerDown}
         ref={anchor}
       >
         {label}

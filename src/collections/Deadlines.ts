@@ -4,7 +4,6 @@ import type { Deadline } from '../payload-types'
 
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
-import { refuseProtectedWords } from '../guards/pseudonym'
 import { isBlank } from './checkIn'
 import type { CheckIn } from './checkIn'
 import { citations } from './citations'
@@ -12,6 +11,7 @@ import { keepAllVersions } from './history'
 import { matterField } from './matterField'
 import { partyField } from './parties'
 import { peekCell } from '../peek/cell'
+import { dayFormat } from './dateDisplay'
 
 const hasCitations = (sibling: Partial<Deadline>) =>
   Array.isArray(sibling.citations) && sibling.citations.length > 0
@@ -26,6 +26,7 @@ const setBySourceOrRule: CheckIn<Deadline, Validate> = (value, { siblingData }) 
 export const Deadlines: CollectionConfig = {
   slug: 'deadlines',
   access: signedInOnly({ audience: true }),
+  defaultSort: 'dueOn',
   admin: {
     defaultColumns: ['summary', 'matter', 'owedBy', 'dueOn', 'metBy'],
     useAsTitle: 'summary',
@@ -47,7 +48,10 @@ export const Deadlines: CollectionConfig = {
     {
       name: 'setOn',
       type: 'date',
-      admin: { description: 'When it was set. Required with a source.' },
+      admin: {
+        date: { displayFormat: dayFormat },
+        description: 'When it was set. Required with a source.',
+      },
       validate: ((value, { siblingData }) =>
         isBlank(value) && !isBlank(siblingData.setBy)
           ? 'Give the date the source set it.'
@@ -62,6 +66,7 @@ export const Deadlines: CollectionConfig = {
     {
       name: 'dueOn',
       type: 'date',
+      admin: { date: { displayFormat: dayFormat } },
       required: true,
       validate: ((value, { siblingData }) => {
         if (!value) return 'A due date is required.'
@@ -90,7 +95,6 @@ export const Deadlines: CollectionConfig = {
       },
     },
   ],
-  hooks: { beforeChange: [refuseProtectedWords] },
   trash: true,
   versions: keepAllVersions,
 }

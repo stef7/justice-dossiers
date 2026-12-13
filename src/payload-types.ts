@@ -77,18 +77,25 @@ export interface Config {
     sources: Source;
     deadlines: Deadline;
     authorities: Authority;
+    provisions: Provision;
     terms: Term;
     'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
+    'payload-query-presets': PayloadQueryPreset;
   };
   collectionsJoins: {
     sources: {
       contains: 'sources';
     };
     authorities: {
+      provisions: 'provisions';
+      citedBySources: 'sources';
+      citedByMatters: 'matters';
+    };
+    provisions: {
       citedBySources: 'sources';
       citedByMatters: 'matters';
     };
@@ -103,12 +110,14 @@ export interface Config {
     sources: SourcesSelect<false> | SourcesSelect<true>;
     deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
     authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
+    provisions: ProvisionsSelect<false> | ProvisionsSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
+    'payload-query-presets': PayloadQueryPresetsSelect<false> | PayloadQueryPresetsSelect<true>;
   };
   db: {
     defaultIDType: number;
@@ -215,26 +224,9 @@ export interface Case {
    */
   whenDeleted?: ('trash-own' | 'keep') | null;
   /**
-   * The case runs under a pseudonym. Protected words are then refused.
-   */
-  pseudonymous?: boolean | null;
-  /**
-   * The name the case runs under, such as initials.
+   * The name the case runs under, such as initials. Leave blank if the case runs under real names.
    */
   pseudonym?: string | null;
-  /**
-   * Each real name, email address, phone number or handle to keep out of this case, one per entry. They are kept only as a keyed hash, so nobody can read them back. Any record in the case that contains one is refused.
-   */
-  protectWords?: string[] | null;
-  /**
-   * How many protected words the case has. Kept up to date by the app.
-   */
-  protectedWordCount?: number | null;
-  /**
-   * Forget every protected word, to type the list again.
-   */
-  forgetProtectedWords?: boolean | null;
-  protectedWordHashes?: string[] | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -328,6 +320,10 @@ export interface Matter {
          * Such as "para 17" or "s 11A(5)".
          */
         pinpoint?: string | null;
+        /**
+         * The recorded section the pinpoint names, if it is recorded.
+         */
+        provision?: (number | null) | Provision;
         id?: string | null;
       }[]
     | null;
@@ -363,8 +359,72 @@ export interface Authority {
   citation: string;
   kind: 'legislation' | 'decision' | 'guideline' | 'other';
   title?: string | null;
+  /**
+   * What it is called for short, such as "FOI Act".
+   */
+  shortName?: string | null;
   url?: string | null;
   note?: string | null;
+  provisions?: {
+    docs?: (number | Provision)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  citedBySources?: {
+    docs?: (number | Source)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  citedByMatters?: {
+    docs?: (number | Matter)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * Sections of Acts and other authorities, each with a reminder of what it says.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "provisions".
+ */
+export interface Provision {
+  id: number;
+  /**
+   * The Act, rules or other authority this is part of.
+   */
+  authority: number | Authority;
+  /**
+   * As it is cited, without "s": such as "17", "49J", "Sch 2" or "Chapter 1, Rule 2".
+   */
+  section: string;
+  /**
+   * A few words on what it says, such as "what a valid request needs".
+   */
+  reminder: string;
+  /**
+   * In our own words, what it does: not the heading in the Act.
+   */
+  what?: string | null;
+  /**
+   * A reminder for a subsection, shown when a mention names it, such as "17(2)".
+   */
+  subsections?:
+    | {
+        /**
+         * Such as "(2)" or "(1)(b)".
+         */
+        pinpoint: string;
+        reminder: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Its own page, if the authority's link does not lead to it.
+   */
+  url?: string | null;
   citedBySources?: {
     docs?: (number | Source)[];
     hasNextPage?: boolean;
@@ -547,6 +607,10 @@ export interface Source {
          * Such as "para 17" or "s 11A(5)".
          */
         pinpoint?: string | null;
+        /**
+         * The recorded section the pinpoint names, if it is recorded.
+         */
+        provision?: (number | null) | Provision;
         id?: string | null;
       }[]
     | null;
@@ -637,6 +701,10 @@ export interface Deadline {
          * Such as "para 17" or "s 11A(5)".
          */
         pinpoint?: string | null;
+        /**
+         * The recorded section the pinpoint names, if it is recorded.
+         */
+        provision?: (number | null) | Provision;
         id?: string | null;
       }[]
     | null;
@@ -745,6 +813,20 @@ export interface PayloadMcpApiKey {
     create?: boolean | null;
     /**
      * Allow clients to update people.
+     */
+    update?: boolean | null;
+  };
+  provisions?: {
+    /**
+     * Allow clients to find provisions.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create provisions.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update provisions.
      */
     update?: boolean | null;
   };
@@ -869,6 +951,10 @@ export interface PayloadLockedDocument {
         value: number | Authority;
       } | null)
     | ({
+        relationTo: 'provisions';
+        value: number | Provision;
+      } | null)
+    | ({
         relationTo: 'terms';
         value: number | Term;
       } | null)
@@ -925,6 +1011,66 @@ export interface PayloadMigration {
   id: number;
   name?: string | null;
   batch?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-query-presets".
+ */
+export interface PayloadQueryPreset {
+  id: number;
+  title: string;
+  isShared?: boolean | null;
+  access?: {
+    read?: {
+      constraint?: ('everyone' | 'onlyMe' | 'specificUsers') | null;
+      users?: (number | User)[] | null;
+    };
+    update?: {
+      constraint?: ('everyone' | 'onlyMe' | 'specificUsers') | null;
+      users?: (number | User)[] | null;
+    };
+    delete?: {
+      constraint?: ('everyone' | 'onlyMe' | 'specificUsers') | null;
+      users?: (number | User)[] | null;
+    };
+  };
+  where?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  columns?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  groupBy?: string | null;
+  relatedCollection:
+    | 'users'
+    | 'media'
+    | 'cases'
+    | 'bodies'
+    | 'matters'
+    | 'people'
+    | 'sources'
+    | 'deadlines'
+    | 'authorities'
+    | 'provisions'
+    | 'terms';
+  /**
+   * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
+   */
+  isTemp?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -988,12 +1134,7 @@ export interface CasesSelect<T extends boolean = true> {
   name?: T;
   summary?: T;
   whenDeleted?: T;
-  pseudonymous?: T;
   pseudonym?: T;
-  protectWords?: T;
-  protectedWordCount?: T;
-  forgetProtectedWords?: T;
-  protectedWordHashes?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -1031,6 +1172,7 @@ export interface MattersSelect<T extends boolean = true> {
     | {
         authority?: T;
         pinpoint?: T;
+        provision?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1090,6 +1232,7 @@ export interface SourcesSelect<T extends boolean = true> {
     | {
         authority?: T;
         pinpoint?: T;
+        provision?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1116,6 +1259,7 @@ export interface DeadlinesSelect<T extends boolean = true> {
     | {
         authority?: T;
         pinpoint?: T;
+        provision?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1130,8 +1274,33 @@ export interface AuthoritiesSelect<T extends boolean = true> {
   citation?: T;
   kind?: T;
   title?: T;
+  shortName?: T;
   url?: T;
   note?: T;
+  provisions?: T;
+  citedBySources?: T;
+  citedByMatters?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "provisions_select".
+ */
+export interface ProvisionsSelect<T extends boolean = true> {
+  authority?: T;
+  section?: T;
+  reminder?: T;
+  what?: T;
+  subsections?:
+    | T
+    | {
+        pinpoint?: T;
+        reminder?: T;
+        id?: T;
+      };
+  url?: T;
   citedBySources?: T;
   citedByMatters?: T;
   updatedAt?: T;
@@ -1194,6 +1363,13 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         update?: T;
       };
   people?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  provisions?:
     | T
     | {
         find?: T;
@@ -1271,6 +1447,43 @@ export interface PayloadPreferencesSelect<T extends boolean = true> {
 export interface PayloadMigrationsSelect<T extends boolean = true> {
   name?: T;
   batch?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-query-presets_select".
+ */
+export interface PayloadQueryPresetsSelect<T extends boolean = true> {
+  title?: T;
+  isShared?: T;
+  access?:
+    | T
+    | {
+        read?:
+          | T
+          | {
+              constraint?: T;
+              users?: T;
+            };
+        update?:
+          | T
+          | {
+              constraint?: T;
+              users?: T;
+            };
+        delete?:
+          | T
+          | {
+              constraint?: T;
+              users?: T;
+            };
+      };
+  where?: T;
+  columns?: T;
+  groupBy?: T;
+  relatedCollection?: T;
+  isTemp?: T;
   updatedAt?: T;
   createdAt?: T;
 }

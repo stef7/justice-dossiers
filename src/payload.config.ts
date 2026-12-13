@@ -3,7 +3,7 @@ import path from 'node:path'
 import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
-import type { PayloadLogger } from 'payload'
+import type { CollectionConfig, PayloadLogger } from 'payload'
 import { fileURLToPath } from 'node:url'
 import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
 import type { GetPlatformProxyOptions } from 'wrangler'
@@ -12,6 +12,7 @@ import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
 import { r2Storage } from '@payloadcms/storage-r2'
 
 import { isOwner } from './access/owner'
+import { signedIn } from './access/signedIn'
 import { Authorities } from './collections/Authorities'
 import { Bodies } from './collections/Bodies'
 import { Cases } from './collections/Cases'
@@ -19,6 +20,7 @@ import { Deadlines } from './collections/Deadlines'
 import { Matters } from './collections/Matters'
 import { Media } from './collections/Media'
 import { People } from './collections/People'
+import { Provisions } from './collections/Provisions'
 import { Sources } from './collections/Sources'
 import { Terms } from './collections/Terms'
 import { Users } from './collections/Users'
@@ -30,6 +32,17 @@ import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
 import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
+import { dateAndTimeFormat } from './collections/dateDisplay'
+
+/**
+ * Every list can be grouped by any of its columns (Payload's beta Group by control) and saved as a
+ * named view (a query preset), unless the collection's own config turns either off.
+ */
+const listDefaults = (collection: CollectionConfig): CollectionConfig => ({
+  enableQueryPresets: true,
+  ...collection,
+  admin: { groupBy: true, ...collection.admin },
+})
 
 /** Only an owner may set this field. */
 const ownerField = ({ req }: { req: { user: Parameters<typeof isOwner>[0] } }) => isOwner(req.user)
@@ -100,11 +113,16 @@ export default buildConfig({
   // of 600,000 makes creating any account fail there.
   auth: { passwordHashIterations: 100000 },
   admin: {
+    // Short dates, so a date column stays on one line.
+    dateFormat: dateAndTimeFormat,
     components: {
       // The screens made for reading a case, beside the record types.
       beforeNavLinks: ['/views/NavLinks#NavLinks'],
+      // Column widths for the list screens.
+      providers: ['/lists/ListStyles#ListStyles'],
       views: {
         deadlines: { Component: '/views/DeadlinesView#DeadlinesView', path: '/deadlines' },
+        find: { Component: '/views/FindView#FindView', path: '/find' },
         timeline: { Component: '/views/TimelineView#TimelineView', path: '/timeline' },
         missingOriginals: {
           Component: '/views/MissingOriginalsView#MissingOriginalsView',
@@ -131,9 +149,17 @@ export default buildConfig({
     Sources,
     Deadlines,
     Authorities,
+    Provisions,
     Terms,
-  ],
+  ].map((collection) => listDefaults(collection)),
   editor: lexicalEditor(),
+  // Saved views. Each one says who can see and change it (only me, everyone or chosen people);
+  // a view only stores filters, columns and grouping, so the records it lists stay behind their own access.
+  queryPresets: {
+    access: { create: signedIn, delete: signedIn, read: signedIn, update: signedIn },
+    // No extra sharing choices beyond Payload's own.
+    constraints: {},
+  },
   endpoints: [
     // The short card shown when someone points at a reference to a record.
     peekEndpoint,
@@ -149,8 +175,8 @@ export default buildConfig({
   db: sqliteD1Adapter({ binding: cloudflare.env.D1 }),
   ...(isProduction ? { logger: cloudflareLogger } : {}),
   plugins: [
-    // Matters, sources and deadlines each belong to one case. Bodies and
-    // authorities are shared, so each is recorded once for every case.
+    // Matters, sources and deadlines each belong to one case. Bodies,
+    // authorities and their provisions are shared, so each is recorded once for every case.
     multiTenantPlugin<Config>({
       // Deleting a case for good must not silently delete everything in it.
       cleanupAfterTenantDelete: false,

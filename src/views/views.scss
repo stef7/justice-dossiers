@@ -23,14 +23,15 @@
     &:nth-child(2) {
       width: 10rem;
     }
+    // Who acts is often a body with a long name, so it gets room for two lines.
     &:nth-child(4) {
-      width: 8rem;
+      width: 15rem;
     }
     &:nth-child(5) {
       width: 9rem;
     }
     &:nth-child(6) {
-      width: 14rem;
+      width: 13rem;
     }
   }
 
@@ -169,5 +170,24 @@
       cursor: pointer;
       padding: calc(var(--base) / 4) calc(var(--base) / 2);
     }
+  }
+
+  .dossier-view__find-group {
+    margin-bottom: var(--base);
+
+    h2 {
+      font-size: 1.1rem;
+      margin-bottom: calc(var(--base) / 4);
+    }
+
+    ul {
+      margin: 0 0 calc(var(--base) / 4);
+      padding-left: var(--base);
+    }
+  }
+
+  .dossier-view__filters input[type='search'] {
+    min-width: 20rem;
+    padding: calc(var(--base) / 4);
   }
 }

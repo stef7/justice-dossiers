@@ -4,19 +4,24 @@ import type { Matter } from '../payload-types'
 
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
-import { refuseProtectedWords } from '../guards/pseudonym'
 import { isBlank } from './checkIn'
 import type { CheckIn } from './checkIn'
 import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { termField } from './Terms'
 import { peekCell } from '../peek/cell'
+import { dayFormat } from './dateDisplay'
 
 /** One proceeding with one body: a request, a review, a complaint, a submission. */
 export const Matters: CollectionConfig = {
   slug: 'matters',
   access: signedInOnly({ audience: true }),
-  admin: { defaultColumns: ['title', 'reference', 'kind', 'body'], useAsTitle: 'title' },
+  defaultSort: 'title',
+  admin: {
+    defaultColumns: ['title', 'reference', 'kind', 'body'],
+    listSearchableFields: ['title', 'reference', 'otherReferences'],
+    useAsTitle: 'title',
+  },
   fields: [
     audienceField,
     {
@@ -84,7 +89,10 @@ export const Matters: CollectionConfig = {
     {
       name: 'outcomeOn',
       type: 'date',
-      admin: { date: { pickerAppearance: 'dayOnly' }, description: 'When the outcome was given.' },
+      admin: {
+        date: { displayFormat: dayFormat, pickerAppearance: 'dayOnly' },
+        description: 'When the outcome was given.',
+      },
       validate: ((value, { siblingData }) =>
         !isBlank(value) && isBlank(siblingData.outcome)
           ? 'Give the outcome before its date.'
@@ -92,7 +100,6 @@ export const Matters: CollectionConfig = {
     },
     citations,
   ],
-  hooks: { beforeChange: [refuseProtectedWords] },
   trash: true,
   versions: keepAllVersions,
 }

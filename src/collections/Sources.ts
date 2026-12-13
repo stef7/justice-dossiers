@@ -9,7 +9,6 @@ import type { Source } from '../payload-types'
 
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
-import { refuseProtectedWords } from '../guards/pseudonym'
 import { isBlank } from './checkIn'
 import type { CheckIn } from './checkIn'
 import { citations } from './citations'
@@ -20,13 +19,16 @@ import { partOfFields } from './partOf'
 import { termField } from './Terms'
 import { partyField } from './parties'
 import { channels, directions, directionsWithChannel, optionsOf } from './sourceOptions'
+import { dayFormat } from './dateDisplay'
 
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
   slug: 'sources',
   access: signedInOnly({ audience: true }),
+  defaultSort: '-occurredAt',
   admin: {
     defaultColumns: ['title', 'matter', 'occurredAt', 'direction', 'from'],
+    listSearchableFields: ['title', 'summary', 'text', 'sha256'],
     useAsTitle: 'title',
   },
   fields: [
@@ -94,7 +96,7 @@ export const Sources: CollectionConfig = {
       name: 'documentDate',
       type: 'date',
       admin: {
-        date: { pickerAppearance: 'dayOnly' },
+        date: { displayFormat: dayFormat, pickerAppearance: 'dayOnly' },
         description: 'When the document itself was made, if different, such as a released record.',
       },
     },
@@ -173,7 +175,7 @@ export const Sources: CollectionConfig = {
     },
     citations,
   ],
-  hooks: { beforeChange: [refuseProtectedWords], beforeValidate: [hashFromFile] },
+  hooks: { beforeValidate: [hashFromFile] },
   trash: true,
   versions: keepAllVersions,
 }

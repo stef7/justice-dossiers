@@ -2,7 +2,6 @@ import type { CollectionConfig } from 'payload'
 
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
-import { refuseProtectedWords } from '../guards/pseudonym'
 import { keepAllVersions } from './history'
 import { peekCell } from '../peek/cell'
 
@@ -14,7 +13,12 @@ import { peekCell } from '../peek/cell'
 export const People: CollectionConfig = {
   slug: 'people',
   access: signedInOnly({ audience: true }),
-  admin: { defaultColumns: ['name', 'role', 'body'], useAsTitle: 'name' },
+  defaultSort: 'name',
+  admin: {
+    defaultColumns: ['name', 'role', 'body'],
+    listSearchableFields: ['name', 'aliases'],
+    useAsTitle: 'name',
+  },
   fields: [
     audienceField,
     {
@@ -44,7 +48,6 @@ export const People: CollectionConfig = {
     },
     { name: 'body', type: 'relationship', admin: { components: peekCell }, relationTo: 'bodies' },
   ],
-  hooks: { beforeChange: [refuseProtectedWords] },
   trash: true,
   versions: keepAllVersions,
 }

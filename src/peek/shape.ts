@@ -16,6 +16,7 @@ export const peekTypes = [
   'deadlines',
   'matters',
   'people',
+  'provisions',
   'sources',
   'terms',
 ] as const
