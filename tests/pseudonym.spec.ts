@@ -96,9 +96,36 @@ describe('protected words in a pseudonymous case', () => {
     expect(JSON.stringify(versions.docs)).not.toMatch(/citizen|example/iu)
   })
 
+  it('lets only the owner add protected words', async () => {
+    const member = await payload.create({
+      collection: 'users',
+      data: {
+        cases: [{ case: guarded }],
+        email: 'pseudonym-member@example.com',
+        password: 'a-long-test-password',
+      },
+    })
+    const asMember = { overrideAccess: false, user: { ...member, collection: 'users' as const } }
+    await payload.update({
+      collection: 'cases',
+      data: { protectWords: ['Member Word'] },
+      id: guarded,
+      ...asMember,
+    })
+    const read = await payload.findByID({ collection: 'cases', id: guarded })
+    expect(read.protectedWordCount).toBe(2)
+    const results = await getAccessResults({ req: await createLocalReq(asMember, payload) })
+    expect(results.collections?.['cases']?.fields).not.toHaveProperty('protectWords')
+  })
+
   it('shows the protected words box on the case screen, empty and ready to type in', async () => {
     // The admin screen leaves out any field its user cannot read, so the box must be readable.
-    const user = (await payload.find({ collection: 'users', limit: 1 })).docs[0]
+    const user = (
+      await payload.find({
+        collection: 'users',
+        where: { email: { equals: 'pseudonym-owner@example.com' } },
+      })
+    ).docs[0]
     const req = await createLocalReq({ user: { ...user, collection: 'users' } as never }, payload)
     const results = await getAccessResults({ req })
     expect(results.collections?.['cases']?.fields).toMatchObject({ protectWords: true })
