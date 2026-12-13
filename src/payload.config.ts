@@ -190,6 +190,17 @@ export default buildConfig({
     multiTenantPlugin<Config>({
       // Deleting a case for good must not silently delete everything in it.
       cleanupAfterTenantDelete: false,
+      // The plugin's own wording says "tenant"; here a tenant is a case.
+      i18n: {
+        translations: {
+          en: {
+            'assign-tenant-button-label': 'Move to another case',
+            'assign-tenant-modal-title': 'Move "{{title}}" to another case',
+            'field-assignedTenant-label': 'Case',
+            'nav-tenantSelector-label': 'Filter by case',
+          },
+        },
+      },
       collections: {
         deadlines: {},
         matters: {},
