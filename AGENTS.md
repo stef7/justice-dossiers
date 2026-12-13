@@ -10,9 +10,11 @@
   This applies to bodies passed via `--body`, `--body-file`, or a heredoc just as much as to text typed into the web UI.
   Hard-wrapping markdown files committed to a repository is a different matter and stays fine.
 - Write for any coding agent, not only Claude.
-  Shared rules and notes go in `AGENTS.md`, which most agents read, and `CLAUDE.md` only imports it.
+  Shared rules and notes go in `AGENTS.md`, which most agents read.
+  Don't commit a `CLAUDE.md` or any other one-tool instruction file: `.gitignore` blocks `CLAUDE.md`, so Claude Code falls back to `AGENTS.md`.
   In instructions, docs, settings and scripts, say "agent" rather than "Claude", and make a rule or guard work for any agent where it can.
   Name a specific tool only where something really applies to that tool alone, such as a commit trailer or a tool's own settings file.
+  Don't make the owner depend on one agent or vendor: keep setup, scripts and guards usable by any agent, or by a person working alone, and explain what you did well enough that they could do it next time.
 - Keep the repository generic. Never commit a deployed address (a `workers.dev` subdomain or any other hostname), an account or resource ID, or any real name, reference or record, whether in code, config, tests, examples, commit messages or pull requests. Use placeholders such as `example.com`. Real content lives only in the database.
 - Run `pnpm check` before committing. It must pass.
 - Lint and format with Oxlint and Oxfmt, not ESLint or Prettier.
