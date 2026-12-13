@@ -4,7 +4,7 @@ import { LaneCell } from './LaneCell'
 import type { LaneItem } from './LaneCell'
 import type { Lane, LaneColumn, Lanes, Step } from './lanes'
 import { laneColumns, periodOf } from './lanes'
-import { matterLabel, matterName } from './records'
+import { hasEnded, matterLabel, matterName, statusLabel } from './records'
 import type { TimelineEntry } from './timeline'
 
 const monthName = new Intl.DateTimeFormat('en-AU', { month: 'short', timeZone: 'UTC' })
@@ -46,10 +46,9 @@ const itemOf = (entry: TimelineEntry, today: string): LaneItem =>
         when: formatWhen({ at: entry.at, by: entry.by, precision: entry.precision }),
       }
     : {
-        note:
-          entry.status === 'met'
-            ? 'met'
-            : `${describeDue(melbourneDay(entry.at), today)}, waiting on ${sideOf(entry) === 'us' ? 'you' : 'them'}`,
+        note: hasEnded(entry.status)
+          ? statusLabel[entry.status]
+          : `${describeDue(melbourneDay(entry.at), today)}, waiting on ${sideOf(entry) === 'us' ? 'you' : 'them'}`,
         to: { id: entry.id, label: entry.summary, type: 'deadlines' },
         when: `Due ${formatDay(melbourneDay(entry.at))}`,
       }
@@ -181,8 +180,9 @@ export const LanesGrid = ({ lanes, step, today }: { lanes: Lanes; step: Step; to
       </div>
       <p className="dossier-view__muted">
         A dot is a source (with a number when there are several); a ring is a deadline: red overdue,
-        amber outstanding, blue met. The shaded column is now, and ⋯ stands for a stretch with
-        nothing in it. Point at a cell for what is in it, and click to jump to it in the list below.
+        amber outstanding, blue met, grey replaced or closed. The shaded column is now, and ⋯ stands
+        for a stretch with nothing in it. Point at a cell for what is in it, and click to jump to it
+        in the list below.
       </p>
     </>
   )

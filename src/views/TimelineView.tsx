@@ -6,7 +6,14 @@ import { PeekLink } from '../peek/PeekLink'
 
 import { describeDue, formatDate, formatDay, formatWhen, melbourneDay } from './dates'
 import { sideHeading, sideOf } from './deadlineGroups'
-import { caseMatters, matterLabel, matterName, visibleCases } from './records'
+import {
+  caseMatters,
+  hasEnded,
+  matterLabel,
+  matterName,
+  statusLabel,
+  visibleCases,
+} from './records'
 import type { MatterRef, Viewer } from './records'
 import { buildLanes } from './lanes'
 import type { Lanes, Step } from './lanes'
@@ -63,12 +70,14 @@ const EntryRow = ({
         Due: <PeekLink to={{ id: entry.id, label: entry.summary, type: 'deadlines' }} />
         <div className="dossier-view__muted">
           <span className={`dossier-view__status dossier-view__status--${entry.status}`}>
-            {entry.status === 'met' ? 'met' : describeDue(melbourneDay(entry.at), today)}
+            {hasEnded(entry.status)
+              ? statusLabel[entry.status]
+              : describeDue(melbourneDay(entry.at), today)}
           </span>{' '}
-          {entry.status === 'met' ? null : sideHeading[sideOf(entry)].toLowerCase()}
+          {hasEnded(entry.status) ? null : sideHeading[sideOf(entry)].toLowerCase()}
           {entry.owedBy ? (
             <>
-              {entry.status === 'met' ? '' : ': '}
+              {hasEnded(entry.status) ? ' · ' : ': '}
               <PeekLink to={partyPeek(entry.owedBy)} />
               {entry.status === 'met' ? ' acted' : null}
             </>

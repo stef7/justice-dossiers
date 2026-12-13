@@ -5,7 +5,7 @@ import type {
   TypedCollectionSelect,
 } from 'payload'
 
-import { deadlineStatus } from '../views/records'
+import { deadlineStatus, statusLabel } from '../views/records'
 import { formatDay, formatWhen, melbourneDay } from '../views/dates'
 import { sourceMentions } from './dictionary'
 import { labelFields, partyRefs, refsOf, selfRef } from './labels'
@@ -114,18 +114,28 @@ export const peekRecords: Record<PeekType, PeekRecord> = {
   })),
   deadlines: record(
     'deadlines',
-    { dueOn: true, matter: true, metBy: true, owedBy: true, setBy: true, summary: true },
+    {
+      closedAs: true,
+      dueOn: true,
+      matter: true,
+      metBy: true,
+      owedBy: true,
+      replacedBy: true,
+      setBy: true,
+      summary: true,
+    },
     (doc) => ({
       kind: 'Deadline',
       facts: facts(
         text(
           'Due',
-          `${formatDay(melbourneDay(doc.dueOn))} (${deadlineStatus(doc, melbourneDay(new Date()))})`,
+          `${formatDay(melbourneDay(doc.dueOn))} (${statusLabel[deadlineStatus(doc, melbourneDay(new Date()))]})`,
         ),
         refs('Owed by', partyRefs(doc.owedBy)),
         refs('Matters', refsOf('matters', doc.matter)),
         refs('Set by', refsOf('sources', doc.setBy)),
         refs('Met by', refsOf('sources', doc.metBy)),
+        refs('Replaced by', refsOf('deadlines', doc.replacedBy)),
       ),
     }),
   ),
