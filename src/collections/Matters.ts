@@ -11,6 +11,7 @@ import { citations } from './citations'
 import { keepAllVersions } from './history'
 import { termField } from './Terms'
 import { peekCell } from '../peek/cell'
+import { dayFormat } from './dateDisplay'
 
 /** One proceeding with one body: a request, a review, a complaint, a submission. */
 export const Matters: CollectionConfig = {
@@ -84,7 +85,10 @@ export const Matters: CollectionConfig = {
     {
       name: 'outcomeOn',
       type: 'date',
-      admin: { date: { pickerAppearance: 'dayOnly' }, description: 'When the outcome was given.' },
+      admin: {
+        date: { displayFormat: dayFormat, pickerAppearance: 'dayOnly' },
+        description: 'When the outcome was given.',
+      },
       validate: ((value, { siblingData }) =>
         !isBlank(value) && isBlank(siblingData.outcome)
           ? 'Give the outcome before its date.'

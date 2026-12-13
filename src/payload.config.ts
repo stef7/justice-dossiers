@@ -31,6 +31,7 @@ import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
 import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
+import { dateAndTimeFormat } from './collections/dateDisplay'
 
 /** Only an owner may set this field. */
 const ownerField = ({ req }: { req: { user: Parameters<typeof isOwner>[0] } }) => isOwner(req.user)
@@ -101,6 +102,8 @@ export default buildConfig({
   // of 600,000 makes creating any account fail there.
   auth: { passwordHashIterations: 100000 },
   admin: {
+    // Short dates, so a date column stays on one line.
+    dateFormat: dateAndTimeFormat,
     components: {
       // The screens made for reading a case, beside the record types.
       beforeNavLinks: ['/views/NavLinks#NavLinks'],

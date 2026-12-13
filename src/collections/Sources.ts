@@ -20,6 +20,7 @@ import { partOfFields } from './partOf'
 import { termField } from './Terms'
 import { partyField } from './parties'
 import { channels, directions, directionsWithChannel, optionsOf } from './sourceOptions'
+import { dayFormat } from './dateDisplay'
 
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
@@ -94,7 +95,7 @@ export const Sources: CollectionConfig = {
       name: 'documentDate',
       type: 'date',
       admin: {
-        date: { pickerAppearance: 'dayOnly' },
+        date: { displayFormat: dayFormat, pickerAppearance: 'dayOnly' },
         description: 'When the document itself was made, if different, such as a released record.',
       },
     },
