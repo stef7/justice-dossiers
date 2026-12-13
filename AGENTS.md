@@ -3,6 +3,18 @@
 - Never push to `main` and never merge a pull request. Push a branch and open a pull request; the owner merges. Force-pushing your own branches is allowed. `.claude/settings.json` and a pre-push hook enforce this.
 - Commits from Claude sessions: `stef7` is the author and `Claude` is the committer (`sh scripts/claude-git.sh set`). Name your full model in the trailer, e.g. `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. A commit hook refuses any other identity.
 - Few, small pull requests made of thin commits: a small foundation first, then one small pull request per piece of work. Each commit is one discrete change, in a logical order, so each can be reviewed in turn. Its message says what changed and why.
+- Don't hard-wrap sentences in prose in pull request descriptions, issue bodies, issue comments or review comments.
+  GitHub renders each newline in those fields as a line break, so text wrapped at a column width comes out ragged.
+  Write one sentence per line instead, however long that line gets, and check the rendered result after posting.
+  This gives each sentence equal emphasis by starting at the left margin, and balances GitHub's hard-wrap behaviour against long lines being awkward in some text editors.
+  This applies to bodies passed via `--body`, `--body-file`, or a heredoc just as much as to text typed into the web UI.
+  Hard-wrapping markdown files committed to a repository is a different matter and stays fine.
+- Write for any coding agent, not only Claude.
+  Shared rules and notes go in `AGENTS.md`, which most agents read.
+  Don't commit a `CLAUDE.md` or any other one-tool instruction file: `.gitignore` blocks `CLAUDE.md`, so Claude Code falls back to `AGENTS.md`.
+  In instructions, docs, settings and scripts, say "agent" rather than "Claude", and make a rule or guard work for any agent where it can.
+  Name a specific tool only where something really applies to that tool alone, such as a commit trailer or a tool's own settings file.
+  Don't make the owner depend on one agent or vendor: keep setup, scripts and guards usable by any agent, or by a person working alone, and explain what you did well enough that they could do it next time.
 - Keep the repository generic. Never commit a deployed address (a `workers.dev` subdomain or any other hostname), an account or resource ID, or any real name, reference or record, whether in code, config, tests, examples, commit messages or pull requests. Use placeholders such as `example.com`. Real content lives only in the database.
 - Run `pnpm check` before committing. It must pass.
 - Lint and format with Oxlint and Oxfmt, not ESLint or Prettier.
