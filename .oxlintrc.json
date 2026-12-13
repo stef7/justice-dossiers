@@ -13,6 +13,8 @@
   },
   "rules": {
     "react/react-in-jsx-scope": "off",
+    // Give parameters types, but let TypeScript infer return types.
+    "local/no-explicit-return-type": "warn",
     // Picked from the perf, style and restriction categories: rules that catch mistakes or make
     // code say what it means, not rules of taste.
     "import/consistent-type-specifier-style": ["warn", "prefer-top-level"],
