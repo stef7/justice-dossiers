@@ -9,22 +9,18 @@ import { relationId } from '../db/relationId'
 type Citation = NonNullable<Source['citations']>[number]
 
 /** Offers only records that belong to the authority this row cites. */
-const ofCitedAuthority = ({ siblingData }: { siblingData: unknown }): Where | true => {
+const ofCitedAuthority = ({ siblingData }: { siblingData: unknown }) => {
   const authority = relationId(
     typeof siblingData === 'object' && siblingData !== null && 'authority' in siblingData
       ? siblingData.authority
       : undefined,
   )
-  return authority === undefined ? true : { authority: { equals: authority } }
+  return authority === undefined ? true : ({ authority: { equals: authority } } satisfies Where)
 }
 
 /** Refuses a section or compilation that belongs to a different authority from the one cited. */
-const partOfCitedAuthority =
-  (
-    collection: 'compilations' | 'provisions',
-    message: string,
-  ): CheckIn<Citation, RelationshipFieldSingleValidation> =>
-  async (value, { req, siblingData }) => {
+const partOfCitedAuthority = (collection: 'compilations' | 'provisions', message: string) =>
+  (async (value, { req, siblingData }) => {
     const id = relationId(value)
     if (id === undefined) return true
     const found = await req.payload
@@ -32,7 +28,7 @@ const partOfCitedAuthority =
       .catch(() => undefined)
     if (!found) return `No such ${collection === 'provisions' ? 'provision' : 'compilation'}.`
     return relationId(found.authority) === relationId(siblingData.authority) || message
-  }
+  }) satisfies CheckIn<Citation, RelationshipFieldSingleValidation>
 
 /**
  * The laws, decisions and guidelines a record cites, each with an optional pinpoint, the

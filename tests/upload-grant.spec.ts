@@ -4,7 +4,7 @@ import { signGrant, verifyGrant } from '@/uploads/grant'
 import type { UploadGrant } from '@/uploads/grant'
 
 const secret = 'grant-test-secret'
-const grant = (overrides: Partial<UploadGrant> = {}): UploadGrant => ({
+const grant = (overrides: Partial<UploadGrant> = {}) => ({
   alt: 'Example letter',
   cases: [1, 2],
   expires: Math.floor(Date.now() / 1000) + 60,

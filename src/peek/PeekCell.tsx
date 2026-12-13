@@ -13,7 +13,7 @@ const shown = 3
 type Stored = number | string | { relationTo?: string; value?: unknown; id?: unknown }
 
 /** The records a relationship column holds, however the list stores them. */
-const refsIn = (cellData: unknown, relationTo: unknown): Omit<PeekRef, 'label'>[] =>
+const refsIn = (cellData: unknown, relationTo: unknown) =>
   (Array.isArray(cellData) ? cellData : cellData == null ? [] : [cellData])
     .map((item: Stored) => {
       if (typeof item === 'object' && item !== null) {

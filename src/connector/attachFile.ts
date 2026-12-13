@@ -44,7 +44,7 @@ const reply = (body: object, isError = false) => ({
 })
 
 /** The file's bytes, from base64 or from text stored as UTF-8, or an error to send back. */
-const decode = ({ contentBase64, contentText }: Args): Buffer | string => {
+const decode = ({ contentBase64, contentText }: Args) => {
   if ((contentBase64 === undefined) === (contentText === undefined)) {
     return 'Give exactly one of contentBase64 or contentText. Nothing was saved.'
   }

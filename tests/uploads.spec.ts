@@ -19,7 +19,7 @@ const put = REST_PUT(config)
 
 const hashOf = (content: string) => createHash('sha256').update(content).digest('hex')
 
-const grantFor = (content: string, overrides: Partial<UploadGrant> = {}): UploadGrant => ({
+const grantFor = (content: string, overrides: Partial<UploadGrant> = {}) => ({
   alt: content,
   cases: [caseA],
   expires: Math.floor(Date.now() / 1000) + grantLifetimeSeconds,

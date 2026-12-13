@@ -1,7 +1,7 @@
 import type { CollectionSlug, SanitizedCollectionConfig, Where } from 'payload'
 
 import { rank } from './findRank'
-import type { ExcerptPart, FieldText } from './findRank'
+import type { ExcerptPart } from './findRank'
 import type { Viewer } from './records'
 
 /** One record that matched, with where it matched and how well. */
@@ -39,9 +39,8 @@ const searchable = ({ payload }: Viewer) =>
   )
 
 /** The same query each list's own search box builds, so both find the same records. */
-const matching = (fields: string[], text: string): Where => ({
-  or: fields.map((field) => ({ [field]: { like: text } })),
-})
+const matching = (fields: string[], text: string) =>
+  ({ or: fields.map((field) => ({ [field]: { like: text } })) }) satisfies Where
 
 const plural = ({ labels, slug }: SanitizedCollectionConfig) =>
   typeof labels.plural === 'string' ? labels.plural : slug
@@ -63,7 +62,7 @@ const textOf = (value: unknown) => {
 }
 
 /** The fields a record is searched by, title first, with their text. */
-const fieldsOf = (collection: SanitizedCollectionConfig, doc: { id: number }): FieldText[] => {
+const fieldsOf = (collection: SanitizedCollectionConfig, doc: { id: number }) => {
   const values = Object.fromEntries(Object.entries(doc))
   const { listSearchableFields = [], useAsTitle } = collection.admin
   const names = [...new Set([useAsTitle, ...listSearchableFields])].filter(
@@ -85,7 +84,7 @@ const typeMatches = async (viewer: Viewer, collection: SanitizedCollectionConfig
     user: viewer.user,
     where: matching(collection.admin.listSearchableFields ?? [], text),
   })
-  const results = found.docs.map((doc: { id: number }): FindResult => {
+  const results = found.docs.map((doc: { id: number }) => {
     const fields = fieldsOf(collection, doc)
     const { excerpt, field, score } = rank(fields, text)
     const title = fields.find((each) => each.title)?.text
@@ -110,7 +109,7 @@ const typeMatches = async (viewer: Viewer, collection: SanitizedCollectionConfig
  * case or core group they can't see turns up. The best matches come first: the words appearing
  * more often, and in the title above anywhere else.
  */
-export const findEverywhere = async (viewer: Viewer, text: string): Promise<Found> => {
+export const findEverywhere = async (viewer: Viewer, text: string) => {
   const wanted = text.trim()
   if (wanted.length < shortestSearch) return { results: [], totals: [] }
   const perTypes = await Promise.all(

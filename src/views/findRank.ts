@@ -58,7 +58,7 @@ const titleBonus = (fields: FieldText[], phrase: string) => {
 }
 
 /** The words found in a stretch of text, split out so they can be highlighted. */
-export const markWords = (text: string, words: string[]): ExcerptPart[] => {
+export const markWords = (text: string, words: string[]) => {
   const pattern = words.map((word) => escaped(word)).join('|')
   if (!pattern) return [{ marked: false, text }]
   const wanted = new Set(words)
@@ -69,7 +69,7 @@ export const markWords = (text: string, words: string[]): ExcerptPart[] => {
 }
 
 /** A short stretch of text around the first word found, with its words highlighted. */
-export const excerptOf = (text: string, words: string[]): ExcerptPart[] => {
+export const excerptOf = (text: string, words: string[]) => {
   const lower = text.toLowerCase()
   const first = Math.min(
     ...words.map((word) => lower.indexOf(word)).filter((at) => at !== -1),
@@ -85,7 +85,7 @@ export const excerptOf = (text: string, words: string[]): ExcerptPart[] => {
  * How well a record matches the words, and an excerpt from the field that matched best: a field
  * other than the title when one matches, since the title is shown anyway.
  */
-export const rank = (fields: FieldText[], searched: string): Ranked => {
+export const rank = (fields: FieldText[], searched: string) => {
   const words = searchWords(searched)
   const scored = fields.map((field) => ({ field, score: fieldScore(field, words) }))
   const score =

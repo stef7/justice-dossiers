@@ -39,25 +39,25 @@ export type CaseRef = Pick<Case, 'id' | 'name'>
  * The matter to show for a record: the one asked for, if it is among the record's
  * matters, or else the first one listed.
  */
-export const matterRef = (value: unknown, prefer?: number): MatterRef | undefined => {
+export const matterRef = (value: unknown, prefer?: number) => {
   const matters = (Array.isArray(value) ? value : [value]).filter(
     (item): item is MatterRef => typeof item === 'object' && item !== null,
   )
   return matters.find((matter) => matter.id === prefer) ?? matters[0]
 }
-const caseRef = (value: number | CaseRef | null | undefined): CaseRef | undefined =>
+const caseRef = (value: number | CaseRef | null | undefined) =>
   typeof value === 'object' && value ? value : undefined
 
 /** Who owes a deadline, by name: a person in the case or a body. */
 export type PartyRef = { id: number; kind: 'body' | 'person'; name: string }
 
-export const partyRef = (value: Deadline['owedBy'] | null | undefined): PartyRef | undefined =>
+export const partyRef = (value: Deadline['owedBy'] | null | undefined) =>
   value && typeof value.value === 'object'
-    ? {
+    ? ({
         id: value.value.id,
         kind: value.relationTo === 'people' ? 'person' : 'body',
         name: value.value.name,
-      }
+      } satisfies PartyRef)
     : undefined
 
 /** Deadline queries show who owes each one by name. */
@@ -66,10 +66,7 @@ export const owedByPopulate = { bodies: { name: true }, people: { name: true } }
 export type DeadlineStatus = 'met' | 'overdue' | 'outstanding'
 
 /** A deadline is outstanding until a source meets it, and overdue once its day has passed. */
-export const deadlineStatus = (
-  deadline: Pick<Deadline, 'dueOn' | 'metBy'>,
-  today: string,
-): DeadlineStatus =>
+export const deadlineStatus = (deadline: Pick<Deadline, 'dueOn' | 'metBy'>, today: string) =>
   deadline.metBy == null
     ? melbourneDay(deadline.dueOn) < today
       ? 'overdue'
@@ -86,10 +83,7 @@ export type OutstandingDeadline = {
 }
 
 /** Every deadline not yet met, in one case or every case the viewer can see, soonest first. */
-export const outstandingDeadlines = async (
-  viewer: Viewer,
-  caseId?: number,
-): Promise<OutstandingDeadline[]> => {
+export const outstandingDeadlines = async (viewer: Viewer, caseId?: number) => {
   const { docs } = await viewer.payload.find({
     ...asViewer(viewer),
     collection: 'deadlines',
@@ -103,18 +97,21 @@ export const outstandingDeadlines = async (
     sort: 'dueOn',
     where: { and: [{ metBy: { exists: false } }, ...inCase(caseId)] },
   })
-  return docs.map((doc) => ({
-    case: caseRef(doc.case),
-    dueDay: melbourneDay(doc.dueOn),
-    id: doc.id,
-    matter: matterRef(doc.matter),
-    owedBy: partyRef(doc.owedBy),
-    summary: doc.summary,
-  }))
+  return docs.map(
+    (doc) =>
+      ({
+        case: caseRef(doc.case),
+        dueDay: melbourneDay(doc.dueOn),
+        id: doc.id,
+        matter: matterRef(doc.matter),
+        owedBy: partyRef(doc.owedBy),
+        summary: doc.summary,
+      }) satisfies OutstandingDeadline,
+  )
 }
 
 /** The cases the viewer can see, by name. */
-export const visibleCases = async (viewer: Viewer): Promise<CaseRef[]> => {
+export const visibleCases = async (viewer: Viewer) => {
   const { docs } = await viewer.payload.find({
     ...asViewer(viewer),
     collection: 'cases',
@@ -130,7 +127,7 @@ export const visibleCases = async (viewer: Viewer): Promise<CaseRef[]> => {
 export type CaseMatter = MatterRef & { parent?: Matter['parent'] }
 
 /** The matters in one case, by reference, then title. */
-export const caseMatters = async (viewer: Viewer, caseId: number): Promise<CaseMatter[]> => {
+export const caseMatters = async (viewer: Viewer, caseId: number) => {
   const { docs } = await viewer.payload.find({
     ...asViewer(viewer),
     collection: 'matters',
@@ -144,7 +141,7 @@ export const caseMatters = async (viewer: Viewer, caseId: number): Promise<CaseM
 }
 
 /** How many of the viewer's sources have, or should have, an original: calls and meetings count once a recording is attached. */
-export const sourcesWithOriginals = async (viewer: Viewer, caseId?: number): Promise<number> =>
+export const sourcesWithOriginals = async (viewer: Viewer, caseId?: number) =>
   (
     await viewer.payload.count({
       collection: 'sources',
@@ -178,10 +175,7 @@ export type MissingOriginal = {
  * Every source whose original document is not stored yet, in one case or every case the viewer
  * can see, oldest first. Calls and meetings are left out, as an original for them is optional.
  */
-export const missingOriginals = async (
-  viewer: Viewer,
-  caseId?: number,
-): Promise<MissingOriginal[]> => {
+export const missingOriginals = async (viewer: Viewer, caseId?: number) => {
   const { docs } = await viewer.payload.find({
     ...asViewer(viewer),
     collection: 'sources',

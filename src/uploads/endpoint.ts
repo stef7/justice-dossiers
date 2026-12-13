@@ -18,7 +18,7 @@ const json = (status: number, body: object) => Response.json(body, { status })
  * This path sits outside Cloudflare Access, so the signed grant in the link is the only thing
  * that lets a request in. Anything without a valid grant gets a bare 404, as if nothing were here.
  */
-const upload = async (req: PayloadRequest): Promise<Response> => {
+const upload = async (req: PayloadRequest) => {
   const token = req.routeParams?.['token']
   if (typeof token !== 'string') return json(404, { error: 'Not found.' })
   const grant = await verifyGrant(token, req.payload.secret)

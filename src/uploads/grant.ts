@@ -46,14 +46,15 @@ const toBase64Url = (bytes: Uint8Array) =>
     .replaceAll('/', '_')
     .replace(/=+$/u, '')
 
-const fromBase64Url = (text: string): Uint8Array<ArrayBuffer> | undefined => {
-  if (!/^[A-Za-z0-9_-]*$/u.test(text)) return undefined
+const fromBase64Url = (text: string) => {
+  if (!/^[A-Za-z0-9_-]*$/u.test(text)) return
+  let binary: string
   try {
-    const binary = atob(text.replaceAll('-', '+').replaceAll('_', '/'))
-    return Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0)
+    binary = atob(text.replaceAll('-', '+').replaceAll('_', '/'))
   } catch {
-    return undefined
+    return
   }
+  return Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0)
 }
 
 /** A signing key for upload grants only, so a grant can never pass for anything else signed with the secret. */
@@ -66,22 +67,18 @@ const signingKey = async (secret: string) =>
     ['sign', 'verify'],
   )
 
-export const signGrant = async (grant: UploadGrant, secret: string): Promise<string> => {
+export const signGrant = async (grant: UploadGrant, secret: string) => {
   const body = toBase64Url(encoder.encode(JSON.stringify(grant)))
   const signature = await crypto.subtle.sign('HMAC', await signingKey(secret), encoder.encode(body))
   return `${body}.${toBase64Url(new Uint8Array(signature))}`
 }
 
 /** The grant a token carries, or undefined if it is forged, altered, malformed or expired. */
-export const verifyGrant = async (
-  token: string,
-  secret: string,
-  now = Date.now(),
-): Promise<UploadGrant | undefined> => {
+export const verifyGrant = async (token: string, secret: string, now = Date.now()) => {
   const [body, signature, ...rest] = token.split('.')
-  if (!body || !signature || rest.length > 0) return undefined
+  if (!body || !signature || rest.length > 0) return
   const signatureBytes = fromBase64Url(signature)
-  if (!signatureBytes) return undefined
+  if (!signatureBytes) return
   // crypto.subtle.verify compares in constant time.
   const valid = await crypto.subtle.verify(
     'HMAC',
@@ -89,11 +86,11 @@ export const verifyGrant = async (
     signatureBytes,
     encoder.encode(body),
   )
-  if (!valid) return undefined
+  if (!valid) return
   const bodyBytes = fromBase64Url(body)
-  if (!bodyBytes) return undefined
+  if (!bodyBytes) return
   const parsed = grantSchema.safeParse(JSON.parse(new TextDecoder().decode(bodyBytes)))
-  if (!parsed.success) return undefined
+  if (!parsed.success) return
   const grant = parsed.data
   return grant.expires * 1000 > now ? grant : undefined
 }
