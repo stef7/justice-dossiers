@@ -4,7 +4,6 @@ import type { Deadline } from '../payload-types'
 
 import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
-import { refuseProtectedWords } from '../guards/pseudonym'
 import { isBlank } from './checkIn'
 import type { CheckIn } from './checkIn'
 import { citations } from './citations'
@@ -96,7 +95,6 @@ export const Deadlines: CollectionConfig = {
       },
     },
   ],
-  hooks: { beforeChange: [refuseProtectedWords] },
   trash: true,
   versions: keepAllVersions,
 }
