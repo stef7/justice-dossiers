@@ -27,7 +27,12 @@ export type TermList = (typeof termLists)[number]
 export const Terms: CollectionConfig = {
   slug: 'terms',
   access: signedInOnly({ shared: true }),
-  admin: { defaultColumns: ['name', 'list', 'meaning'], useAsTitle: 'name' },
+  defaultSort: 'name',
+  admin: {
+    defaultColumns: ['name', 'list', 'meaning'],
+    listSearchableFields: ['name', 'meaning'],
+    useAsTitle: 'name',
+  },
   fields: [
     {
       name: 'name',

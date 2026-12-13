@@ -10,7 +10,8 @@ import { keepAllVersions } from './history'
 export const Bodies: CollectionConfig = {
   slug: 'bodies',
   access: signedInOnly({ shared: true }),
-  admin: { useAsTitle: 'name' },
+  defaultSort: 'name',
+  admin: { listSearchableFields: ['name', 'shortName'], useAsTitle: 'name' },
   fields: [
     { name: 'name', type: 'text', maxLength: 120, required: true, unique: true },
     {

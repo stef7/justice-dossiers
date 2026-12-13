@@ -26,8 +26,10 @@ import { dayFormat } from './dateDisplay'
 export const Sources: CollectionConfig = {
   slug: 'sources',
   access: signedInOnly({ audience: true }),
+  defaultSort: '-occurredAt',
   admin: {
     defaultColumns: ['title', 'matter', 'occurredAt', 'direction', 'from'],
+    listSearchableFields: ['title', 'summary', 'text', 'sha256'],
     useAsTitle: 'title',
   },
   fields: [

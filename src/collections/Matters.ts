@@ -17,7 +17,12 @@ import { dayFormat } from './dateDisplay'
 export const Matters: CollectionConfig = {
   slug: 'matters',
   access: signedInOnly({ audience: true }),
-  admin: { defaultColumns: ['title', 'reference', 'kind', 'body'], useAsTitle: 'title' },
+  defaultSort: 'title',
+  admin: {
+    defaultColumns: ['title', 'reference', 'kind', 'body'],
+    listSearchableFields: ['title', 'reference', 'otherReferences'],
+    useAsTitle: 'title',
+  },
   fields: [
     audienceField,
     {
