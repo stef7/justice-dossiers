@@ -33,10 +33,10 @@ import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
 
 /** Only an owner may set this field. */
-/** Every list can be grouped by any of its columns (Payload's beta Group by control). */
+/** Every list can be grouped by any of its columns (Payload's beta Group by control), unless its own admin config says `groupBy: false`. */
 const groupable = (collection: CollectionConfig): CollectionConfig => ({
   ...collection,
-  admin: { ...collection.admin, groupBy: true },
+  admin: { groupBy: true, ...collection.admin },
 })
 
 const ownerField = ({ req }: { req: { user: Parameters<typeof isOwner>[0] } }) => isOwner(req.user)
