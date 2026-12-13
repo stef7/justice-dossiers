@@ -2,15 +2,23 @@ import type { AdminViewServerProps } from 'payload'
 
 import { PeekLink } from '../peek/PeekLink'
 import { describeDue, formatDay, melbourneDay } from './dates'
-import { groupDeadlines, sideHeading, soonDays, urgencyOf } from './deadlineGroups'
-import type { DeadlineGroup, Side, Urgency } from './deadlineGroups'
+import { sideHeading, sideOf, soonDays, urgencyOf } from './deadlineGroups'
+import type { Side, Urgency } from './deadlineGroups'
 import { matterLabel, outstandingDeadlines } from './records'
 import type { OutstandingDeadline, Viewer } from './records'
 import { casePeek, matterPeek, partyPeek } from './peekRefs'
 import { adminPath, CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame'
 
-/** Which columns a table shows: who acts only for theirs, the case only across cases. */
-type Columns = { case: boolean; owedBy: boolean }
+/** The board's columns, most urgent first, and its rows, yours first. */
+const columns: { heading: string; urgency: Urgency }[] = [
+  { heading: 'Overdue', urgency: 'overdue' },
+  { heading: `Next ${soonDays} days`, urgency: 'soon' },
+  { heading: 'Later', urgency: 'later' },
+]
+const sides: Side[] = ['us', 'them']
+
+/** A cell shows this many cards, and folds the rest away. */
+const shown = 6
 
 /** Overdue in red, due soon in amber, later in grey. */
 const urgencyClass: Record<Urgency, string> = {
@@ -19,40 +27,32 @@ const urgencyClass: Record<Urgency, string> = {
   soon: 'outstanding',
 }
 
-const urgencyHeading = (side: Side, urgency: Urgency): string => {
-  if (urgency === 'soon') return `Due in the next ${soonDays} days`
-  if (urgency === 'later') return 'Later'
-  return side === 'us' ? 'Overdue' : 'Overdue: they missed these, so chase or close them'
-}
-
-/** One deadline, with links to peek at it, who acts, its matter and its case. */
-const DeadlineRow = ({
-  columns,
+/** One deadline as a card: when, what, who acts (theirs only), its matter and its case. */
+const Card = ({
+  allCases,
   deadline,
   today,
   viewer,
 }: {
-  columns: Columns
+  allCases: boolean
   deadline: OutstandingDeadline
   today: string
   viewer: Viewer
 }) => (
-  <tr>
-    <td>
-      <div className="dossier-view__nowrap">{formatDay(deadline.dueDay)}</div>
+  <li className={`dossier-view__card dossier-view__card--${sideOf(deadline)}`}>
+    <div className="dossier-view__card-when">
       <span
         className={`dossier-view__status dossier-view__status--${urgencyClass[urgencyOf(deadline.dueDay, today)]}`}
       >
         {describeDue(deadline.dueDay, today)}
-      </span>
-    </td>
-    <td>
-      <PeekLink to={{ id: deadline.id, label: deadline.summary, type: 'deadlines' }} />
-    </td>
-    {columns.owedBy ? (
-      <td>{deadline.owedBy ? <PeekLink to={partyPeek(deadline.owedBy)} /> : null}</td>
-    ) : null}
-    <td>
+      </span>{' '}
+      <span className="dossier-view__muted">{formatDay(deadline.dueDay)}</span>
+    </div>
+    <PeekLink to={{ id: deadline.id, label: deadline.summary, type: 'deadlines' }} />
+    <div className="dossier-view__card-meta">
+      {sideOf(deadline) === 'them' && deadline.owedBy ? (
+        <PeekLink to={partyPeek(deadline.owedBy)} />
+      ) : null}
       {deadline.matter && deadline.case ? (
         <PeekLink
           href={adminPath(
@@ -64,135 +64,83 @@ const DeadlineRow = ({
           {matterLabel(deadline.matter)}
         </PeekLink>
       ) : null}
-    </td>
-    {columns.case ? (
-      <td>{deadline.case ? <PeekLink to={casePeek(deadline.case)} /> : null}</td>
-    ) : null}
-  </tr>
+      {allCases && deadline.case ? <PeekLink to={casePeek(deadline.case)} /> : null}
+    </div>
+  </li>
 )
 
-const DeadlineTable = ({
-  columns,
-  deadlines,
-  today,
-  viewer,
-}: {
-  columns: Columns
-  deadlines: OutstandingDeadline[]
-  today: string
-  viewer: Viewer
-}) => (
-  <table className="dossier-view__deadlines">
-    <thead>
-      <tr>
-        <th className="dossier-view__col-due">Due</th>
-        <th>Deadline</th>
-        {columns.owedBy ? <th className="dossier-view__col-party">Who acts</th> : null}
-        <th className="dossier-view__col-matter">Matter</th>
-        {columns.case ? <th className="dossier-view__col-case">Case</th> : null}
-      </tr>
-    </thead>
-    <tbody>
-      {deadlines.map((deadline) => (
-        <DeadlineRow
-          columns={columns}
-          deadline={deadline}
-          key={deadline.id}
-          today={today}
-          viewer={viewer}
-        />
-      ))}
-    </tbody>
-  </table>
-)
-
-/** One group's heading and table. Theirs that are overdue fold away, as they only need chasing. */
-const Group = ({
+/** One cell of the board: its cards, with any past the first few folded away. */
+const Cell = ({
   allCases,
-  group,
+  items,
   today,
   viewer,
 }: {
   allCases: boolean
-  group: DeadlineGroup
+  items: OutstandingDeadline[]
   today: string
   viewer: Viewer
 }) => {
-  const heading = `${urgencyHeading(group.side, group.urgency)} (${group.items.length})`
-  const table = (
-    <DeadlineTable
-      columns={{ case: allCases, owedBy: group.side === 'them' }}
-      deadlines={group.items}
-      today={today}
-      viewer={viewer}
-    />
+  const card = (deadline: OutstandingDeadline) => (
+    <Card allCases={allCases} deadline={deadline} key={deadline.id} today={today} viewer={viewer} />
   )
-  return group.side === 'them' && group.urgency === 'overdue' ? (
-    <details className="dossier-view__group">
-      <summary>
-        <h3>{heading}</h3>
-      </summary>
-      {table}
-    </details>
-  ) : (
-    <section className="dossier-view__group">
-      <h3>{heading}</h3>
-      {table}
-    </section>
+  return (
+    <div className="dossier-view__cell">
+      {items.length === 0 ? <p className="dossier-view__muted">None</p> : null}
+      <ul>{items.slice(0, shown).map((deadline) => card(deadline))}</ul>
+      {items.length > shown ? (
+        <details>
+          <summary>{items.length - shown} more</summary>
+          <ul>{items.slice(shown).map((deadline) => card(deadline))}</ul>
+        </details>
+      ) : null}
+    </div>
   )
 }
 
-/** How many wait on each side, and how many of those are overdue, at a glance. */
-const Summary = ({ groups }: { groups: DeadlineGroup[] }) => (
-  <div className="dossier-view__tally">
-    {(['us', 'them'] as const).map((side) => {
-      const mine = groups.filter((g) => g.side === side)
-      const count = (urgency?: Urgency) =>
-        mine
-          .filter((g) => urgency === undefined || g.urgency === urgency)
-          .reduce((sum, g) => sum + g.items.length, 0)
-      return (
-        <a className={`dossier-view__tally-${side}`} href={`#${side}`} key={side}>
-          <strong>{count()}</strong> {sideHeading[side].toLowerCase()}
-          <span className="dossier-view__muted">
-            {count('overdue')} overdue · {count('soon')} due in {soonDays} days
-          </span>
-        </a>
-      )
-    })}
-  </div>
-)
-
 /**
- * Every deadline not yet met, in the picked case or every case: what waits on you first, then
- * what waits on them, each by how soon it falls due.
+ * Every deadline not yet met, in the picked case or every case, as a board: a column for how soon
+ * each falls due, and a row for whose move it is, yours first.
  */
 export const DeadlinesView = async (props: AdminViewServerProps) => {
   const viewer = viewerOf(props)
   const today = melbourneDay(new Date())
   const picked = await pickedCase(props, viewer)
-  const groups = groupDeadlines(await outstandingDeadlines(viewer, picked?.id), today)
+  const deadlines = await outstandingDeadlines(viewer, picked?.id)
+  const items = (side: Side, urgency: Urgency) =>
+    deadlines.filter((d) => sideOf(d) === side && urgencyOf(d.dueDay, today) === urgency)
   return (
     <ViewFrame props={props} title="What’s due">
       <CaseScope picked={picked} />
-      {groups.length === 0 ? <p>Nothing outstanding.</p> : <Summary groups={groups} />}
-      {(['us', 'them'] as const).map((side) => {
-        const mine = groups.filter((g) => g.side === side)
-        return mine.length === 0 ? null : (
-          <section id={side} key={side}>
-            <h2>{sideHeading[side]}</h2>
-            {mine.map((group) => (
-              <Group
+      {deadlines.length === 0 ? (
+        <p>Nothing outstanding.</p>
+      ) : (
+        <div className="dossier-view__board">
+          <div />
+          {columns.map((column) => (
+            <h2 className="dossier-view__board-head" key={column.urgency}>
+              {column.heading}
+            </h2>
+          ))}
+          {sides.map((side) => [
+            <h2 className={`dossier-view__board-side dossier-view__board-side--${side}`} key={side}>
+              {sideHeading[side]}{' '}
+              <span className="dossier-view__muted">
+                ({deadlines.filter((d) => sideOf(d) === side).length})
+              </span>
+            </h2>,
+            ...columns.map((column) => (
+              <Cell
                 allCases={!picked}
-                group={group}
-                key={group.urgency}
+                items={items(side, column.urgency)}
+                key={`${side}-${column.urgency}`}
                 today={today}
                 viewer={viewer}
               />
-            ))}
-          </section>
-        )
-      })}
+            )),
+          ])}
+        </div>
+      )}
       <p className="dossier-view__muted">
         Today is {formatDay(today)}, in Melbourne. A deadline owed by a person in the case waits on
         you; one owed by a body waits on them. It is met once you set the source that met it.

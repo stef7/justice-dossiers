@@ -21,32 +21,3 @@ export const urgencyOf = (dueDay: string, today: string): Urgency => {
   if (dueDay < today) return 'overdue'
   return daysBetween(today, dueDay) <= soonDays ? 'soon' : 'later'
 }
-
-export type DeadlineGroup = {
-  items: OutstandingDeadline[]
-  side: Side
-  urgency: Urgency
-}
-
-/**
- * Our deadlines first, most urgent first: overdue, then due soon, then later. Then theirs, with
- * what is coming up before what they have already missed, as those only need chasing.
- */
-const order: [Side, Urgency][] = [
-  ['us', 'overdue'],
-  ['us', 'soon'],
-  ['us', 'later'],
-  ['them', 'soon'],
-  ['them', 'later'],
-  ['them', 'overdue'],
-]
-
-/** Outstanding deadlines in groups by whose move it is and how urgent, leaving out empty ones. */
-export const groupDeadlines = (deadlines: OutstandingDeadline[], today: string): DeadlineGroup[] =>
-  order
-    .map(([side, urgency]) => ({
-      items: deadlines.filter((d) => sideOf(d) === side && urgencyOf(d.dueDay, today) === urgency),
-      side,
-      urgency,
-    }))
-    .filter((group) => group.items.length > 0)
