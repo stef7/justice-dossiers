@@ -3,7 +3,7 @@ import path from 'node:path'
 import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
-import type { PayloadLogger } from 'payload'
+import type { CollectionConfig, PayloadLogger } from 'payload'
 import { fileURLToPath } from 'node:url'
 import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
 import type { GetPlatformProxyOptions } from 'wrangler'
@@ -33,6 +33,12 @@ import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
 
 /** Only an owner may set this field. */
+/** Every list can be grouped by any of its columns (Payload's beta Group by control), unless its own admin config says `groupBy: false`. */
+const groupable = (collection: CollectionConfig): CollectionConfig => ({
+  ...collection,
+  admin: { groupBy: true, ...collection.admin },
+})
+
 const ownerField = ({ req }: { req: { user: Parameters<typeof isOwner>[0] } }) => isOwner(req.user)
 
 // Next bundles this file for Workers too. import.meta.url is known to survive that bundling;
@@ -134,7 +140,7 @@ export default buildConfig({
     Authorities,
     Provisions,
     Terms,
-  ],
+  ].map((collection) => groupable(collection)),
   editor: lexicalEditor(),
   endpoints: [
     // The short card shown when someone points at a reference to a record.
