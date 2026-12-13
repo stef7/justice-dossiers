@@ -115,6 +115,14 @@ export default buildConfig({
   admin: {
     // Short dates, so a date column stays on one line.
     dateFormat: dateAndTimeFormat,
+    // The app's own icon in the browser tab and on a home screen, in place of Payload's.
+    meta: {
+      icons: [
+        { rel: 'icon', type: 'image/svg+xml', url: '/icon.svg' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', url: '/icon-32.png' },
+        { rel: 'apple-touch-icon', sizes: '180x180', url: '/apple-touch-icon.png' },
+      ],
+    },
     components: {
       // The screens made for reading a case, beside the record types.
       beforeNavLinks: ['/views/NavLinks#NavLinks'],
