@@ -15,6 +15,7 @@ let caseB: number
 let personA: number
 let matterId: number
 let actId: number
+let bodyId: number
 let plain: User
 
 const viewer = (user: User) => ({ payload, user: { ...user, collection: 'users' as const } })
@@ -39,6 +40,7 @@ describe('mentions of the records in a case', () => {
       collection: 'bodies',
       data: { name: 'Mentions Test Office', kind: 'regulator', shortName: 'MTO' },
     })
+    bodyId = body.id
     actId = (
       await payload.create({
         collection: 'authorities',
@@ -142,7 +144,8 @@ describe('mentions of the records in a case', () => {
       collection: 'sources',
       data: {
         title: 'Mentions ambiguous',
-        text: 'Dr Sample wrote.',
+        // The section is placed by the Act the matter cites, so only the name is listed.
+        text: 'Dr Sample wrote under s 12(3).',
         matter: [matterId],
         case: caseA,
         occurredAt: '2020-01-03T01:00:00.000Z',
@@ -159,6 +162,36 @@ describe('mentions of the records in a case', () => {
         reason: 'ambiguous',
         source: expect.objectContaining({ type: 'sources' }),
         text: 'Dr Sample',
+      },
+    ])
+  })
+
+  it('lists a section when its source and matters cite no Act', async () => {
+    const uncited = await payload.create({
+      collection: 'matters',
+      data: { title: 'Mentions uncited', kind: 'request', case: caseA, body: bodyId },
+    })
+    await payload.create({
+      collection: 'sources',
+      data: {
+        title: 'Mentions no Act',
+        summary: 'Refused under s 5.',
+        matter: [uncited.id],
+        case: caseA,
+        occurredAt: '2020-01-04T01:00:00.000Z',
+        direction: 'received',
+        channel: 'email',
+      },
+    })
+    const found = (await unplacedMentions(viewer(plain), caseA)).filter(
+      (item) => item.source.label === 'Mentions no Act',
+    )
+    expect(found).toStrictEqual([
+      {
+        field: 'summary',
+        reason: 'no-act',
+        source: expect.objectContaining({ type: 'sources' }),
+        text: 's 5',
       },
     ])
   })
