@@ -36,7 +36,7 @@ import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
 import { clearableCaseSelector } from './nav/clearableCaseSelector'
 import { dateAndTimeFormat } from './collections/dateDisplay'
-import { ICON_LINKS } from './iconLinks'
+import { ADMIN_META } from './brand/meta'
 import { ADMIN_VIEWS } from './views/adminViews'
 
 /**
@@ -120,8 +120,8 @@ export default buildConfig({
   admin: {
     // Short dates, so a date column stays on one line.
     dateFormat: dateAndTimeFormat,
-    // The tab icon comes from the site's own icon files, in place of Payload's.
-    meta: { icons: ICON_LINKS },
+    // The app's own name and icon, in place of Payload's.
+    meta: ADMIN_META,
     components: {
       // The screens made for reading a case, beside the record types.
       beforeNavLinks: ['/views/NavLinks#NavLinks'],
