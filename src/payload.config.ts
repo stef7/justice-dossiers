@@ -123,9 +123,10 @@ export default buildConfig({
     // The app's own name and icon, in place of Payload's.
     meta: ADMIN_META,
     components: {
+      graphics: { Icon: '/brand/Graphics#Icon', Logo: '/brand/Graphics#Logo' },
       // The screens made for reading a case, beside the record types.
       beforeNavLinks: ['/views/NavLinks#NavLinks'],
-      // Column widths for the list screens, then the typeface.
+      // Column widths for the list screens, then the typeface and icon styles.
       providers: ['/lists/ListStyles#ListStyles', '/brand/BrandStyles#BrandStyles'],
       views: ADMIN_VIEWS,
     },

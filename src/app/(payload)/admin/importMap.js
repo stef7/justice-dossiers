@@ -13,6 +13,8 @@ import { QueryPresetsColumnsCell as QueryPresetsColumnsCell_2b8867833a34864a02dd
 import { QueryPresetsColumnField as QueryPresetsColumnField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { QueryPresetsGroupByCell as QueryPresetsGroupByCell_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { QueryPresetsGroupByField as QueryPresetsGroupByField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { Icon as Icon_cb461780b1aeffaed191518352c7b455 } from '../../../brand/Graphics'
+import { Logo as Logo_cb461780b1aeffaed191518352c7b455 } from '../../../brand/Graphics'
 import { CaseSelector as CaseSelector_d1dbf58ea05c5ab197792cf19d817e8a } from '../../../nav/CaseSelector'
 import { NavLinks as NavLinks_6ca9430ae7c6df35b1230cf5fa2c7186 } from '../../../views/NavLinks'
 import { ListStyles as ListStyles_3472cfca6475e1854199751509725bf1 } from '../../../lists/ListStyles'
@@ -44,6 +46,8 @@ export const importMap = {
   "@payloadcms/next/client#QueryPresetsColumnField": QueryPresetsColumnField_2b8867833a34864a02ddf429b0728a40,
   "@payloadcms/next/client#QueryPresetsGroupByCell": QueryPresetsGroupByCell_2b8867833a34864a02ddf429b0728a40,
   "@payloadcms/next/client#QueryPresetsGroupByField": QueryPresetsGroupByField_2b8867833a34864a02ddf429b0728a40,
+  "/brand/Graphics#Icon": Icon_cb461780b1aeffaed191518352c7b455,
+  "/brand/Graphics#Logo": Logo_cb461780b1aeffaed191518352c7b455,
   "/nav/CaseSelector#CaseSelector": CaseSelector_d1dbf58ea05c5ab197792cf19d817e8a,
   "/views/NavLinks#NavLinks": NavLinks_6ca9430ae7c6df35b1230cf5fa2c7186,
   "/lists/ListStyles#ListStyles": ListStyles_3472cfca6475e1854199751509725bf1,
