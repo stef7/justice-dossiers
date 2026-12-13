@@ -19,13 +19,14 @@ export const UnplacedMentionsView = async (props: AdminViewServerProps) => {
   const viewer = viewerOf(props)
   const mentions = await unplacedMentions(viewer)
   return (
-    <ViewFrame props={props} title="Names to match">
+    <ViewFrame props={props} title="Unclear references">
       <p className="dossier-view__muted">
-        Names and sections in your sources’ text and summaries that could not be linked to exactly
-        one record. Each says what would let it be linked.
+        Names and section numbers in your sources’ text and summaries are linked to their records
+        automatically, so you can point at them for a preview. These could not be: each fits no
+        single record. The last column says what would fix it.
       </p>
       {mentions.length === 0 ? (
-        <p>Every name and section is matched to a record.</p>
+        <p>Every name and section number is linked to its record.</p>
       ) : (
         <table className="dossier-view__unplaced">
           <thead>
