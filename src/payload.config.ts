@@ -125,8 +125,8 @@ export default buildConfig({
     components: {
       // The screens made for reading a case, beside the record types.
       beforeNavLinks: ['/views/NavLinks#NavLinks'],
-      // Column widths for the list screens.
-      providers: ['/lists/ListStyles#ListStyles'],
+      // Column widths for the list screens, then the typeface.
+      providers: ['/lists/ListStyles#ListStyles', '/brand/BrandStyles#BrandStyles'],
       views: ADMIN_VIEWS,
     },
     user: Users.slug,
