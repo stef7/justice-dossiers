@@ -118,4 +118,13 @@ describe('mentions of records in text', () => {
     const { parts } = linkMentions('s 47F of the Privacy Act 1988', [], [act], known)
     expect(parts[0]).toMatchObject({ ref: { id: otherAct.id, type: 'authorities' } })
   })
+
+  it('finds a section written with capitals', () => {
+    const { parts } = linkMentions('Section 15 and S 16 and S. 17', [], [act])
+    expect(parts.filter((part) => typeof part !== 'string')).toStrictEqual([
+      { ref: { ...act, label: 'Freedom of Information Act 1982, s 15' }, text: 'Section 15' },
+      { ref: { ...act, label: 'Freedom of Information Act 1982, s 16' }, text: 'S 16' },
+      { ref: { ...act, label: 'Freedom of Information Act 1982, s 17' }, text: 'S. 17' },
+    ])
+  })
 })

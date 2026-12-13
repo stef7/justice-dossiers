@@ -26,7 +26,7 @@ export const unplacedReasons = {
 /** Names shorter than this are too likely to match ordinary words. */
 export const shortestPhrase = 3
 
-/** "s 15", "s. 15(5)(b)", "section 24AB(6)", "ss 27": a section of an Act. */
+/** "s 15", "S. 15(5)(b)", "Section 24AB(6)", "ss 27": a section of an Act, in any capitals. */
 const section = String.raw`\b(?:ss?\.?|sections?)\s+(?<number>\d+[A-Z]{0,3}(?:\([0-9A-Za-z]{1,4}\))*)`
 
 const escape = (value: string) => value.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')
@@ -120,7 +120,8 @@ const mentionPattern = (phrases: Iterable<string>) => {
     longestFirst.length > 0
       ? `(?<![\\p{L}\\p{N}])(?<name>${longestFirst.map((p) => escape(p).replaceAll(' ', '\\s+')).join('|')})(?!${letterOrDigit})`
       : undefined
-  return new RegExp([`(?<section>${section})`, names].filter(Boolean).join('|'), 'gu')
+  // Ignores capitals, so a name written in other capitals is found, then left plain.
+  return new RegExp([`(?<section>${section})`, names].filter(Boolean).join('|'), 'giu')
 }
 
 /**
@@ -160,7 +161,7 @@ export const linkMentions = (
     } else {
       const refs = byPhrase.get(words.replaceAll(/\s+/gu, ' ')) ?? []
       if (refs.length === 1) ref = refs[0]
-      else unplaced.push({ reason: 'ambiguous', text: words })
+      else if (refs.length > 1) unplaced.push({ reason: 'ambiguous', text: words })
     }
     if (!ref) continue
     plain(index)
