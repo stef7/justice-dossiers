@@ -38,6 +38,7 @@ const columnKey = (column: LaneColumn) =>
   column.kind === 'gap' ? `gap-${column.first}` : column.period
 
 /** One entry, as a line of a cell's card. */
+// Typed so each `type` stays a record type, not any string.
 const itemOf = (entry: TimelineEntry, today: string): LaneItem =>
   entry.kind === 'source'
     ? {

@@ -10,22 +10,22 @@ import { casePeek, matterPeek, partyPeek } from './peekRefs'
 import { adminPath, CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame'
 
 /** The board's columns, most urgent first, and its rows, yours first. */
-const columns: { heading: string; urgency: Urgency }[] = [
+const columns = [
   { heading: 'Overdue', urgency: 'overdue' },
   { heading: `Next ${soonDays} days`, urgency: 'soon' },
   { heading: 'Later', urgency: 'later' },
-]
-const sides: Side[] = ['us', 'them']
+] as const satisfies { heading: string; urgency: Urgency }[]
+const sides = ['us', 'them'] as const satisfies Side[]
 
 /** A cell shows this many cards, and folds the rest away. */
 const shown = 6
 
 /** Overdue in red, due soon in amber, later in grey. */
-const urgencyClass: Record<Urgency, string> = {
+const urgencyClass = {
   later: 'later',
   overdue: 'overdue',
   soon: 'outstanding',
-}
+} as const satisfies Record<Urgency, string>
 
 /** One deadline as a card: when, its case (with none picked) and matter, what, and who acts (theirs only). */
 const Card = ({

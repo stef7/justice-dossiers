@@ -115,7 +115,7 @@ export type LaneColumn =
 export const laneColumns = (
   { lanes, periods }: Lanes,
   { keep, minRun = 3 }: { keep: string; minRun?: number },
-): LaneColumn[] => {
+) => {
   const used = (period: string) => period === keep || lanes.some((lane) => lane.cells.has(period))
   const columns: LaneColumn[] = []
   let run: string[] = []

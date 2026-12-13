@@ -5,11 +5,11 @@ import type { UnplacedReason } from '../peek/mentions'
 import { PeekLink } from '../peek/PeekLink'
 import { CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame'
 
-const reasons: Record<UnplacedReason, string> = {
+const reasons = {
   ambiguous: 'Fits more than one record. Make one name or alias more specific.',
   'no-act': 'No Act is cited. Cite the Act on the source or its matter.',
   'several-acts': 'Several Acts are cited, so the section could be in either.',
-}
+} as const satisfies Record<UnplacedReason, string>
 
 /**
  * Mentions in source text and summaries that could not be linked to one record, so they can be
