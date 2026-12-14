@@ -22,6 +22,12 @@ import * as migration_20261212_163809_provisions from './20261212_163809_provisi
 import * as migration_20261213_010124_saved_views from './20261213_010124_saved_views';
 import * as migration_20261213_015637_remove_protected_words from './20261213_015637_remove_protected_words';
 import * as migration_20261213_015803_remove_pseudonymous_tick from './20261213_015803_remove_pseudonymous_tick';
+import * as migration_20261213_020242_media_folders from './20261213_020242_media_folders';
+import * as migration_20261213_023552_compilations from './20261213_023552_compilations';
+import * as migration_20261213_023752_citation_compilation from './20261213_023752_citation_compilation';
+import * as migration_20261213_080523_matter_short_name from './20261213_080523_matter_short_name';
+import * as migration_20261213_094530_connector_view_tools from './20261213_094530_connector_view_tools';
+import * as migration_20261213_101443_deadline_outcomes from './20261213_101443_deadline_outcomes';
 
 export const migrations = [
   {
@@ -142,6 +148,36 @@ export const migrations = [
   {
     up: migration_20261213_015803_remove_pseudonymous_tick.up,
     down: migration_20261213_015803_remove_pseudonymous_tick.down,
-    name: '20261213_015803_remove_pseudonymous_tick'
+    name: '20261213_015803_remove_pseudonymous_tick',
+  },
+  {
+    up: migration_20261213_020242_media_folders.up,
+    down: migration_20261213_020242_media_folders.down,
+    name: '20261213_020242_media_folders',
+  },
+  {
+    up: migration_20261213_023552_compilations.up,
+    down: migration_20261213_023552_compilations.down,
+    name: '20261213_023552_compilations',
+  },
+  {
+    up: migration_20261213_023752_citation_compilation.up,
+    down: migration_20261213_023752_citation_compilation.down,
+    name: '20261213_023752_citation_compilation',
+  },
+  {
+    up: migration_20261213_080523_matter_short_name.up,
+    down: migration_20261213_080523_matter_short_name.down,
+    name: '20261213_080523_matter_short_name',
+  },
+  {
+    up: migration_20261213_094530_connector_view_tools.up,
+    down: migration_20261213_094530_connector_view_tools.down,
+    name: '20261213_094530_connector_view_tools',
+  },
+  {
+    up: migration_20261213_101443_deadline_outcomes.up,
+    down: migration_20261213_101443_deadline_outcomes.down,
+    name: '20261213_101443_deadline_outcomes'
   },
 ];

@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { signedInOnly } from '../access/signedIn'
 import { keepAllVersions } from './history'
+import { navGroups } from '../nav/groups'
 
 /** A law, decision or guideline that can be cited. Recorded once, cited from anywhere. */
 export const Authorities: CollectionConfig = {
@@ -9,6 +10,7 @@ export const Authorities: CollectionConfig = {
   access: signedInOnly({ shared: true }),
   defaultSort: 'citation',
   admin: {
+    group: navGroups.law,
     defaultColumns: ['citation', 'kind', 'title'],
     listSearchableFields: ['citation', 'shortName', 'title'],
     useAsTitle: 'citation',
@@ -43,6 +45,15 @@ export const Authorities: CollectionConfig = {
       admin: { defaultColumns: ['section', 'reminder'] },
       collection: 'provisions',
       label: 'Sections recorded',
+      on: 'authority',
+    },
+    {
+      name: 'compilations',
+      type: 'join',
+      admin: { defaultColumns: ['label', 'asAt'] },
+      collection: 'compilations',
+      defaultSort: '-asAt',
+      label: 'Compilations recorded',
       on: 'authority',
     },
     {

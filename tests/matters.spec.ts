@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { testPayload } from './helpers/payload'
-import { matterLabel } from '../src/views/records'
+import { matterLabel, matterName } from '../src/views/records'
 
 let payload: Payload
 let bodyId: number
@@ -95,8 +95,17 @@ describe('matters', () => {
     const second = await unnumbered('Another unnumbered complaint')
     expect(first.reference ?? null).toBeNull()
     expect(second.id).not.toBe(first.id)
-    expect(matterLabel(first)).toBe(`Matter #${first.id}`)
-    expect(matterLabel({ id: 1, reference: 'REQ-0001' })).toBe('REQ-0001')
+    expect(matterLabel(first)).toBe('Unnumbered complaint')
+    expect(matterName(first)).toBe('Unnumbered complaint')
+    expect(matterLabel({ reference: 'REQ-0001', title: 'A request' })).toBe('REQ-0001')
+    expect(matterName({ reference: 'REQ-0001', title: 'A request' })).toBe('REQ-0001 · A request')
+    // Our short name comes first, then the body's reference, then the title.
+    const named = { reference: 'REQ-0001', shortName: 'R1', title: 'A request' }
+    expect(matterLabel(named)).toBe('R1')
+    expect(matterName(named)).toBe('R1 · A request')
+    expect(
+      matterLabel({ reference: null, shortName: 'Background', title: 'Background notes' }),
+    ).toBe('Background')
     expect(matterLabel(null)).toBeNull()
   })
 })

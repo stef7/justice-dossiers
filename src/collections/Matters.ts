@@ -11,6 +11,7 @@ import { keepAllVersions } from './history'
 import { termField } from './Terms'
 import { peekCell } from '../peek/cell'
 import { dayFormat } from './dateDisplay'
+import { navGroups } from '../nav/groups'
 
 /** One proceeding with one body: a request, a review, a complaint, a submission. */
 export const Matters: CollectionConfig = {
@@ -18,19 +19,31 @@ export const Matters: CollectionConfig = {
   access: signedInOnly({ audience: true }),
   defaultSort: 'title',
   admin: {
-    defaultColumns: ['title', 'reference', 'kind', 'body'],
-    listSearchableFields: ['title', 'reference', 'otherReferences'],
+    group: navGroups.caseWork,
+    defaultColumns: ['title', 'case', 'shortName', 'reference', 'kind', 'body'],
+    listSearchableFields: ['title', 'shortName', 'reference', 'otherReferences'],
     useAsTitle: 'title',
   },
   fields: [
     audienceField,
+    {
+      name: 'shortName',
+      type: 'text',
+      label: 'Our short name',
+      maxLength: 30,
+      admin: {
+        description:
+          'Our short label, shown first in lists. Make it say at a glance which case and which matter, such as "Council FOI 1" or "Uni background", not "R1". Must be unique. If empty: lists show the reference instead; if no reference, the title.',
+      },
+      unique: true,
+    },
     {
       name: 'reference',
       type: 'text',
       maxLength: 40,
       admin: {
         description:
-          "The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none: the matter then shows as Matter #, then its number in this app, such as Matter #42.",
+          "The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none.",
       },
       unique: true,
     },

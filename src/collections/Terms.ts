@@ -29,6 +29,8 @@ export const Terms: CollectionConfig = {
   access: signedInOnly({ shared: true }),
   defaultSort: 'name',
   admin: {
+    // Listed under Admin at the top of the side menu (src/views/NavLinks), not among the records.
+    group: false,
     defaultColumns: ['name', 'list', 'meaning'],
     listSearchableFields: ['name', 'meaning'],
     useAsTitle: 'name',
@@ -78,25 +80,22 @@ export const Terms: CollectionConfig = {
 }
 
 /** A field that takes one term from one list, offering only that list's terms. */
-export const termField = (
-  name: string,
-  list: TermList,
-  description: string,
-): RelationshipField => ({
-  name,
-  type: 'relationship',
-  admin: { description },
-  filterOptions: (): Where => ({ list: { equals: list } }),
-  hasMany: false,
-  relationTo: 'terms',
-  validate: async (value, { req }) => {
-    if (value == null) return true
-    const id = relationId(value)
-    if (id === undefined) return 'No such term.'
-    const term = await req.payload
-      .findByID({ collection: 'terms', id, depth: 0, req })
-      .catch(() => undefined)
-    if (!term) return 'No such term.'
-    return term.list === list || `Must be a term from the ${list} list.`
-  },
-})
+export const termField = (name: string, list: TermList, description: string) =>
+  ({
+    name,
+    type: 'relationship',
+    admin: { description },
+    filterOptions: () => ({ list: { equals: list } }) satisfies Where,
+    hasMany: false,
+    relationTo: 'terms',
+    validate: async (value, { req }) => {
+      if (value == null) return true
+      const id = relationId(value)
+      if (id === undefined) return 'No such term.'
+      const term = await req.payload
+        .findByID({ collection: 'terms', id, depth: 0, req })
+        .catch(() => undefined)
+      if (!term) return 'No such term.'
+      return term.list === list || `Must be a term from the ${list} list.`
+    },
+  }) satisfies RelationshipField

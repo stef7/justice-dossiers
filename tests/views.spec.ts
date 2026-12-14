@@ -75,7 +75,7 @@ describe('deadline and timeline screens', () => {
       caseId: number,
       setBy: number,
       dueOn: string,
-      metBy?: number,
+      ending: { closedAs?: 'letPass'; metBy?: number; replacedBy?: number } = {},
     ) =>
       payload.create({
         collection: 'deadlines',
@@ -87,11 +87,15 @@ describe('deadline and timeline screens', () => {
           setBy,
           setOn: day('2020-01-02'),
           dueOn,
-          ...(metBy === undefined ? {} : { metBy }),
+          ...ending,
         },
       })
-    await deadline('Answered', firstMatter, mine, notice, day('2020-01-25'), reply)
-    await deadline('Late reply', firstMatter, mine, notice, day('2020-01-30'))
+    await deadline('Answered', firstMatter, mine, notice, day('2020-01-25'), { metBy: reply })
+    const late = await deadline('Late reply', firstMatter, mine, notice, day('2020-01-30'))
+    await deadline('Extended', firstMatter, mine, notice, day('2020-01-12'), {
+      replacedBy: late.id,
+    })
+    await deadline('Let go', firstMatter, mine, notice, day('2020-01-15'), { closedAs: 'letPass' })
     await deadline('Next step', secondMatter, mine, letter, day('2020-03-01'))
     await deadline('Other case', otherMatter, theirs, elsewhere, day('2020-02-01'))
     const trashed = await deadline('Trashed', secondMatter, mine, letter, day('2020-01-10'))
@@ -102,7 +106,7 @@ describe('deadline and timeline screens', () => {
     })
   })
 
-  it('lists every outstanding deadline in every case for an owner, soonest first', async () => {
+  it('lists every open deadline in every case for an owner, soonest first, leaving out replaced and closed ones', async () => {
     const list = await outstandingDeadlines(asUser(owner))
     expect(list.map((d) => d.summary)).toStrictEqual(['Late reply', 'Other case', 'Next step'])
     expect(list[0]).toMatchObject({
@@ -121,6 +125,11 @@ describe('deadline and timeline screens', () => {
     ])
   })
 
+  it('lists only the case picked in the case filter, when one is picked', async () => {
+    const list = await outstandingDeadlines(asUser(owner), theirs)
+    expect(list.map((d) => d.summary)).toStrictEqual(['Other case'])
+  })
+
   it("puts a case's sources and deadlines in date order, with each deadline's status", async () => {
     const timeline = await caseTimeline(asUser(owner), { caseId: mine, today: '2020-02-01' })
     expect(
@@ -128,6 +137,8 @@ describe('deadline and timeline screens', () => {
     ).toStrictEqual([
       'Notice',
       'Letter',
+      'Extended: replaced',
+      'Let go: letPass',
       'Reply',
       'Answered: met',
       'Late reply: overdue',

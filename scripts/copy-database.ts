@@ -15,7 +15,7 @@ const OWN = `name not like 'sqlite\\_%' escape '\\' and name not like '\\_cf\\_%
  * Tables sorted so that each comes after every table its rows point to. Rows can then be copied
  * one at a time without ever pointing at a row that isn't there yet.
  */
-export const parentsFirst = (parents: Map<string, string[]>): string[] => {
+export const parentsFirst = (parents: Map<string, string[]>) => {
   const sorted: string[] = []
   const visit = (table: string, path: string[]) => {
     if (sorted.includes(table)) return
@@ -29,11 +29,7 @@ export const parentsFirst = (parents: Map<string, string[]>): string[] => {
 }
 
 /** Copies `from` into `to`, which must be empty. Returns how many rows each table received. */
-export const copyDatabase = async (
-  query: Query,
-  from: string,
-  to: string,
-): Promise<Record<string, number>> => {
+export const copyDatabase = async (query: Query, from: string, to: string) => {
   const objects = await query(
     from,
     `select type, name, sql from sqlite_master where sql is not null and ${OWN} order by rowid`,
@@ -84,7 +80,7 @@ export const cloudflareQuery = async (
   account: string,
   token: string,
   onId: (id: string) => void,
-): Promise<Query> => {
+) => {
   const api = async (path: string, body?: object) => {
     const response = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${account}/d1/database${path}`,
@@ -103,10 +99,10 @@ export const cloudflareQuery = async (
     onId(uuid)
     ids.set(name, uuid)
   }
-  return async (database, sql, params = []) => {
+  return (async (database, sql, params = []) => {
     const id = ids.get(database)
     if (id === undefined) throw new Error(`No database named ${database}`)
     const [first] = queryResults.parse(await api(`/${id}/query`, { sql, params }))
     return first?.results ?? []
-  }
+  }) satisfies Query
 }

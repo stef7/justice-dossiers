@@ -1,0 +1,47 @@
+// The admin's typeface: Atkinson Hyperlegible Next, made for low-vision readers. The files and
+// their licence (SIL Open Font License 1.1) are in public/fonts. Both are variable fonts that
+// cover weights 200 to 800, so one file serves every weight.
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/AtkinsonHyperlegibleNext.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/AtkinsonHyperlegibleNext-Italic.woff2') format('woff2');
+}
+
+// Payload sets its fonts in the `payload-default` layer, so this plain rule wins.
+// System fonts follow, for the moment before the font file arrives.
+:root {
+  --font-body:
+    'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+}
+
+// The site's icon in the side menu's header and on the login screen.
+.brand-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--base) / 2);
+  font-size: calc(var(--base) * 1.5);
+  font-weight: 700;
+
+  img {
+    width: calc(var(--base) * 2.5);
+    height: calc(var(--base) * 2.5);
+  }
+}

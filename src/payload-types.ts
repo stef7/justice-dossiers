@@ -68,19 +68,21 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    users: User;
-    media: Media;
     cases: Case;
-    bodies: Body;
     matters: Matter;
-    people: Person;
     sources: Source;
     deadlines: Deadline;
+    media: Media;
+    people: Person;
+    bodies: Body;
     authorities: Authority;
+    compilations: Compilation;
     provisions: Provision;
     terms: Term;
+    users: User;
     'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
+    'payload-folders': FolderInterface;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -92,6 +94,11 @@ export interface Config {
     };
     authorities: {
       provisions: 'provisions';
+      compilations: 'compilations';
+      citedBySources: 'sources';
+      citedByMatters: 'matters';
+    };
+    compilations: {
       citedBySources: 'sources';
       citedByMatters: 'matters';
     };
@@ -99,21 +106,26 @@ export interface Config {
       citedBySources: 'sources';
       citedByMatters: 'matters';
     };
+    'payload-folders': {
+      documentsAndFolders: 'payload-folders' | 'media';
+    };
   };
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
     cases: CasesSelect<false> | CasesSelect<true>;
-    bodies: BodiesSelect<false> | BodiesSelect<true>;
     matters: MattersSelect<false> | MattersSelect<true>;
-    people: PeopleSelect<false> | PeopleSelect<true>;
     sources: SourcesSelect<false> | SourcesSelect<true>;
     deadlines: DeadlinesSelect<false> | DeadlinesSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
+    people: PeopleSelect<false> | PeopleSelect<true>;
+    bodies: BodiesSelect<false> | BodiesSelect<true>;
     authorities: AuthoritiesSelect<false> | AuthoritiesSelect<true>;
+    compilations: CompilationsSelect<false> | CompilationsSelect<true>;
     provisions: ProvisionsSelect<false> | ProvisionsSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -173,46 +185,6 @@ export interface PayloadMcpApiKeyAuthOperations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  /**
-   * Can see and edit every case, and decide who else can.
-   */
-  allCases?: boolean | null;
-  cases?:
-    | {
-        case: number | Case;
-        /**
-         * Can see records marked core in this case.
-         */
-        core?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cases".
  */
 export interface Case {
@@ -233,47 +205,6 @@ export interface Case {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  case?: (number | Case)[] | null;
-  /**
-   * Core: only people ticked as the case's core group can see this record.
-   */
-  audience?: ('everyone' | 'core') | null;
-  alt: string;
-  /**
-   * SHA-256 of the file, worked out by the app when the file is uploaded.
-   */
-  sha256?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "bodies".
- */
-export interface Body {
-  id: number;
-  name: string;
-  kind: 'agency' | 'regulator' | 'tribunal' | 'publisher' | 'charity' | 'related-entity' | 'other';
-  shortName?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "matters".
  */
 export interface Matter {
@@ -284,7 +215,11 @@ export interface Matter {
    */
   audience?: ('everyone' | 'core') | null;
   /**
-   * The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none: the matter then shows as Matter #, then its number in this app, such as Matter #42.
+   * Our short label, shown first in lists. Make it say at a glance which case and which matter, such as "Council FOI 1" or "Uni background", not "R1". Must be unique. If empty: lists show the reference instead; if no reference, the title.
+   */
+  shortName?: string | null;
+  /**
+   * The body's own reference for this matter, exactly as it writes it. Leave empty if it gave none.
    */
   reference?: string | null;
   /**
@@ -324,9 +259,26 @@ export interface Matter {
          * The recorded section the pinpoint names, if it is recorded.
          */
         provision?: (number | null) | Provision;
+        /**
+         * The compilation (or version) relied on, if it matters which one.
+         */
+        compilation?: (number | null) | Compilation;
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bodies".
+ */
+export interface Body {
+  id: number;
+  name: string;
+  kind: 'agency' | 'regulator' | 'tribunal' | 'publisher' | 'charity' | 'related-entity' | 'other';
+  shortName?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -367,6 +319,11 @@ export interface Authority {
   note?: string | null;
   provisions?: {
     docs?: (number | Provision)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  compilations?: {
+    docs?: (number | Compilation)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
@@ -611,6 +568,10 @@ export interface Source {
          * The recorded section the pinpoint names, if it is recorded.
          */
         provision?: (number | null) | Provision;
+        /**
+         * The compilation (or version) relied on, if it matters which one.
+         */
+        compilation?: (number | null) | Compilation;
         id?: string | null;
       }[]
     | null;
@@ -642,6 +603,99 @@ export interface Person {
    */
   role?: string | null;
   body?: (number | null) | Body;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  case?: (number | Case)[] | null;
+  /**
+   * Core: only people ticked as the case's core group can see this record.
+   */
+  audience?: ('everyone' | 'core') | null;
+  alt: string;
+  /**
+   * SHA-256 of the file, worked out by the app when the file is uploaded.
+   */
+  sha256?: string | null;
+  _objectKey?: string | null;
+  folder?: (number | null) | FolderInterface;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-folders".
+ */
+export interface FolderInterface {
+  id: number;
+  name: string;
+  folder?: (number | null) | FolderInterface;
+  documentsAndFolders?: {
+    docs?: (
+      | {
+          relationTo?: 'payload-folders';
+          value: number | FolderInterface;
+        }
+      | {
+          relationTo?: 'media';
+          value: number | Media;
+        }
+    )[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  folderType?: 'media'[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Compilations (or authorised versions) of Acts and other authorities, each with its own link.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "compilations".
+ */
+export interface Compilation {
+  id: number;
+  /**
+   * The Act, rules or other authority this is a compilation of.
+   */
+  authority: number | Authority;
+  /**
+   * How the register names it, such as "Compilation No. 12", "Version 034" or "March 2026".
+   */
+  label: string;
+  /**
+   * The day this compilation is in force from.
+   */
+  asAt: string;
+  /**
+   * This compilation on the official register.
+   */
+  url: string;
+  citedBySources?: {
+    docs?: (number | Source)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  citedByMatters?: {
+    docs?: (number | Matter)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -688,9 +742,17 @@ export interface Deadline {
   derived?: boolean | null;
   dueOn: string;
   /**
-   * The source that met it. Empty means it is still outstanding.
+   * The source that met it. A deadline with none of Met by, Replaced by or Closed without being met is still outstanding.
    */
   metBy?: (number | null) | Source;
+  /**
+   * The later deadline that replaced this one, such as an extension or a new date.
+   */
+  replacedBy?: (number | null) | Deadline;
+  /**
+   * For a deadline that ended without being met: an option you chose not to take, or one that something else made moot.
+   */
+  closedAs?: ('letPass' | 'noLongerApplies') | null;
   /**
    * The rule that sets the deadline, such as "s 15(5)", and any other authority it cites.
    */
@@ -705,6 +767,10 @@ export interface Deadline {
          * The recorded section the pinpoint names, if it is recorded.
          */
         provision?: (number | null) | Provision;
+        /**
+         * The compilation (or version) relied on, if it matters which one.
+         */
+        compilation?: (number | null) | Compilation;
         id?: string | null;
       }[]
     | null;
@@ -713,7 +779,47 @@ export interface Deadline {
   deletedAt?: string | null;
 }
 /**
- * API keys control which collections, resources, tools, and prompts MCP clients can access
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  /**
+   * Can see and edit every case, and decide who else can.
+   */
+  allCases?: boolean | null;
+  cases?:
+    | {
+        case: number | Case;
+        /**
+         * Can see records marked core in this case.
+         */
+        core?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
+ * Keys that let an assistant, such as Claude through the connector, read and write records as you. The ticks on each key decide what it may do.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-mcp-api-keys".
@@ -771,6 +877,20 @@ export interface PayloadMcpApiKey {
     create?: boolean | null;
     /**
      * Allow clients to update cases.
+     */
+    update?: boolean | null;
+  };
+  compilations?: {
+    /**
+     * Allow clients to find compilations.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create compilations.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update compilations.
      */
     update?: boolean | null;
   };
@@ -881,6 +1001,22 @@ export interface PayloadMcpApiKey {
      * Get a link to upload one file of up to 52428800 bytes straight into the app, for a file you can reach from a code sandbox or terminal. Work out its size and SHA-256 first. Send it with the returned curl command (a PUT of the raw bytes) within 15 minutes; the reply gives the stored file's id, for a source's file field. If the file is already stored, you get its id instead of a link.
      */
     requestUpload?: boolean | null;
+    /**
+     * What the Upcoming screen shows: every deadline not yet met, in rows for whose move it is (you or them) and columns for how soon it falls due (overdue, next 14 days, later). Days are Melbourne days.
+     */
+    viewUpcoming?: boolean | null;
+    /**
+     * What the Missing originals screen shows: every source whose original document is not stored yet, oldest first, and how many originals are stored.
+     */
+    viewMissingOriginals?: boolean | null;
+    /**
+     * What the Missing links screen shows: names and section numbers in sources’ text and summaries that could not be linked to one record, each with what would fix it.
+     */
+    viewMissingLinks?: boolean | null;
+    /**
+     * What the Timeline screen shows: one case’s sources, and its deadlines on the day they fall due, in date order, optionally for one matter.
+     */
+    viewTimeline?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -915,28 +1051,12 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'users';
-        value: number | User;
-      } | null)
-    | ({
-        relationTo: 'media';
-        value: number | Media;
-      } | null)
-    | ({
         relationTo: 'cases';
         value: number | Case;
       } | null)
     | ({
-        relationTo: 'bodies';
-        value: number | Body;
-      } | null)
-    | ({
         relationTo: 'matters';
         value: number | Matter;
-      } | null)
-    | ({
-        relationTo: 'people';
-        value: number | Person;
       } | null)
     | ({
         relationTo: 'sources';
@@ -947,8 +1067,24 @@ export interface PayloadLockedDocument {
         value: number | Deadline;
       } | null)
     | ({
+        relationTo: 'media';
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'people';
+        value: number | Person;
+      } | null)
+    | ({
+        relationTo: 'bodies';
+        value: number | Body;
+      } | null)
+    | ({
         relationTo: 'authorities';
         value: number | Authority;
+      } | null)
+    | ({
+        relationTo: 'compilations';
+        value: number | Compilation;
       } | null)
     | ({
         relationTo: 'provisions';
@@ -959,8 +1095,16 @@ export interface PayloadLockedDocument {
         value: number | Term;
       } | null)
     | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null)
+    | ({
         relationTo: 'payload-mcp-api-keys';
         value: number | PayloadMcpApiKey;
+      } | null)
+    | ({
+        relationTo: 'payload-folders';
+        value: number | FolderInterface;
       } | null);
   globalSlug?: string | null;
   user:
@@ -1056,75 +1200,24 @@ export interface PayloadQueryPreset {
     | null;
   groupBy?: string | null;
   relatedCollection:
-    | 'users'
-    | 'media'
     | 'cases'
-    | 'bodies'
     | 'matters'
-    | 'people'
     | 'sources'
     | 'deadlines'
+    | 'media'
+    | 'people'
+    | 'bodies'
     | 'authorities'
+    | 'compilations'
     | 'provisions'
-    | 'terms';
+    | 'terms'
+    | 'users';
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
    */
   isTemp?: boolean | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
- */
-export interface UsersSelect<T extends boolean = true> {
-  allCases?: T;
-  cases?:
-    | T
-    | {
-        case?: T;
-        core?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  case?: T;
-  audience?: T;
-  alt?: T;
-  sha256?: T;
-  _objectKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1141,23 +1234,12 @@ export interface CasesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "bodies_select".
- */
-export interface BodiesSelect<T extends boolean = true> {
-  name?: T;
-  kind?: T;
-  shortName?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "matters_select".
  */
 export interface MattersSelect<T extends boolean = true> {
   case?: T;
   audience?: T;
+  shortName?: T;
   reference?: T;
   otherReferences?: T;
   title?: T;
@@ -1173,23 +1255,9 @@ export interface MattersSelect<T extends boolean = true> {
         authority?: T;
         pinpoint?: T;
         provision?: T;
+        compilation?: T;
         id?: T;
       };
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "people_select".
- */
-export interface PeopleSelect<T extends boolean = true> {
-  case?: T;
-  audience?: T;
-  name?: T;
-  aliases?: T;
-  role?: T;
-  body?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -1233,6 +1301,7 @@ export interface SourcesSelect<T extends boolean = true> {
         authority?: T;
         pinpoint?: T;
         provision?: T;
+        compilation?: T;
         id?: T;
       };
   updatedAt?: T;
@@ -1254,14 +1323,66 @@ export interface DeadlinesSelect<T extends boolean = true> {
   derived?: T;
   dueOn?: T;
   metBy?: T;
+  replacedBy?: T;
+  closedAs?: T;
   citations?:
     | T
     | {
         authority?: T;
         pinpoint?: T;
         provision?: T;
+        compilation?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  case?: T;
+  audience?: T;
+  alt?: T;
+  sha256?: T;
+  _objectKey?: T;
+  folder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people_select".
+ */
+export interface PeopleSelect<T extends boolean = true> {
+  case?: T;
+  audience?: T;
+  name?: T;
+  aliases?: T;
+  role?: T;
+  body?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "bodies_select".
+ */
+export interface BodiesSelect<T extends boolean = true> {
+  name?: T;
+  kind?: T;
+  shortName?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -1278,6 +1399,22 @@ export interface AuthoritiesSelect<T extends boolean = true> {
   url?: T;
   note?: T;
   provisions?: T;
+  compilations?: T;
+  citedBySources?: T;
+  citedByMatters?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "compilations_select".
+ */
+export interface CompilationsSelect<T extends boolean = true> {
+  authority?: T;
+  label?: T;
+  asAt?: T;
+  url?: T;
   citedBySources?: T;
   citedByMatters?: T;
   updatedAt?: T;
@@ -1321,6 +1458,37 @@ export interface TermsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  allCases?: T;
+  cases?:
+    | T
+    | {
+        case?: T;
+        core?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-mcp-api-keys_select".
  */
 export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
@@ -1342,6 +1510,13 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         update?: T;
       };
   cases?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  compilations?:
     | T
     | {
         find?: T;
@@ -1402,6 +1577,10 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         findHistory?: T;
         attachFile?: T;
         requestUpload?: T;
+        viewUpcoming?: T;
+        viewMissingOriginals?: T;
+        viewMissingLinks?: T;
+        viewTimeline?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -1417,6 +1596,18 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-folders_select".
+ */
+export interface PayloadFoldersSelect<T extends boolean = true> {
+  name?: T;
+  folder?: T;
+  documentsAndFolders?: T;
+  folderType?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

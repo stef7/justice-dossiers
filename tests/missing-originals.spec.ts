@@ -8,6 +8,7 @@ import { testPayload } from './helpers/payload'
 let payload: Payload
 let owner: object
 let collaborator: object
+let theirCase: number
 
 const asUser = (user: object) => ({ payload, user: { ...user, collection: 'users' } }) as never
 const titles = async (user: object) => (await missingOriginals(asUser(user))).map((s) => s.title)
@@ -30,6 +31,7 @@ describe('missing originals', () => {
     const mine = (await payload.create({ collection: 'cases', data: { name: 'Missing mine' } })).id
     const theirs = (await payload.create({ collection: 'cases', data: { name: 'Missing theirs' } }))
       .id
+    theirCase = theirs
     collaborator = await payload.create({
       collection: 'users',
       data: {
@@ -124,6 +126,12 @@ describe('missing originals', () => {
     const list = await titles(collaborator)
     expect(list).toContain('Early email')
     expect(list).not.toContain('In another case')
+  })
+
+  it('shows only the case picked in the case filter, when one is picked', async () => {
+    const list = (await missingOriginals(asUser(owner), theirCase)).map((s) => s.title)
+    expect(list).toContain('In another case')
+    expect(list).not.toContain('Early email')
   })
 
   it('counts sources that should have an original, and recorded calls or meetings', async () => {

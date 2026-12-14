@@ -15,6 +15,7 @@ import { isOwner } from './access/owner'
 import { signedIn } from './access/signedIn'
 import { Authorities } from './collections/Authorities'
 import { Bodies } from './collections/Bodies'
+import { Compilations } from './collections/Compilations'
 import { Cases } from './collections/Cases'
 import { Deadlines } from './collections/Deadlines'
 import { Matters } from './collections/Matters'
@@ -27,24 +28,29 @@ import { Users } from './collections/Users'
 import { accessAuth } from './connector/accessAuth'
 import { attachFileTool } from './connector/attachFile'
 import { historyTool } from './connector/history'
+import { viewTools } from './connector/views'
 import { recordTypes } from './connector/recordTypes'
 import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
 import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
+import { clearableCaseSelector } from './nav/clearableCaseSelector'
 import { dateAndTimeFormat } from './collections/dateDisplay'
+import { ADMIN_META } from './brand/meta'
+import { ADMIN_VIEWS } from './views/adminViews'
+import { caseListColumn, withCaseColumn } from './lists/caseColumn'
 
 /**
  * Every list can be grouped by any of its columns (Payload's beta Group by control) and saved as a
  * named view (a query preset), unless the collection's own config turns either off.
  */
-const listDefaults = (collection: CollectionConfig): CollectionConfig => ({
+const listDefaults = (collection: CollectionConfig) => ({
   enableQueryPresets: true,
   ...collection,
-  admin: { groupBy: true, ...collection.admin },
+  admin: { groupBy: true, ...withCaseColumn(collection.admin) },
 })
 
-/** Only an owner may set this field. */
+/** Only an owner may set this field, or use the folders. */
 const ownerField = ({ req }: { req: { user: Parameters<typeof isOwner>[0] } }) => isOwner(req.user)
 
 // Next bundles this file for Workers too. import.meta.url is known to survive that bundling;
@@ -115,44 +121,54 @@ export default buildConfig({
   admin: {
     // Short dates, so a date column stays on one line.
     dateFormat: dateAndTimeFormat,
+    // The app's own name and icon, in place of Payload's.
+    meta: ADMIN_META,
     components: {
+      graphics: { Icon: '/brand/Graphics#Icon', Logo: '/brand/Graphics#Logo' },
       // The screens made for reading a case, beside the record types.
       beforeNavLinks: ['/views/NavLinks#NavLinks'],
-      // Column widths for the list screens.
-      providers: ['/lists/ListStyles#ListStyles'],
-      views: {
-        deadlines: { Component: '/views/DeadlinesView#DeadlinesView', path: '/deadlines' },
-        find: { Component: '/views/FindView#FindView', path: '/find' },
-        timeline: { Component: '/views/TimelineView#TimelineView', path: '/timeline' },
-        missingOriginals: {
-          Component: '/views/MissingOriginalsView#MissingOriginalsView',
-          path: '/missing-originals',
-        },
-        mentionsNotLinked: {
-          Component: '/views/UnplacedMentionsView#UnplacedMentionsView',
-          path: '/mentions-not-linked',
-        },
-      },
+      // Log out ends the Cloudflare Access session (see the component).
+      logout: { Button: '/auth/AccessLogout#AccessLogout' },
+      // Column widths for the list screens, then the typeface and icon styles.
+      providers: ['/lists/ListStyles#ListStyles', '/brand/BrandStyles#BrandStyles'],
+      views: ADMIN_VIEWS,
     },
     user: Users.slug,
     importMap: {
       baseDir: path.resolve(dirname),
     },
   },
+  // In side menu order: each heading (src/nav/groups) takes the place of its first collection.
   collections: [
-    Users,
-    Media,
     Cases,
-    Bodies,
     Matters,
-    People,
     Sources,
     Deadlines,
+    Media,
+    People,
+    Bodies,
     Authorities,
+    Compilations,
     Provisions,
     Terms,
+    Users,
   ].map((collection) => listDefaults(collection)),
   editor: lexicalEditor(),
+  // An empty cell in a list shows a dash, not Payload's "<No Reference>" and the like.
+  i18n: { translations: { en: { general: { noLabel: '–' } } } },
+  // Folders for files. Folders are not tied to cases yet, so their names could say something about
+  // a case another person can't see: only an owner sees or makes them, until folders follow cases.
+  folders: {
+    // Only Media has folders, and its list has its own folder view, so the menu needs no
+    // separate "Browse by Folder" screen.
+    browseByFolder: false,
+    collectionOverrides: [
+      ({ collection }) => ({
+        ...collection,
+        access: { create: ownerField, delete: ownerField, read: ownerField, update: ownerField },
+      }),
+    ],
+  },
   // Saved views. Each one says who can see and change it (only me, everyone or chosen people);
   // a view only stores filters, columns and grouping, so the records it lists stay behind their own access.
   queryPresets: {
@@ -180,15 +196,26 @@ export default buildConfig({
     multiTenantPlugin<Config>({
       // Deleting a case for good must not silently delete everything in it.
       cleanupAfterTenantDelete: false,
+      // The plugin's own wording says "tenant"; here a tenant is a case.
+      i18n: {
+        translations: {
+          en: {
+            'assign-tenant-button-label': 'Move to another case',
+            'assign-tenant-modal-title': 'Move "{{title}}" to another case',
+            'field-assignedTenant-label': 'Case',
+            'nav-tenantSelector-label': 'Filter by case',
+          },
+        },
+      },
       collections: {
-        deadlines: {},
-        matters: {},
+        deadlines: { tenantFieldOverrides: { admin: caseListColumn } },
+        matters: { tenantFieldOverrides: { admin: caseListColumn } },
         // A file can be used by several cases, such as an Act as it stood on a
         // given date, so it is uploaded once and belongs to one or more cases.
-        media: { tenantFieldOverrides: { hasMany: true, label: 'Cases' } },
+        media: { tenantFieldOverrides: { admin: caseListColumn, hasMany: true, label: 'Cases' } },
         // One person can turn up in several cases, but is shown only in those listed.
-        people: { tenantFieldOverrides: { hasMany: true, label: 'Cases' } },
-        sources: {},
+        people: { tenantFieldOverrides: { admin: caseListColumn, hasMany: true, label: 'Cases' } },
+        sources: { tenantFieldOverrides: { admin: caseListColumn } },
       },
       tenantField: { name: 'case', label: 'Case' },
       tenantsArrayField: {
@@ -209,6 +236,7 @@ export default buildConfig({
       tenantsSlug: 'cases',
       userHasAccessToAllTenants: isOwner,
     }),
+    clearableCaseSelector,
     // The connector: an AI assistant reads and writes records through the same
     // validation and access rules as the admin screen. It can never delete.
     mcpPlugin({
@@ -223,8 +251,19 @@ export default buildConfig({
         // bytes, which the plugin's create tool cannot carry: attachFile stores small ones.
         media: { enabled: { create: false, delete: false, find: true, update: true } },
       },
-      mcp: { tools: [historyTool, attachFileTool, requestUploadTool] },
+      mcp: { tools: [historyTool, attachFileTool, requestUploadTool, ...viewTools] },
       overrideAuth: accessAuth(),
+      // Keys are named for what they do here, and listed under Admin (src/views/NavLinks).
+      overrideApiKeyCollection: (collection) => ({
+        ...collection,
+        admin: {
+          ...collection.admin,
+          description:
+            'Keys that let an assistant, such as Claude through the connector, read and write records as you. The ticks on each key decide what it may do.',
+          group: false,
+        },
+        labels: { plural: 'API keys', singular: 'API key' },
+      }),
     }),
     r2Storage({
       bucket: cloudflare.env.R2,
@@ -234,7 +273,7 @@ export default buildConfig({
 })
 
 // Adapted from https://github.com/opennextjs/opennextjs-cloudflare/blob/d00b3a13e42e65aad76fba41774815726422cc39/packages/cloudflare/src/api/cloudflare-context.ts#L328C36-L328C46
-async function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
+async function getCloudflareContextFromWrangler() {
   return import(/* webpackIgnore: true */ '__wrangler'.replaceAll('_', '')).then<CloudflareContext>(
     ({ getPlatformProxy }) =>
       // Typed, this call fails the type check: wrangler's ExecutionContext lacks the

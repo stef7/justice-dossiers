@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import config from '@/payload.config'
 
 import { peek } from '@/peek/peek'
-import type { PeekFact, PeekRef } from '@/peek/shape'
+import type { PeekFact } from '@/peek/shape'
 
 import { testPayload } from './helpers/payload'
 
@@ -48,7 +48,7 @@ const user = async (email: string, cases: { case: number; core?: boolean }[]) =>
     data: { email, password: 'a-long-test-password', cases },
   })
 
-const refsIn = (facts: PeekFact[], label: string): PeekRef[] => {
+const refsIn = (facts: PeekFact[], label: string) => {
   const fact = facts.find((item) => item.label === label)
   return fact && 'refs' in fact ? fact.refs : []
 }

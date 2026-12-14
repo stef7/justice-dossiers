@@ -11,6 +11,7 @@ export type PeekViewer = { payload: Payload; user: PayloadRequest['user'] }
  * The peek at one record, or nothing if there is no such record or the viewer may not read it.
  * The two look the same, so a peek never tells anyone that a hidden record exists.
  */
+// oxlint-disable-next-line local/no-explicit-return-type -- the peek endpoint sends this to the browser, which reads it as a Peek
 export const peek = async (
   { payload, user }: PeekViewer,
   type: unknown,

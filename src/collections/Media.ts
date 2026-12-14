@@ -8,6 +8,7 @@ import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { sha256Hex } from '../files/sha256'
 import type { Media as MediaDoc } from '../payload-types'
+import { navGroups } from '../nav/groups'
 
 /**
  * Work out the file's SHA-256 from the file itself whenever one is uploaded.
@@ -43,12 +44,18 @@ const notUploadedBefore: TextFieldSingleValidation = async (value, { id, req }) 
 
 export const Media: CollectionConfig = {
   slug: 'media',
+  // "Media" reads like press coverage beside sources, and "Files" like case files: these are
+  // the documents, emails and recordings uploaded here.
+  labels: { plural: 'Uploads', singular: 'Upload' },
   // Private by default. Which cases a file belongs to is added by the case plugin.
   access: signedInOnly({ audience: true }),
   admin: {
-    defaultColumns: ['filename', 'alt', 'sha256'],
+    group: navGroups.caseWork,
+    defaultColumns: ['filename', 'case', 'alt', 'sha256'],
     listSearchableFields: ['filename', 'alt', 'sha256'],
   },
+  // Files can be sorted into folders (Payload's beta folders). Only an owner sees the folders.
+  folders: true,
   fields: [
     audienceField,
     {

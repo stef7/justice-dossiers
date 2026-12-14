@@ -4,7 +4,7 @@ import type { Payload } from 'payload'
 
 import { REST_GET, REST_POST, REST_PUT } from '@payloadcms/next/routes'
 import { coerceArgs } from '../node_modules/@payloadcms/plugin-mcp/dist/utils/coerceArgs.js'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { maxAttachBytes } from '@/connector/attachFile'
 import config from '@/payload.config'
@@ -45,10 +45,13 @@ const call = async (method: string, params: object, apiKey: string | null = key)
 
 const hashOf = (content: string) => createHash('sha256').update(content).digest('hex')
 const tool = async (name: string, args: object) => call('tools/call', { arguments: args, name })
-const text = (result: Awaited<ReturnType<typeof call>>): string =>
+const text = (result: Awaited<ReturnType<typeof call>>) =>
   result.body?.result?.content?.[0]?.text ?? JSON.stringify(result.body)
 /** A tool's answer, read as the JSON it holds. */
-const answer = (result: Awaited<ReturnType<typeof call>>): unknown => JSON.parse(text(result))
+const answer = (result: Awaited<ReturnType<typeof call>>) => {
+  const parsed: unknown = JSON.parse(text(result))
+  return parsed
+}
 const tools = async () => (await call('tools/list', {})).body?.result?.tools ?? []
 type History = { total: number; versions: { version: { shortName?: string } }[] }
 type Stored = { id: number; sha256: string }
@@ -90,12 +93,20 @@ describe('connector', () => {
       expect.arrayContaining(['findBodies', 'createBodies', 'updateBodies']),
     )
     expect(names).toContain('findHistory')
+    expect(names).toStrictEqual(
+      expect.arrayContaining([
+        'viewMissingLinks',
+        'viewMissingOriginals',
+        'viewTimeline',
+        'viewUpcoming',
+      ]),
+    )
     expect(names.filter((name) => /delete/iu.test(name))).toStrictEqual([])
   })
 
   it('marks finding tools read-only and creating or updating tools as writes', async () => {
     const hints = Object.fromEntries((await tools()).map((t) => [t.name, t.annotations]))
-    for (const name of ['findBodies', 'findHistory']) {
+    for (const name of ['findBodies', 'findHistory', 'viewUpcoming', 'viewTimeline']) {
       expect(hints[name]).toMatchObject({ destructiveHint: false, readOnlyHint: true })
     }
     for (const name of ['createBodies', 'updateBodies']) {
@@ -259,6 +270,106 @@ describe('connector', () => {
     )
     expect(response.status).toBe(403)
   })
+  describe('overview screens', () => {
+    let caseId: number
+    let matterId: number
+    let deadlineId: number
+    let sourceId: number
+
+    beforeAll(async () => {
+      const body = await payload.create({
+        collection: 'bodies',
+        data: { kind: 'agency', name: 'Connector Views Agency' },
+      })
+      caseId = (await payload.create({ collection: 'cases', data: { name: 'Connector views' } })).id
+      matterId = (
+        await payload.create({
+          collection: 'matters',
+          data: { body: body.id, case: caseId, kind: 'request', reference: 'CON-VIEW', title: 'X' },
+        })
+      ).id
+      const source = await payload.create({
+        collection: 'sources',
+        data: {
+          case: caseId,
+          channel: 'email',
+          direction: 'received',
+          matter: [matterId],
+          occurredAt: '2020-01-02T03:04:00.000Z',
+          text: 'Refused under s 47F.',
+          title: 'Connector views letter',
+        },
+      })
+      const deadline = await payload.create({
+        collection: 'deadlines',
+        data: {
+          case: caseId,
+          dueOn: '2020-01-30T00:00:00.000Z',
+          matter: [matterId],
+          owedBy: { relationTo: 'bodies', value: body.id },
+          setBy: source.id,
+          setOn: '2020-01-02T00:00:00.000Z',
+          summary: 'Connector views decision due',
+        },
+      })
+      deadlineId = deadline.id
+      sourceId = source.id
+    })
+
+    // The test files share one database: other screens' tests expect no stray outstanding deadline.
+    afterAll(async () => {
+      await payload.update({ collection: 'deadlines', data: { metBy: sourceId }, id: deadlineId })
+    })
+
+    type Board = {
+      rows: { columns: { count: number; deadlines: { summary: string }[] }[]; heading: string }[]
+    }
+
+    it('shows the Upcoming board, with an overdue deadline waiting on them', async () => {
+      const board = answer(await tool('viewUpcoming', { case: caseId })) as Board
+      const [you, them] = board.rows
+      expect(you?.heading).toBe('Waiting on you')
+      expect(you?.columns.map((c) => c.count)).toStrictEqual([0, 0, 0])
+      expect(them?.heading).toBe('Waiting on them')
+      expect(them?.columns[0]?.deadlines.map((d) => d.summary)).toStrictEqual([
+        'Connector views decision due',
+      ])
+    })
+
+    it('shows the sources missing an original, and how many are stored', async () => {
+      const missing = answer(await tool('viewMissingOriginals', { case: caseId })) as {
+        missing: { title: string }[]
+        stored: number
+        total: number
+      }
+      expect(missing.missing.map((s) => s.title)).toStrictEqual(['Connector views letter'])
+      expect([missing.stored, missing.total]).toStrictEqual([0, 1])
+    })
+
+    it('shows the mentions that are not linked, with what would fix them', async () => {
+      const links = answer(await tool('viewMissingLinks', { case: caseId })) as {
+        mentions: { fix: string; words: string }[]
+      }
+      expect(links.mentions).toStrictEqual([
+        expect.objectContaining({ fix: expect.stringMatching(/Cite the Act/u), words: 's 47F' }),
+      ])
+    })
+
+    it('shows a case timeline in date order', async () => {
+      const timeline = answer(await tool('viewTimeline', { case: caseId, matter: matterId })) as {
+        entries: { kind: string; matter?: { name: string } }[]
+      }
+      expect(timeline.entries.map((e) => e.kind)).toStrictEqual(['source', 'deadline'])
+      expect(timeline.entries[0]?.matter?.name).toBe('CON-VIEW · X')
+    })
+
+    it('says so when a case is not one the key can see', async () => {
+      const result = await tool('viewUpcoming', { case: 999_999 })
+      expect(result.body?.result?.isError).toBe(true)
+      expect(text(result)).toMatch(/No case 999999/u)
+    })
+  })
+
   describe('files', () => {
     let caseId: number
     const attach = async (content: string, extra: object = {}) =>

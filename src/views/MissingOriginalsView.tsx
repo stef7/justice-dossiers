@@ -8,7 +8,7 @@ import { matterLabel, missingOriginals, sourcesWithOriginals } from './records'
 import type { MissingOriginal, Viewer } from './records'
 import { PeekLink } from '../peek/PeekLink'
 import { casePeek, matterPeek } from './peekRefs'
-import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
+import { adminPath, CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame'
 
 /** How far along the uploading is, as a sentence and a bar. */
 const Progress = ({ missing, total }: { missing: number; total: number }) => {
@@ -28,26 +28,35 @@ const Progress = ({ missing, total }: { missing: number; total: number }) => {
   )
 }
 
-/** One source still missing its original, with a link to add the file. */
-const MissingRow = ({ source, viewer }: { source: MissingOriginal; viewer: Viewer }) => (
+/** One source still missing its original: when, case (with no case picked), matter, the source, a link to add the file. */
+const MissingRow = ({
+  allCases,
+  source,
+  viewer,
+}: {
+  allCases: boolean
+  source: MissingOriginal
+  viewer: Viewer
+}) => (
   <tr>
     <td className="dossier-view__nowrap">{formatWhen(source.when)}</td>
-    <td>
-      <PeekLink to={{ id: source.id, label: source.title, type: 'sources' }} />
+    {allCases ? <td>{source.case ? <PeekLink to={casePeek(source.case)} /> : null}</td> : null}
+    <td className="dossier-view__matter">
       {source.matter && source.case ? (
-        <div className="dossier-view__muted">
-          <PeekLink
-            href={adminPath(viewer, `/timeline?case=${source.case.id}&matter=${source.matter.id}`)}
-            to={matterPeek(source.matter)}
-          >
-            {matterLabel(source.matter)}
-          </PeekLink>{' '}
-          {source.matter.title}
-        </div>
+        <PeekLink
+          href={adminPath(viewer, `/timeline?case=${source.case.id}&matter=${source.matter.id}`)}
+          to={matterPeek(source.matter)}
+        >
+          {matterLabel(source.matter)}
+        </PeekLink>
       ) : null}
     </td>
-    <td>{source.channel ? channels[source.channel].label : null}</td>
-    <td>{source.case ? <PeekLink to={casePeek(source.case)} /> : null}</td>
+    <td className="dossier-view__item">
+      <PeekLink to={{ id: source.id, label: source.title, type: 'sources' }} />
+    </td>
+    <td className="dossier-view__nowrap">
+      {source.channel ? channels[source.channel].label : null}
+    </td>
     <td>
       <Link
         className="dossier-view__action"
@@ -65,39 +74,44 @@ const MissingRow = ({ source, viewer }: { source: MissingOriginal; viewer: Viewe
  */
 export const MissingOriginalsView = async (props: AdminViewServerProps) => {
   const viewer = viewerOf(props)
+  const picked = await pickedCase(props, viewer)
   const [sources, total] = await Promise.all([
-    missingOriginals(viewer),
-    sourcesWithOriginals(viewer),
+    missingOriginals(viewer, picked?.id),
+    sourcesWithOriginals(viewer, picked?.id),
   ])
   return (
     <ViewFrame props={props} title="Missing originals">
+      <CaseScope picked={picked} />
       <p className="dossier-view__muted">
-        Sources in your cases with no stored original, oldest first. Calls and meetings aren’t
-        listed, as many have only notes. A recording you attach to one counts as its original.
+        Sources with no stored original, oldest first. Calls and meetings aren’t listed, as many
+        have only notes. A recording you attach to one counts as its original.
       </p>
       {sources.length === 0 ? (
         <p>{total ? `All ${total} originals are stored.` : 'No sources yet.'}</p>
       ) : (
         <>
           <Progress missing={sources.length} total={total} />
-          <table className="dossier-view__missing">
-            <thead>
-              <tr>
-                <th>When</th>
-                <th>Source</th>
-                <th>Channel</th>
-                <th>Case</th>
-                <th>
-                  <span className="dossier-view__visually-hidden">Action</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {sources.map((source) => (
-                <MissingRow key={source.id} source={source} viewer={viewer} />
-              ))}
-            </tbody>
-          </table>
+          <div className="dossier-view__scroll">
+            <table className="dossier-view__missing">
+              <thead>
+                <tr>
+                  <th>When</th>
+                  {picked ? null : <th>Case</th>}
+                  <th>Matter</th>
+                  <th>Source</th>
+                  <th>Channel</th>
+                  <th>
+                    <span className="dossier-view__visually-hidden">Action</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sources.map((source) => (
+                  <MissingRow allCases={!picked} key={source.id} source={source} viewer={viewer} />
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </ViewFrame>

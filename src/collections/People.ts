@@ -4,6 +4,7 @@ import { audienceField } from '../access/audience'
 import { signedInOnly } from '../access/signedIn'
 import { keepAllVersions } from './history'
 import { peekCell } from '../peek/cell'
+import { navGroups } from '../nav/groups'
 
 /**
  * A named person who sends, receives or is copied into sources. People belong to
@@ -15,7 +16,8 @@ export const People: CollectionConfig = {
   access: signedInOnly({ audience: true }),
   defaultSort: 'name',
   admin: {
-    defaultColumns: ['name', 'role', 'body'],
+    group: navGroups.parties,
+    defaultColumns: ['name', 'case', 'role', 'body'],
     listSearchableFields: ['name', 'aliases'],
     useAsTitle: 'name',
   },
