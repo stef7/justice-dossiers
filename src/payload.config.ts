@@ -31,6 +31,7 @@ import { connectorCollections, serverOptions } from './connector/descriptions'
 import { historyTool } from './connector/history'
 import { viewTools } from './connector/views'
 import { requestUploadTool } from './connector/requestUpload'
+import { serveSkills } from './connector/skills'
 import type { Config } from './payload-types'
 import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
@@ -243,6 +244,8 @@ export default buildConfig({
       collections: connectorCollections,
       mcp: {
         serverOptions,
+        // Skills the connector serves alongside its tools, such as how to load a case.
+        setupServer: serveSkills,
         tools: [historyTool, attachFileTool, requestUploadTool, ...viewTools],
       },
       overrideAuth: accessAuth(),

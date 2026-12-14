@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import type { Payload } from 'payload'
 
@@ -7,6 +9,7 @@ import { coerceArgs } from '../node_modules/@payloadcms/plugin-mcp/dist/utils/co
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { maxAttachBytes } from '@/connector/attachFile'
+import { frontmatterOf, skillsExtension } from '@/connector/skills'
 import config from '@/payload.config'
 
 import app from '../package.json'
@@ -588,6 +591,79 @@ describe('connector', () => {
         /in a collection/u.test((entry as { description?: string }).description ?? ''),
       )
       expect(stock).toStrictEqual([])
+    })
+  })
+
+  describe('skills', () => {
+    const folder = '.claude/skills/load-case'
+    const onDisk = (file: string) => readFileSync(join(folder, file), 'utf8')
+    type Entry = {
+      frontmatter: Record<string, string>
+      resources: { digest: string; size: number; uri: string }[]
+      uri: string
+    }
+    type SkillsBody = {
+      error?: { code: number }
+      result?: {
+        capabilities?: { extensions?: Record<string, object>; resources?: object }
+        contents?: { mimeType: string; text: string; uri: string }[]
+        skill?: Entry
+        skills?: Entry[]
+      }
+    }
+    const ask = async (method: string, params: object) =>
+      (await call(method, params)).body as SkillsBody | null
+
+    it('says it serves skills', async () => {
+      const body = await ask('initialize', {
+        capabilities: {},
+        clientInfo: { name: 'test', version: '1' },
+        protocolVersion: '2025-11-25',
+      })
+      expect(body?.result?.capabilities?.extensions).toHaveProperty([skillsExtension])
+      expect(body?.result?.capabilities?.resources).toBeDefined()
+    })
+
+    it('lists every file of load-case, with the digest and size of what it serves', async () => {
+      const skill = (await ask('skills/list', {}))?.result?.skills?.find(
+        (entry) => entry.uri === 'skill://load-case/SKILL.md',
+      )
+      const files = readdirSync(folder).toSorted()
+      expect(skill?.resources.map(({ uri }) => uri).toSorted()).toStrictEqual(
+        files.map((file) => `skill://load-case/${file}`),
+      )
+      for (const file of files) {
+        const bytes = readFileSync(join(folder, file))
+        expect(skill?.resources).toContainEqual({
+          digest: `sha256:${createHash('sha256').update(bytes).digest('hex')}`,
+          size: bytes.byteLength,
+          uri: `skill://load-case/${file}`,
+        })
+      }
+    })
+
+    it('reads the frontmatter whole: one key per line, name matching the folder', async () => {
+      const skill = (await ask('skills/get', { uri: 'skill://load-case/SKILL.md' }))?.result?.skill
+      const block = /^---\n(?<body>[\s\S]*?)\n---\n/u.exec(onDisk('SKILL.md'))?.groups?.['body']
+      expect(skill?.frontmatter['name']).toBe('load-case')
+      expect(Object.keys(skill?.frontmatter ?? {})).toHaveLength(block?.split('\n').length ?? 0)
+      expect(frontmatterOf(onDisk('SKILL.md'))).toStrictEqual(skill?.frontmatter)
+    })
+
+    it('serves each file as it is in the repository', async () => {
+      const body = await ask('resources/read', { uri: 'skill://load-case/checks.md' })
+      expect(body?.result?.contents).toStrictEqual([
+        {
+          mimeType: 'text/markdown',
+          text: onDisk('checks.md'),
+          uri: 'skill://load-case/checks.md',
+        },
+      ])
+    })
+
+    it('refuses a skill it does not serve', async () => {
+      const body = await ask('skills/get', { uri: 'skill://no-such-skill/SKILL.md' })
+      expect(body?.error?.code).toBe(-32_602)
     })
   })
 })

@@ -27,6 +27,7 @@
 - Read every generated migration that rebuilds a table (`__new_<table>`), and fix two things by hand: the copy must not select columns the old table lacks (SQLite reads a missing name as text), and the migration must call `keepLinkedRows` from `src/db/keepLinkedRows.ts` around the rebuild. D1 ignores `PRAGMA foreign_keys=OFF`, so dropping the old table would otherwise delete or empty every linked row. Test it on a local database that already holds linked rows.
 - Use Australian spelling in prose.
 - Loading real case data into the app: follow the `load-case` skill (`.claude/skills/load-case/`). It checks the case against the schema first and writes nothing without the owner's OK on each batch.
+- The connector serves the skills in `.claude/skills/` to assistants (the MCP skills extension), built into the app from the files here. A new skill, or a new file in one, also goes in the list in `src/connector/skills.ts`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
