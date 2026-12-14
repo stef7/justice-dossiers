@@ -581,6 +581,7 @@ describe('connector', () => {
         })
       ).body as { result?: { instructions?: string; serverInfo?: { name: string } } } | null
       expect(body?.result?.instructions).toMatch(/find it first/u)
+      expect(body?.result?.instructions).toMatch(/find takes an id/u)
       expect(body?.result?.serverInfo?.name).toBe(app.name)
     })
 

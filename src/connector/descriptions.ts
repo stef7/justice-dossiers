@@ -5,12 +5,9 @@ import { recordTypes } from './recordTypes'
 
 /*
  * What the connector tells an assistant about each kind of record. The plugin gives one
- * description to a collection's create, find and update tools, so each says what the record is
- * and how the three tools differ.
+ * description to a collection's create, find and update tools, so each says what the record is.
+ * How the three tools work is said once, in the instructions.
  */
-
-const tools =
-  'find takes an id, or a where query with limit, page and sort; create makes one record; update changes one by id. Relationships are ids (numbers). Nothing can be deleted here.'
 
 const records = {
   authorities: 'An authority: an Act, rules, a decision or another source of law, by its citation.',
@@ -36,12 +33,11 @@ const records = {
     'A term: one value in a short list that grows as needed, such as a kind of source or how far a copy can be trusted. Use an existing term where one fits.',
 } as const satisfies Partial<Record<CollectionSlug, string>>
 
-const descriptionOf = (slug: keyof typeof records) => `${records[slug]} ${tools}`
-
 /** Read by an assistant when it connects: how the records fit together and how to work with them. */
 const instructions = [
   'Case records: cases hold matters, matters hold sources (documents) and deadlines, and bodies, people, authorities and terms are shared lists the records point to.',
   'Before creating a record, find it first: names, references, citations and file hashes are unique, and a duplicate is refused.',
+  'For each record type, find takes an id, or a where query with limit, page and sort; create makes one record; update changes one by id. Relationships are ids (numbers).',
   'Fix a wrong record by updating it. Every save is kept as a version (see findHistory), and nothing can be deleted through this connector.',
   'Overview tools (viewUpcoming, viewTimeline, viewMissingOriginals, viewMissingLinks) answer the same questions as the app screens.',
   'To load a whole case, follow the load-case skill: it checks the case first and writes nothing without the owner agreeing to each batch.',
@@ -56,7 +52,7 @@ export const connectorCollections = {
     recordTypes.map((type) => [
       type,
       {
-        description: descriptionOf(type),
+        description: records[type],
         enabled: { create: true, delete: false, find: true, update: true },
       },
     ]),
@@ -64,7 +60,7 @@ export const connectorCollections = {
   // Files are found and updated here (for example, to add a case), but a new file needs its
   // bytes, which the plugin's create tool cannot carry: attachFile stores small ones.
   media: {
-    description: descriptionOf('media'),
+    description: records.media,
     enabled: { create: false, delete: false, find: true, update: true },
   },
 }
