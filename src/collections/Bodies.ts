@@ -18,10 +18,18 @@ export const Bodies: CollectionConfig = {
     useAsTitle: 'name',
   },
   fields: [
-    { name: 'name', type: 'text', maxLength: 120, required: true, unique: true },
+    {
+      name: 'name',
+      type: 'text',
+      admin: { description: 'Its full name, as it writes it. Unique.' },
+      maxLength: 120,
+      required: true,
+      unique: true,
+    },
     {
       name: 'kind',
       type: 'select',
+      admin: { description: 'What sort of body it is.' },
       options: [
         'agency',
         'regulator',
@@ -33,7 +41,12 @@ export const Bodies: CollectionConfig = {
       ],
       required: true,
     },
-    { name: 'shortName', type: 'text', maxLength: 40 },
+    {
+      name: 'shortName',
+      type: 'text',
+      admin: { description: 'What it is called for short, such as its initials.' },
+      maxLength: 40,
+    },
   ],
   trash: true,
   versions: keepAllVersions,

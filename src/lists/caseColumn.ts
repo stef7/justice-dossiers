@@ -5,6 +5,7 @@ import type { CollectionConfig, SingleRelationshipField } from 'payload'
  * every case, a record's case is what tells apart records with the same title.
  */
 export const caseListColumn = {
+  description: 'The case or cases it belongs to.',
   disableListColumn: false,
 } as const satisfies SingleRelationshipField['admin']
 
