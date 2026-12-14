@@ -39,6 +39,7 @@ export const Terms: CollectionConfig = {
     {
       name: 'name',
       type: 'text',
+      admin: { description: 'The term itself, as detailed as known, such as "Signal message".' },
       maxLength: 60,
       required: true,
       // The database refuses a repeat too, but with an unreadable message.
@@ -66,7 +67,13 @@ export const Terms: CollectionConfig = {
         return found.totalDocs === 0 || `"${value}" is already in this list, or in its trash.`
       }) satisfies CheckIn<Term, TextFieldSingleValidation>,
     },
-    { name: 'list', type: 'select', options: [...termLists], required: true },
+    {
+      name: 'list',
+      type: 'select',
+      admin: { description: 'Which list it belongs to.' },
+      options: [...termLists],
+      required: true,
+    },
     {
       name: 'meaning',
       type: 'text',

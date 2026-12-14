@@ -189,7 +189,13 @@ export interface PayloadMcpApiKeyAuthOperations {
  */
 export interface Case {
   id: number;
+  /**
+   * What the case is called. Unique.
+   */
   name: string;
+  /**
+   * A few lines on what the case is about. 600 characters at most.
+   */
   summary?: string | null;
   /**
    * What happens when this case is deleted for good. Files shared with other cases always stay.
@@ -209,6 +215,9 @@ export interface Case {
  */
 export interface Matter {
   id: number;
+  /**
+   * The case or cases it belongs to.
+   */
   case?: (number | null) | Case;
   /**
    * Core: only people ticked as the case's core group can see this record.
@@ -226,8 +235,17 @@ export interface Matter {
    * Other references for the same matter, such as a second body's number, another spelling, or the self-made one it had before.
    */
   otherReferences?: string[] | null;
+  /**
+   * What the matter is, in a few words.
+   */
   title: string;
+  /**
+   * What sort of matter it is.
+   */
   kind: 'request' | 'review' | 'complaint' | 'submission' | 'correspondence' | 'other';
+  /**
+   * The body the matter is with.
+   */
   body: number | Body;
   /**
    * The matter this one arises from, such as the request under review.
@@ -276,8 +294,17 @@ export interface Matter {
  */
 export interface Body {
   id: number;
+  /**
+   * Its full name, as it writes it. Unique.
+   */
   name: string;
+  /**
+   * What sort of body it is.
+   */
   kind: 'agency' | 'regulator' | 'tribunal' | 'publisher' | 'charity' | 'related-entity' | 'other';
+  /**
+   * What it is called for short, such as its initials.
+   */
   shortName?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -289,7 +316,13 @@ export interface Body {
  */
 export interface Term {
   id: number;
+  /**
+   * The term itself, as detailed as known, such as "Signal message".
+   */
   name: string;
+  /**
+   * Which list it belongs to.
+   */
   list: 'source-kind' | 'fidelity' | 'provenance-method' | 'date-basis' | 'matter-outcome';
   /**
    * One line on when to use this term.
@@ -309,13 +342,25 @@ export interface Authority {
    * The citation exactly as it should appear when cited.
    */
   citation: string;
+  /**
+   * What sort of authority it is.
+   */
   kind: 'legislation' | 'decision' | 'guideline' | 'other';
+  /**
+   * Its full title, if the citation does not give it.
+   */
   title?: string | null;
   /**
    * What it is called for short, such as "FOI Act".
    */
   shortName?: string | null;
+  /**
+   * Where to read it, such as the official register.
+   */
   url?: string | null;
+  /**
+   * Anything to remember when relying on it. 500 characters at most.
+   */
   note?: string | null;
   provisions?: {
     docs?: (number | Provision)[];
@@ -402,11 +447,17 @@ export interface Provision {
  */
 export interface Source {
   id: number;
+  /**
+   * The case or cases it belongs to.
+   */
   case?: (number | null) | Case;
   /**
    * Core: only people ticked as the case's core group can see this record.
    */
   audience?: ('everyone' | 'core') | null;
+  /**
+   * What it is, such as its subject line or heading.
+   */
   title: string;
   /**
    * What it is: an email, a decision, a draft, a note made at the time.
@@ -519,6 +570,9 @@ export interface Source {
           }
       )[]
     | null;
+  /**
+   * The stored original, if there is one.
+   */
   file?: (number | null) | Media;
   /**
    * The email, release or bundle this sits inside, if any.
@@ -541,6 +595,9 @@ export interface Source {
    * The full text, exactly as written.
    */
   text?: string | null;
+  /**
+   * Where it can be read online, if anywhere.
+   */
   url?: string | null;
   /**
    * How far the stored copy can be trusted to match the original.
@@ -585,6 +642,9 @@ export interface Source {
  */
 export interface Person {
   id: number;
+  /**
+   * The case or cases it belongs to.
+   */
   case?: (number | Case)[] | null;
   /**
    * Core: only people ticked as the case's core group can see this record.
@@ -602,6 +662,9 @@ export interface Person {
    * Job title as shown in the documents.
    */
   role?: string | null;
+  /**
+   * The body they work for, if any.
+   */
   body?: (number | null) | Body;
   updatedAt: string;
   createdAt: string;
@@ -613,11 +676,17 @@ export interface Person {
  */
 export interface Media {
   id: number;
+  /**
+   * The case or cases it belongs to.
+   */
   case?: (number | Case)[] | null;
   /**
    * Core: only people ticked as the case's core group can see this record.
    */
   audience?: ('everyone' | 'core') | null;
+  /**
+   * What the file is, in a few words.
+   */
   alt: string;
   /**
    * SHA-256 of the file, worked out by the app when the file is uploaded.
@@ -706,11 +775,17 @@ export interface Compilation {
  */
 export interface Deadline {
   id: number;
+  /**
+   * The case or cases it belongs to.
+   */
   case?: (number | null) | Case;
   /**
    * Core: only people ticked as the case's core group can see this record.
    */
   audience?: ('everyone' | 'core') | null;
+  /**
+   * What has to be done, in one line.
+   */
   summary: string;
   /**
    * Usually one. Add more only when it belongs to each equally.
@@ -740,6 +815,9 @@ export interface Deadline {
    * Ticked when the due date was worked out from a rule, not stated.
    */
   derived?: boolean | null;
+  /**
+   * The last day to do it.
+   */
   dueOn: string;
   /**
    * The source that met it. A deadline with none of Met by, Replaced by or Closed without being met is still outstanding.

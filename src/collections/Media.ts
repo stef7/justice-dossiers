@@ -61,6 +61,7 @@ export const Media: CollectionConfig = {
     {
       name: 'alt',
       type: 'text',
+      admin: { description: 'What the file is, in a few words.' },
       maxLength: 250,
       required: true,
     },

@@ -27,18 +27,34 @@ export const Authorities: CollectionConfig = {
     {
       name: 'kind',
       type: 'select',
+      admin: { description: 'What sort of authority it is.' },
       options: ['legislation', 'decision', 'guideline', 'other'],
       required: true,
     },
-    { name: 'title', type: 'text', maxLength: 150 },
+    {
+      name: 'title',
+      type: 'text',
+      admin: { description: 'Its full title, if the citation does not give it.' },
+      maxLength: 150,
+    },
     {
       name: 'shortName',
       type: 'text',
       admin: { description: 'What it is called for short, such as "FOI Act".' },
       maxLength: 40,
     },
-    { name: 'url', type: 'text', maxLength: 2048 },
-    { name: 'note', type: 'textarea', maxLength: 500 },
+    {
+      name: 'url',
+      type: 'text',
+      admin: { description: 'Where to read it, such as the official register.' },
+      maxLength: 2048,
+    },
+    {
+      name: 'note',
+      type: 'textarea',
+      admin: { description: 'Anything to remember when relying on it. 500 characters at most.' },
+      maxLength: 500,
+    },
     {
       name: 'provisions',
       type: 'join',
