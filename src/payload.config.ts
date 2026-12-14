@@ -27,9 +27,9 @@ import { Terms } from './collections/Terms'
 import { Users } from './collections/Users'
 import { accessAuth } from './connector/accessAuth'
 import { attachFileTool } from './connector/attachFile'
+import { connectorCollections, serverOptions } from './connector/descriptions'
 import { historyTool } from './connector/history'
 import { viewTools } from './connector/views'
-import { recordTypes } from './connector/recordTypes'
 import { requestUploadTool } from './connector/requestUpload'
 import type { Config } from './payload-types'
 import { peekEndpoint } from './peek/endpoint'
@@ -240,18 +240,11 @@ export default buildConfig({
     // The connector: an AI assistant reads and writes records through the same
     // validation and access rules as the admin screen. It can never delete.
     mcpPlugin({
-      collections: {
-        ...Object.fromEntries(
-          recordTypes.map((type) => [
-            type,
-            { enabled: { create: true, delete: false, find: true, update: true } },
-          ]),
-        ),
-        // Files are found and updated here (for example, to add a case), but a new file needs its
-        // bytes, which the plugin's create tool cannot carry: attachFile stores small ones.
-        media: { enabled: { create: false, delete: false, find: true, update: true } },
+      collections: connectorCollections,
+      mcp: {
+        serverOptions,
+        tools: [historyTool, attachFileTool, requestUploadTool, ...viewTools],
       },
-      mcp: { tools: [historyTool, attachFileTool, requestUploadTool, ...viewTools] },
       overrideAuth: accessAuth(),
       // Keys are named for what they do here, and listed under Admin (src/views/NavLinks).
       overrideApiKeyCollection: (collection) => ({

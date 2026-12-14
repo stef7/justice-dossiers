@@ -9,6 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { maxAttachBytes } from '@/connector/attachFile'
 import config from '@/payload.config'
 
+import app from '../package.json'
+
 import { testPayload } from './helpers/payload'
 
 let payload: Payload
@@ -558,6 +560,34 @@ describe('connector', () => {
       )
       expect(result.body?.result?.isError).toBe(true)
       expect(text(result)).toMatch(new RegExp(`case ${caseId}`, 'u'))
+    })
+  })
+
+  describe('descriptions', () => {
+    it('tells an assistant how the records fit together, and names the app', async () => {
+      const body = (
+        await call('initialize', {
+          capabilities: {},
+          clientInfo: { name: 'test', version: '1' },
+          protocolVersion: '2025-11-25',
+        })
+      ).body as { result?: { instructions?: string; serverInfo?: { name: string } } } | null
+      expect(body?.result?.instructions).toMatch(/find it first/u)
+      expect(body?.result?.serverInfo?.name).toBe(app.name)
+    })
+
+    it('says what each kind of record is, instead of the stock wording', async () => {
+      const listed = await tools()
+      const description = (name: string) =>
+        (listed.find((entry) => entry.name === name) as { description?: string } | undefined)
+          ?.description
+      expect(description('createSources')).toMatch(/^A source: /u)
+      expect(description('findMatters')).toMatch(/^A matter: /u)
+      expect(description('updateMedia')).toMatch(/^A stored file/u)
+      const stock = listed.filter((entry) =>
+        /in a collection/u.test((entry as { description?: string }).description ?? ''),
+      )
+      expect(stock).toStrictEqual([])
     })
   })
 })
