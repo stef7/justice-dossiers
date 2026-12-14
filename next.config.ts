@@ -15,7 +15,13 @@ const nextConfig: NextConfig = {
 
   // Your Next.js config here
   // Next types the webpack config as any; this names the one part changed here.
-  webpack: (webpackConfig: { resolve: { extensionAlias?: Record<string, string[]> } }) => {
+  webpack: (webpackConfig: {
+    module: { rules: object[] }
+    resolve: { extensionAlias?: Record<string, string[]> }
+  }) => {
+    // `import text from './file.md?raw'` gives the file's text, as it does in Vite (and so in tests).
+    // The connector serves skill files this way (src/connector/skills.ts).
+    webpackConfig.module.rules.push({ resourceQuery: /raw/u, type: 'asset/source' })
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],
       '.js': ['.ts', '.tsx', '.js', '.jsx'],

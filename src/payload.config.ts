@@ -31,6 +31,7 @@ import { historyTool } from './connector/history'
 import { viewTools } from './connector/views'
 import { recordTypes } from './connector/recordTypes'
 import { requestUploadTool } from './connector/requestUpload'
+import { serveSkills } from './connector/skills'
 import type { Config } from './payload-types'
 import { peekEndpoint } from './peek/endpoint'
 import { uploadEndpoint } from './uploads/endpoint'
@@ -251,7 +252,11 @@ export default buildConfig({
         // bytes, which the plugin's create tool cannot carry: attachFile stores small ones.
         media: { enabled: { create: false, delete: false, find: true, update: true } },
       },
-      mcp: { tools: [historyTool, attachFileTool, requestUploadTool, ...viewTools] },
+      mcp: {
+        // Skills the connector serves alongside its tools, such as how to load a case.
+        setupServer: serveSkills,
+        tools: [historyTool, attachFileTool, requestUploadTool, ...viewTools],
+      },
       overrideAuth: accessAuth(),
       // Keys are named for what they do here, and listed under Admin (src/views/NavLinks).
       overrideApiKeyCollection: (collection) => ({
