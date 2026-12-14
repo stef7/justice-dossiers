@@ -35,7 +35,13 @@ export const Sources: CollectionConfig = {
   },
   fields: [
     audienceField,
-    { name: 'title', type: 'text', maxLength: 150, required: true },
+    {
+      name: 'title',
+      type: 'text',
+      admin: { description: 'What it is, such as its subject line or heading.' },
+      maxLength: 150,
+      required: true,
+    },
     termField(
       'kind',
       'source-kind',
@@ -134,7 +140,12 @@ export const Sources: CollectionConfig = {
     partyField('to', 'Who it was sent to.', { many: true }),
     partyField('cc', 'Who was copied in.', { many: true }),
     partyField('bcc', 'Who was blind copied.', { many: true }),
-    { name: 'file', type: 'upload', relationTo: 'media' },
+    {
+      name: 'file',
+      type: 'upload',
+      admin: { description: 'The stored original, if there is one.' },
+      relationTo: 'media',
+    },
     ...partOfFields,
     {
       name: 'sha256',
@@ -158,7 +169,12 @@ export const Sources: CollectionConfig = {
       type: 'ui',
       admin: { components: { Field: '/peek/SourceText#SourceText' } },
     },
-    { name: 'url', type: 'text', maxLength: 2048 },
+    {
+      name: 'url',
+      type: 'text',
+      admin: { description: 'Where it can be read online, if anywhere.' },
+      maxLength: 2048,
+    },
     termField(
       'fidelity',
       'fidelity',

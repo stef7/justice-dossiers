@@ -48,7 +48,12 @@ export const People: CollectionConfig = {
       admin: { description: 'Job title as shown in the documents.' },
       maxLength: 120,
     },
-    { name: 'body', type: 'relationship', admin: { components: peekCell }, relationTo: 'bodies' },
+    {
+      name: 'body',
+      type: 'relationship',
+      admin: { components: peekCell, description: 'The body they work for, if any.' },
+      relationTo: 'bodies',
+    },
   ],
   trash: true,
   versions: keepAllVersions,

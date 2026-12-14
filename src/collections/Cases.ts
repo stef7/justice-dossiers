@@ -16,8 +16,20 @@ export const Cases: CollectionConfig = {
     useAsTitle: 'name',
   },
   fields: [
-    { name: 'name', type: 'text', maxLength: 80, required: true, unique: true },
-    { name: 'summary', type: 'textarea', maxLength: 600 },
+    {
+      name: 'name',
+      type: 'text',
+      admin: { description: 'What the case is called. Unique.' },
+      maxLength: 80,
+      required: true,
+      unique: true,
+    },
+    {
+      name: 'summary',
+      type: 'textarea',
+      admin: { description: 'A few lines on what the case is about. 600 characters at most.' },
+      maxLength: 600,
+    },
     {
       name: 'whenDeleted',
       type: 'radio',

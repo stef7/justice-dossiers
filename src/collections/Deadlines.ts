@@ -56,7 +56,13 @@ export const Deadlines: CollectionConfig = {
   },
   fields: [
     audienceField,
-    { name: 'summary', type: 'text', maxLength: 150, required: true },
+    {
+      name: 'summary',
+      type: 'text',
+      admin: { description: 'What has to be done, in one line.' },
+      maxLength: 150,
+      required: true,
+    },
     matterField,
     partyField('owedBy', 'Who has to act: a person in this case (you are one too), or a body.', {
       required: 'Say who has to act.',
@@ -89,7 +95,7 @@ export const Deadlines: CollectionConfig = {
     {
       name: 'dueOn',
       type: 'date',
-      admin: { date: { displayFormat: dayFormat } },
+      admin: { date: { displayFormat: dayFormat }, description: 'The last day to do it.' },
       required: true,
       validate: ((value, { siblingData }) => {
         if (!value) return 'A due date is required.'
