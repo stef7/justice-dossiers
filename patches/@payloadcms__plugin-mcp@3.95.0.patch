@@ -79,7 +79,7 @@ index 149192b27b0316f24b650e73333544670ed7e2fb..3b4a4c22d6de6df5e24febc54d57db3a
          }, async (params)=>{
              const { depth, draft, fallbackLocale, locale, select, ...rest } = params;
 diff --git a/dist/mcp/tools/resource/create.js b/dist/mcp/tools/resource/create.js
-index d09c15b66ec4772a58d656e30afa779ff6251d12..6680b298f985ba9535b09fb694025027a808480b 100644
+index d09c15b66ec4772a58d656e30afa779ff6251d12..99cc0b7701c7c0013bbdf3e7eff6fa7b601c8ba8 100644
 --- a/dist/mcp/tools/resource/create.js
 +++ b/dist/mcp/tools/resource/create.js
 @@ -1,5 +1,6 @@
@@ -89,7 +89,15 @@ index d09c15b66ec4772a58d656e30afa779ff6251d12..6680b298f985ba9535b09fb694025027
  import { getCollectionVirtualFieldNames, stripVirtualFields } from '../../../utils/getVirtualFieldNames.js';
  import { convertCollectionSchemaToZod } from '../../../utils/schemaConversion/convertCollectionSchemaToZod.js';
  import { transformPointDataToPayload } from '../../../utils/transformPointDataToPayload.js';
-@@ -95,10 +96,19 @@ ${JSON.stringify(result)}
+@@ -88,17 +89,23 @@ ${JSON.stringify(result)}
+         const createResourceSchema = z.object({
+             ...convertedFields.shape,
+             depth: z.number().int().min(0).max(10).optional().default(0).describe('How many levels deep to populate relationships in response'),
+-            draft: z.boolean().optional().default(false).describe('Whether to create the document as a draft'),
+-            fallbackLocale: z.string().optional().describe('Optional: fallback locale code to use when requested locale is not available'),
+-            locale: z.string().optional().describe('Optional: locale code to create the document in (e.g., "en", "es"). Defaults to the default locale'),
++            // Patched: Dossiers has no locales or drafts, so these options are left out.
+             select: z.record(z.string(), z.unknown()).optional().describe("Optional: define exactly which fields you'd like to return in the response, e.g., {\"title\": true}")
          });
          server.registerTool(`create${collectionSlug.charAt(0).toUpperCase() + toCamelCase(collectionSlug).slice(1)}`, {
              description: `${collections?.[collectionSlug]?.description || toolSchemas.createResource.description.trim()}`,
@@ -100,9 +108,8 @@ index d09c15b66ec4772a58d656e30afa779ff6251d12..6680b298f985ba9535b09fb694025027
 +                openWorldHint: false,
 +                readOnlyHint: false
 +            },
-+            // Patched: keep arguments the schema does not list. On Workers the schema falls back to an
-+            // empty object (converting it needs new Function, which Workers forbid), and a plain shape
-+            // would then strip every field. Payload still validates each write.
++            // Patched: keep arguments the schema does not list, so a field the schema misses still
++            // reaches Payload, which validates each write.
 +            inputSchema: createResourceSchema.passthrough()
          }, async (params)=>{
              const { depth, draft, fallbackLocale, locale, select, ...fieldData } = params;
@@ -146,7 +153,7 @@ index 6bd28fa6de671e6623c2f3198e91a7076ff62229..e2338639590c336da07719e1d1818dd3
          }, async ({ id, depth, draft, fallbackLocale, joins, limit, locale, page, pagination, populate, select, sort, trash, where })=>{
              return await tool(id, limit, page, sort, where, select, depth, locale, fallbackLocale, draft, populate, joins, trash, pagination);
 diff --git a/dist/mcp/tools/resource/update.js b/dist/mcp/tools/resource/update.js
-index ddcfadd366001b54970bd21c4b6201ceebd77115..3c8a7461ed1fc073f199cb4bdb40f6421c504d52 100644
+index ddcfadd366001b54970bd21c4b6201ceebd77115..18f11f67325024ce88260ad11af5fecb2683f969 100644
 --- a/dist/mcp/tools/resource/update.js
 +++ b/dist/mcp/tools/resource/update.js
 @@ -1,5 +1,6 @@
@@ -156,7 +163,17 @@ index ddcfadd366001b54970bd21c4b6201ceebd77115..3c8a7461ed1fc073f199cb4bdb40f642
  import { getCollectionVirtualFieldNames, stripVirtualFields } from '../../../utils/getVirtualFieldNames.js';
  import { convertCollectionSchemaToZod } from '../../../utils/schemaConversion/convertCollectionSchemaToZod.js';
  import { transformPointDataToPayload } from '../../../utils/transformPointDataToPayload.js';
-@@ -212,11 +213,20 @@ ${JSON.stringify(errors)}
+@@ -203,20 +204,26 @@ ${JSON.stringify(errors)}
+                 z.number()
+             ]).optional().describe('The ID of the document to update'),
+             depth: z.number().optional().default(0).describe('How many levels deep to populate relationships'),
+-            draft: z.boolean().optional().default(false).describe('Whether to update the document as a draft'),
+-            fallbackLocale: z.string().optional().describe('Optional: fallback locale code to use when requested locale is not available'),
+-            locale: z.string().optional().describe('Optional: locale code to update the document in (e.g., "en", "es"). Defaults to the default locale'),
++            // Patched: Dossiers has no locales or drafts, so these options are left out.
+             overrideLock: z.boolean().optional().default(true).describe('Whether to override document locks'),
+             select: z.record(z.string(), z.unknown()).optional().describe("Optional: define exactly which fields you'd like to return in the response, e.g., {\"title\": true}"),
+             where: z.string().optional().describe('JSON string for where clause to update multiple documents')
          });
          server.registerTool(`update${collectionSlug.charAt(0).toUpperCase() + toCamelCase(collectionSlug).slice(1)}`, {
              description: `${collections?.[collectionSlug]?.description || toolSchemas.updateResource.description.trim()}`,
@@ -167,9 +184,8 @@ index ddcfadd366001b54970bd21c4b6201ceebd77115..3c8a7461ed1fc073f199cb4bdb40f642
 +                openWorldHint: false,
 +                readOnlyHint: false
 +            },
-+            // Patched: keep arguments the schema does not list. On Workers the schema falls back to an
-+            // empty object (converting it needs new Function, which Workers forbid), and a plain shape
-+            // would then strip every field. Payload still validates each write.
++            // Patched: keep arguments the schema does not list, so a field the schema misses still
++            // reaches Payload, which validates each write.
 +            inputSchema: updateResourceSchema.passthrough()
          }, async (params)=>{
              const { id, depth, draft, fallbackLocale, locale, overrideLock, select, where, ...fieldData } = params;
@@ -179,6 +195,62 @@ index ddcfadd366001b54970bd21c4b6201ceebd77115..3c8a7461ed1fc073f199cb4bdb40f642
              return await tool(data, id, where, draft, depth, overrideLock, locale, fallbackLocale, select);
          });
      }
+diff --git a/dist/mcp/tools/schemas.js b/dist/mcp/tools/schemas.js
+index 4a1533dc0e918818d54a8916834c6e1e65fcea87..42ddcf44e28bbfc81228d16d385d862ad8f3b6f2 100644
+--- a/dist/mcp/tools/schemas.js
++++ b/dist/mcp/tools/schemas.js
+@@ -10,6 +10,7 @@ export const toolSchemas = {
+             select: z.record(z.string(), z.unknown()).optional().describe("Optional: define exactly which fields you'd like to return in the response, e.g., {\"title\": true}")
+         })
+     },
++    // Dossiers has no locales or drafts, so its collection tools leave those options out.
+     findResources: {
+         description: 'Find documents in a collection by ID or where clause using Find or FindByID.',
+         parameters: z.object({
+@@ -18,14 +19,11 @@ export const toolSchemas = {
+                 z.number()
+             ]).optional().describe('Optional: specific document ID to retrieve. If not provided, returns all documents'),
+             depth: z.number().int().min(0).max(10).optional().default(0).describe('How many levels deep to populate relationships (default: 0)'),
+-            draft: z.boolean().optional().describe('Optional: Whether the document should be queried from the versions table/collection or not.'),
+-            fallbackLocale: z.string().optional().describe('Optional: fallback locale code to use when requested locale is not available'),
+             joins: z.union([
+                 z.record(z.string(), z.unknown()),
+                 z.literal(false)
+             ]).optional().describe('Optional: configure join field queries, or pass false to disable all join fields.'),
+             limit: z.number().int().min(1, 'Limit must be at least 1').max(100, 'Limit cannot exceed 100').optional().default(10).describe('Maximum number of documents to return (default: 10, max: 100)'),
+-            locale: z.string().optional().describe('Optional: locale code to retrieve data in (e.g., "en", "es"). Use "all" to retrieve all locales for localized fields'),
+             page: z.number().int().min(1, 'Page must be at least 1').optional().default(1).describe('Page number for pagination (default: 1)'),
+             pagination: z.boolean().optional().describe('Optional: set to false to skip the count query overhead'),
+             populate: z.record(z.string(), z.unknown()).optional().describe('Optional: control which fields to include from populated relationship or upload documents.'),
+@@ -40,9 +38,6 @@ export const toolSchemas = {
+         parameters: z.object({
+             data: z.string().describe('JSON string containing the data for the new document'),
+             depth: z.number().int().min(0).max(10).optional().default(0).describe('How many levels deep to populate relationships in response (default: 0)'),
+-            draft: z.boolean().optional().default(false).describe('Whether to create the document as a draft'),
+-            fallbackLocale: z.string().optional().describe('Optional: fallback locale code to use when requested locale is not available'),
+-            locale: z.string().optional().describe('Optional: locale code to create the document in (e.g., "en", "es"). Defaults to the default locale'),
+             select: z.record(z.string(), z.unknown()).optional().describe("Optional: define exactly which fields you'd like to return in the response, e.g., {\"title\": true}")
+         })
+     },
+@@ -55,9 +50,6 @@ export const toolSchemas = {
+             ]).optional().describe('Optional: specific document ID to update'),
+             data: z.string().describe('JSON string containing the data to update'),
+             depth: z.number().int().min(0).max(10).optional().default(0).describe('Depth of population for relationships'),
+-            draft: z.boolean().optional().default(false).describe('Whether to update as a draft'),
+-            fallbackLocale: z.string().optional().describe('Optional: fallback locale code to use when requested locale is not available'),
+-            locale: z.string().optional().describe('Optional: locale code to update the document in (e.g., "en", "es"). Defaults to the default locale'),
+             overrideLock: z.boolean().optional().default(true).describe('Whether to override document locks'),
+             select: z.record(z.string(), z.unknown()).optional().describe("Optional: define exactly which fields you'd like to return in the response, e.g., {\"title\": true}"),
+             where: z.string().optional().describe('Optional: JSON string for where clause to update multiple documents')
+@@ -71,8 +63,6 @@ export const toolSchemas = {
+                 z.number()
+             ]).optional().describe('Optional: specific document ID to delete'),
+             depth: z.number().int().min(0).max(10).optional().default(0).describe('Depth of population for relationships in response'),
+-            fallbackLocale: z.string().optional().describe('Optional: fallback locale code to use when requested locale is not available'),
+-            locale: z.string().optional().describe('Optional: locale code for the operation (e.g., "en", "es"). Defaults to the default locale'),
+             where: z.string().optional().describe('Optional: JSON string for where clause to delete multiple documents')
+         })
+     },
 diff --git a/dist/types.d.ts b/dist/types.d.ts
 index 4d71adff1756e5bbdc880ac0edc6b6ad9fee1d4a..c27403e3950ba5160c9f471a72735c75d68b7a87 100644
 --- a/dist/types.d.ts
@@ -248,15 +320,20 @@ index 0000000000000000000000000000000000000000..a1c56971b75e7732bb1f4b3a450bf49a
 +    return result;
 +};
 diff --git a/dist/utils/schemaConversion/convertCollectionSchemaToZod.js b/dist/utils/schemaConversion/convertCollectionSchemaToZod.js
-index 504c0a041cacdefe438ceae9e2c59c6d3da5300f..8d7ba326cf5f214c1a0f01d47c34941a1d20958b 100644
+index 504c0a041cacdefe438ceae9e2c59c6d3da5300f..f9db13ee1238e4cc3f77c26835e1e9d538e2247e 100644
 --- a/dist/utils/schemaConversion/convertCollectionSchemaToZod.js
 +++ b/dist/utils/schemaConversion/convertCollectionSchemaToZod.js
-@@ -4,7 +4,15 @@ import { z } from 'zod';
+@@ -1,61 +1,89 @@
+-import { jsonSchemaToZod } from 'json-schema-to-zod';
+-import * as ts from 'typescript';
+ import { z } from 'zod';
  import { sanitizeJsonSchema } from './sanitizeJsonSchema.js';
  import { simplifyRelationshipFields } from './simplifyRelationshipFields.js';
  import { transformPointFieldsForMCP } from './transformPointFields.js';
-+// Patched: converting runs the TypeScript compiler, so keep each result for the life of the
-+// Worker. Zod schemas are immutable, and callers only read .shape or derive new ones.
++// Patched: build the Zod schema by walking the JSON Schema, instead of generating code and running
++// it with new Function. Cloudflare Workers forbid new Function, so there every collection tool
++// fell back to an empty schema and assistants saw no fields. Walking also needs no TypeScript
++// compiler. Each result is kept for the life of the Worker; Zod schemas are immutable.
 +const converted = new Map();
  export const convertCollectionSchemaToZod = (schema)=>{
 +    const key = JSON.stringify(schema);
@@ -267,3 +344,116 @@ index 504c0a041cacdefe438ceae9e2c59c6d3da5300f..8d7ba326cf5f214c1a0f01d47c34941a
      try {
          // Clone to avoid mutating the original schema (used elsewhere for tool listing)
          const schemaClone = JSON.parse(JSON.stringify(schema));
+         const sanitized = sanitizeJsonSchema(schemaClone);
+         const pointTransformed = transformPointFieldsForMCP(sanitized);
+-        const zodSchemaAsString = jsonSchemaToZod(simplifyRelationshipFields(pointTransformed));
+-        // Transpile TypeScript to JavaScript
+-        const transpileResult = ts.transpileModule(zodSchemaAsString, {
+-            compilerOptions: {
+-                module: ts.ModuleKind.CommonJS,
+-                removeComments: true,
+-                strict: false,
+-                target: ts.ScriptTarget.ES2018
+-            }
+-        });
+-        // TypeScript 6 prepends a `"use strict";` directive to the transpiled module
+-        // output (TypeScript 5 did not). Combined with the `return ${output}` wrapper
+-        // below, that becomes `return "use strict"; <schema>`, so the evaluated
+-        // function returns the *string* `"use strict"` instead of the Zod schema, and
+-        // the create/update tools then throw `convertedFields.partial is not a
+-        // function`, aborting MCP tool registration for the entire endpoint.
+-        //
+-        // Strip the directive AND the whitespace that follows it: the transpiled
+-        // output is `"use strict";\n<expr>`, and stripping only the directive leaves
+-        // `return \n<expr>`, where ASI inserts a semicolon after `return` — yielding
+-        // `undefined` and an empty input schema. Consuming the trailing whitespace
+-        // keeps the expression on the `return` line.
+-        const transpiledOutput = transpileResult.outputText.replace(/^\s*['"]use strict['"];?\s*/, '');
+-        /**
+-     * This Function evaluation is safe because:
+-     * 1. The input schema comes from Payload's collection configuration, which is controlled by the application developer
+-     * 2. The jsonSchemaToZod library converts JSON Schema to Zod schema definitions, producing only type validation code
+-     * 3. The transpiled output contains only Zod schema definitions (z.string(), z.number(), etc.) - no executable logic
+-     * 4. The resulting Zod schema is used only for parameter validation in MCP tools, not for data processing
+-     * 5. No user input or external data is involved in the schema generation process
+-     */ // eslint-disable-next-line @typescript-eslint/no-implied-eval
+-        const converted = new Function('z', `return ${transpiledOutput}`)(z);
+-        // Callers (the create/update tools) rely on the result being a ZodObject —
+-        // they spread `.partial().shape`. If conversion produced anything else, fall
+-        // back to a permissive object so tool registration can't crash.
+-        return converted instanceof z.ZodObject ? converted : z.object({}).passthrough();
++        const result = toZod(simplifyRelationshipFields(pointTransformed));
++        // Callers (the create/update tools) rely on the result being a ZodObject: they spread
++        // `.partial().shape`.
++        return result instanceof z.ZodObject ? result : z.object({}).passthrough();
+     } catch (error) {
+-        // If schema conversion fails (e.g., due to Zod v4 toJSONSchema null-check bug
+-        // with record schemas that have undefined valueType, or bundler transforms
+-        // stripping Zod internals), return a permissive schema so tools/list doesn't
+-        // crash entirely. The tool will still be listed but without strict validation.
+-        // A ZodObject (rather than z.record) is returned so callers that rely on
+-        // .partial()/.shape don't throw. See: https://github.com/colinhacks/zod/issues/5821
+         console.warn(`[plugin-mcp] Schema conversion failed, using permissive fallback:`, error instanceof Error ? error.message : error);
+         return z.object({}).passthrough();
+     }
+ };
++const union = (options)=>options.length === 0 ? z.never() : options.length === 1 ? options[0] : z.union(options);
++const literal = (value)=>value === null ? z.null() : z.literal(value);
++/** One JSON Schema type, such as 'string' or 'object', with the keywords that go with it. */ const ofType = (type, schema)=>{
++    switch(type){
++        case 'string':
++            return z.string();
++        case 'number':
++            return z.number();
++        case 'integer':
++            return z.number().int();
++        case 'boolean':
++            return z.boolean();
++        case 'null':
++            return z.null();
++        case 'array':
++            return z.array(schema.items && typeof schema.items === 'object' && !Array.isArray(schema.items) ? toZod(schema.items) : z.any());
++        case 'object':
++            {
++                const required = new Set(Array.isArray(schema.required) ? schema.required : []);
++                const shape = Object.fromEntries(Object.entries(schema.properties ?? {}).map(([name, property])=>{
++                    const field = toZod(property);
++                    return [
++                        name,
++                        required.has(name) ? field : field.optional()
++                    ];
++                }));
++                const object = z.object(shape);
++                if (schema.additionalProperties === false) return object.strict();
++                if (schema.additionalProperties && typeof schema.additionalProperties === 'object') {
++                    return object.catchall(toZod(schema.additionalProperties));
++                }
++                return object.passthrough();
++            }
++        default:
++            return z.any();
++    }
++};
++/** The Zod schema for one JSON Schema node. Keywords Payload does not emit accept anything. */ export const toZod = (schema)=>{
++    if (!schema || typeof schema !== 'object') return z.any();
++    let result;
++    if ('const' in schema) {
++        result = literal(schema.const);
++    } else if (Array.isArray(schema.enum)) {
++        const values = schema.enum;
++        result = values.length > 0 && values.every((value)=>typeof value === 'string') ? z.enum(values) : union(values.map(literal));
++    } else if (Array.isArray(schema.anyOf) || Array.isArray(schema.oneOf)) {
++        result = union((schema.anyOf ?? schema.oneOf).map(toZod));
++    } else if (Array.isArray(schema.type)) {
++        result = union(schema.type.map((type)=>ofType(type, schema)));
++    } else if (typeof schema.type === 'string') {
++        result = ofType(schema.type, schema);
++    } else if (schema.properties) {
++        result = ofType('object', schema);
++    } else {
++        result = z.any();
++    }
++    return typeof schema.description === 'string' ? result.describe(schema.description) : result;
++};
+ 
+ //# sourceMappingURL=convertCollectionSchemaToZod.js.map

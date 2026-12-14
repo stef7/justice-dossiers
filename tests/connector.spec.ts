@@ -6,7 +6,8 @@ import type { Payload } from 'payload'
 
 import { REST_GET, REST_POST, REST_PUT } from '@payloadcms/next/routes'
 import { coerceArgs } from '../node_modules/@payloadcms/plugin-mcp/dist/utils/coerceArgs.js'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { convertCollectionSchemaToZod } from '../node_modules/@payloadcms/plugin-mcp/dist/utils/schemaConversion/convertCollectionSchemaToZod.js'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { maxAttachBytes } from '@/connector/attachFile'
 import { frontmatterOf, skillsExtension } from '@/connector/skills'
@@ -25,7 +26,11 @@ type McpBody = {
   result?: {
     content?: { text?: string }[]
     isError?: boolean
-    tools?: { annotations?: object; inputSchema?: object; name: string }[]
+    tools?: {
+      annotations?: object
+      inputSchema?: { properties?: Record<string, { description?: string }> }
+      name: string
+    }[]
   }
 }
 
@@ -591,6 +596,40 @@ describe('connector', () => {
         /in a collection/u.test((entry as { description?: string }).description ?? ''),
       )
       expect(stock).toStrictEqual([])
+    })
+    it('lists the fields without running generated code, which Workers forbid', () => {
+      vi.stubGlobal('Function', () => {
+        throw new Error('Code generation from strings disallowed for this context')
+      })
+      try {
+        const converted = convertCollectionSchemaToZod({
+          properties: { title: { description: 'What it is.', type: 'string' } },
+          required: ['title'],
+          title: 'no-eval-check',
+          type: 'object',
+        })
+        expect(converted.safeParse({ title: 'A letter' }).success).toBe(true)
+        expect(converted.safeParse({}).success).toBe(false)
+        expect(converted.safeParse({ title: 3 }).success).toBe(false)
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('gives assistants each field and what goes in it', async () => {
+      const createSources = (await tools()).find((entry) => entry.name === 'createSources')
+      expect(createSources?.inputSchema?.properties?.['title']?.description).toMatch(
+        /subject line/u,
+      )
+    })
+
+    it('leaves out options this app has no use for, such as locales and drafts', async () => {
+      const offered = (await tools()).flatMap((entry) =>
+        Object.keys(entry.inputSchema?.properties ?? {}),
+      )
+      expect(offered).not.toContain('locale')
+      expect(offered).not.toContain('fallbackLocale')
+      expect(offered).not.toContain('draft')
     })
   })
 
