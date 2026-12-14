@@ -2,25 +2,28 @@ import type { MCPPluginConfig } from '@payloadcms/plugin-mcp'
 
 import { z } from 'zod'
 
-import checkInventory from '../../.claude/skills/load-case/check_inventory.py?raw'
-import checks from '../../.claude/skills/load-case/checks.md?raw'
-import inventoryPrompt from '../../.claude/skills/load-case/inventory-prompt.md?raw'
-import loadCase from '../../.claude/skills/load-case/SKILL.md?raw'
+/** Loads one file's text. Loaded on first use, so tools that read the config without a bundler,
+ * such as `payload migrate`, never load the files (Node cannot import `.md?raw` or `.py?raw`). */
+type Load = () => Promise<{ default: string }>
 
 /**
  * The skills the connector serves, by the MCP skills extension
  * (https://modelcontextprotocol.io/extensions/skills/overview). Each is a folder in
  * `.claude/skills/`, built into the app, so a merge updates the skill for every assistant that
- * uses the connector. The first file of each is its SKILL.md.
+ * uses the connector.
  */
 const skills = {
   'load-case': {
-    'SKILL.md': loadCase,
-    'checks.md': checks,
-    'check_inventory.py': checkInventory,
-    'inventory-prompt.md': inventoryPrompt,
+    'SKILL.md': async () => import('../../.claude/skills/load-case/SKILL.md?raw'),
+    'checks.md': async () => import('../../.claude/skills/load-case/checks.md?raw'),
+    'check_inventory.py': async () =>
+      import('../../.claude/skills/load-case/check_inventory.py?raw'),
+    'inventory-prompt.md': async () =>
+      import('../../.claude/skills/load-case/inventory-prompt.md?raw'),
   },
-} as const satisfies Record<string, { 'SKILL.md': string } & Record<string, string>>
+} as const satisfies Record<string, { 'SKILL.md': Load } & Record<string, Load>>
+
+const textOf = async (load: Load) => (await load()).default
 
 export const skillsExtension = 'io.modelcontextprotocol/skills'
 
@@ -65,12 +68,12 @@ const sha256 = async (text: string) => {
 }
 
 /** One skill as `skills/list` and `skills/get` describe it: its frontmatter and every file. */
-const entryOf = async (name: string, files: { 'SKILL.md': string } & Record<string, string>) => ({
-  frontmatter: frontmatterOf(files['SKILL.md']),
+const entryOf = async (name: string, files: { 'SKILL.md': Load } & Record<string, Load>) => ({
+  frontmatter: frontmatterOf(await textOf(files['SKILL.md'])),
   resources: await Promise.all(
-    Object.entries(files).map(async ([path, text]) => ({
+    Object.entries(files).map(async ([path, load]) => ({
       uri: uriOf(name, path),
-      ...(await sha256(text)),
+      ...(await sha256(await textOf(load))),
     })),
   ),
   uri: uriOf(name, 'SKILL.md'),
@@ -101,14 +104,14 @@ const getRequest = z.object({
 export const serveSkills = (server: Server) => {
   server.server.registerCapabilities({ extensions: { [skillsExtension]: {} } })
   for (const [name, files] of Object.entries(skills)) {
-    for (const [path, text] of Object.entries(files)) {
+    for (const [path, load] of Object.entries(files)) {
       const uri = uriOf(name, path)
       const mimeType = mimeTypeOf(path)
       server.registerResource(
         `${name}/${path}`,
         uri,
         { description: `A file of the ${name} skill.`, mimeType },
-        () => ({ contents: [{ mimeType, text, uri }] }),
+        async () => ({ contents: [{ mimeType, text: await textOf(load), uri }] }),
       )
     }
   }
