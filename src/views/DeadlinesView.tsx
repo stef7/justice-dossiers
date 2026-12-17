@@ -1,31 +1,31 @@
-import type { AdminViewServerProps } from 'payload'
+import type { AdminViewServerProps } from 'payload';
 
-import { PeekLink } from '../peek/PeekLink'
-import { describeDue, formatDay, melbourneDay } from './dates'
-import { sideHeading, sideOf, soonDays, urgencyOf } from './deadlineGroups'
-import type { Side, Urgency } from './deadlineGroups'
-import { matterLabel, outstandingDeadlines } from './records'
-import type { OutstandingDeadline, Viewer } from './records'
-import { casePeek, matterPeek, partyPeek } from './peekRefs'
-import { adminPath, CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame'
+import { PeekLink } from '../peek/PeekLink';
+import { describeDue, formatDay, melbourneDay } from './dates';
+import { sideHeading, sideOf, soonDays, urgencyOf } from './deadlineGroups';
+import type { Side, Urgency } from './deadlineGroups';
+import { matterLabel, outstandingDeadlines } from './records';
+import type { OutstandingDeadline, Viewer } from './records';
+import { casePeek, matterPeek, partyPeek } from './peekRefs';
+import { adminPath, CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame';
 
 /** The board's columns, most urgent first, and its rows, yours first. */
 const columns = [
   { heading: 'Overdue', urgency: 'overdue' },
   { heading: `Next ${soonDays} days`, urgency: 'soon' },
   { heading: 'Later', urgency: 'later' },
-] as const satisfies { heading: string; urgency: Urgency }[]
-const sides = ['us', 'them'] as const satisfies Side[]
+] as const satisfies { heading: string; urgency: Urgency }[];
+const sides = ['us', 'them'] as const satisfies Side[];
 
 /** A cell shows this many cards, and folds the rest away. */
-const shown = 6
+const shown = 6;
 
 /** Overdue in red, due soon in amber, later in grey. */
 const urgencyClass = {
   later: 'later',
   overdue: 'overdue',
   soon: 'outstanding',
-} as const satisfies Record<Urgency, string>
+} as const satisfies Record<Urgency, string>;
 
 /** One deadline as a card: when, its case (with none picked) and matter, what, and who acts (theirs only). */
 const Card = ({
@@ -34,10 +34,10 @@ const Card = ({
   today,
   viewer,
 }: {
-  allCases: boolean
-  deadline: OutstandingDeadline
-  today: string
-  viewer: Viewer
+  allCases: boolean;
+  deadline: OutstandingDeadline;
+  today: string;
+  viewer: Viewer;
 }) => (
   <li className={`dossier-view__card dossier-view__card--${sideOf(deadline)}`}>
     <div className="dossier-view__card-when">
@@ -69,7 +69,7 @@ const Card = ({
       </div>
     ) : null}
   </li>
-)
+);
 
 /** One cell of the board: its cards, with any past the first few folded away. */
 const Cell = ({
@@ -79,15 +79,15 @@ const Cell = ({
   today,
   viewer,
 }: {
-  allCases: boolean
-  heading: string
-  items: OutstandingDeadline[]
-  today: string
-  viewer: Viewer
+  allCases: boolean;
+  heading: string;
+  items: OutstandingDeadline[];
+  today: string;
+  viewer: Viewer;
 }) => {
   const card = (deadline: OutstandingDeadline) => (
     <Card allCases={allCases} deadline={deadline} key={deadline.id} today={today} viewer={viewer} />
-  )
+  );
   return (
     <div className="dossier-view__cell">
       <h3 className="dossier-view__cell-head">
@@ -102,20 +102,20 @@ const Cell = ({
         </details>
       ) : null}
     </div>
-  )
-}
+  );
+};
 
 /**
  * Every deadline not yet met, in the picked case or every case, as a board: a column for how soon
  * each falls due, and a row for whose move it is, yours first.
  */
 export const DeadlinesView = async (props: AdminViewServerProps) => {
-  const viewer = viewerOf(props)
-  const today = melbourneDay(new Date())
-  const picked = await pickedCase(props, viewer)
-  const deadlines = await outstandingDeadlines(viewer, picked?.id)
+  const viewer = viewerOf(props);
+  const today = melbourneDay(new Date());
+  const picked = await pickedCase(props, viewer);
+  const deadlines = await outstandingDeadlines(viewer, picked?.id);
   const items = (side: Side, urgency: Urgency) =>
-    deadlines.filter((d) => sideOf(d) === side && urgencyOf(d.dueDay, today) === urgency)
+    deadlines.filter((d) => sideOf(d) === side && urgencyOf(d.dueDay, today) === urgency);
   return (
     <ViewFrame props={props} title="Upcoming">
       <CaseScope picked={picked} />
@@ -157,5 +157,5 @@ export const DeadlinesView = async (props: AdminViewServerProps) => {
         you; one owed by a body waits on them. It is met once you set the source that met it.
       </p>
     </ViewFrame>
-  )
-}
+  );
+};

@@ -1,18 +1,18 @@
-import type { AdminViewServerProps } from 'payload'
+import type { AdminViewServerProps } from 'payload';
 
-import Link from 'next/link'
+import Link from 'next/link';
 
-import { channels } from '../collections/sourceOptions'
-import { formatWhen } from './dates'
-import { matterLabel, missingOriginals, sourcesWithOriginals } from './records'
-import type { MissingOriginal, Viewer } from './records'
-import { PeekLink } from '../peek/PeekLink'
-import { casePeek, matterPeek } from './peekRefs'
-import { adminPath, CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame'
+import { channels } from '../collections/sourceOptions';
+import { formatWhen } from './dates';
+import { matterLabel, missingOriginals, sourcesWithOriginals } from './records';
+import type { MissingOriginal, Viewer } from './records';
+import { PeekLink } from '../peek/PeekLink';
+import { casePeek, matterPeek } from './peekRefs';
+import { adminPath, CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame';
 
 /** How far along the uploading is, as a sentence and a bar. */
 const Progress = ({ missing, total }: { missing: number; total: number }) => {
-  const stored = total - missing
+  const stored = total - missing;
   return (
     <div className="dossier-view__progress">
       <p>
@@ -25,8 +25,8 @@ const Progress = ({ missing, total }: { missing: number; total: number }) => {
         {stored} of {total}
       </progress>
     </div>
-  )
-}
+  );
+};
 
 /** One source still missing its original: when, case (with no case picked), matter, the source, a link to add the file. */
 const MissingRow = ({
@@ -34,9 +34,9 @@ const MissingRow = ({
   source,
   viewer,
 }: {
-  allCases: boolean
-  source: MissingOriginal
-  viewer: Viewer
+  allCases: boolean;
+  source: MissingOriginal;
+  viewer: Viewer;
 }) => (
   <tr>
     <td className="dossier-view__nowrap">{formatWhen(source.when)}</td>
@@ -66,19 +66,19 @@ const MissingRow = ({
       </Link>
     </td>
   </tr>
-)
+);
 
 /**
  * Every source whose original is not stored yet: a to-do list of files to upload, and a measure
  * of how much is still missing.
  */
 export const MissingOriginalsView = async (props: AdminViewServerProps) => {
-  const viewer = viewerOf(props)
-  const picked = await pickedCase(props, viewer)
+  const viewer = viewerOf(props);
+  const picked = await pickedCase(props, viewer);
   const [sources, total] = await Promise.all([
     missingOriginals(viewer, picked?.id),
     sourcesWithOriginals(viewer, picked?.id),
-  ])
+  ]);
   return (
     <ViewFrame props={props} title="Missing originals">
       <CaseScope picked={picked} />
@@ -115,5 +115,5 @@ export const MissingOriginalsView = async (props: AdminViewServerProps) => {
         </>
       )}
     </ViewFrame>
-  )
-}
+  );
+};

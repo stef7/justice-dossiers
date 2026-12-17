@@ -1,13 +1,18 @@
-import type { CollectionConfig, RelationshipField, TextFieldSingleValidation, Where } from 'payload'
+import type {
+  CollectionConfig,
+  RelationshipField,
+  TextFieldSingleValidation,
+  Where,
+} from 'payload';
 
-import { text } from 'payload/shared'
+import { text } from 'payload/shared';
 
-import type { Term } from '../payload-types'
-import type { CheckIn } from './checkIn'
+import type { Term } from '../payload-types';
+import type { CheckIn } from './checkIn';
 
-import { signedInOnly } from '../access/signedIn'
-import { keepAllVersions } from './history'
-import { relationId } from '../db/relationId'
+import { signedInOnly } from '../access/signedIn';
+import { keepAllVersions } from './history';
+import { relationId } from '../db/relationId';
 
 /** The lists a term can belong to. Each list fills one kind of field. */
 export const termLists = [
@@ -16,9 +21,9 @@ export const termLists = [
   'provenance-method',
   'date-basis',
   'matter-outcome',
-] as const
+] as const;
 
-export type TermList = (typeof termLists)[number]
+export type TermList = (typeof termLists)[number];
 
 /**
  * One value in a short, growing list, such as a kind of source or how far a copy
@@ -44,12 +49,12 @@ export const Terms: CollectionConfig = {
       required: true,
       // The database refuses a repeat too, but with an unreadable message.
       validate: (async (value, options) => {
-        const { id, req, siblingData } = options
-        const list = siblingData.list
-        if (!value) return 'Required.'
-        const basic = text(value, options)
-        if (basic !== true) return basic
-        if (!list) return true
+        const { id, req, siblingData } = options;
+        const list = siblingData.list;
+        if (!value) return 'Required.';
+        const basic = text(value, options);
+        if (basic !== true) return basic;
+        if (!list) return true;
         const found = await req.payload.find({
           collection: 'terms',
           depth: 0,
@@ -63,8 +68,8 @@ export const Terms: CollectionConfig = {
               ...(id == null ? [] : [{ id: { not_equals: id } }]),
             ],
           },
-        })
-        return found.totalDocs === 0 || `"${value}" is already in this list, or in its trash.`
+        });
+        return found.totalDocs === 0 || `"${value}" is already in this list, or in its trash.`;
       }) satisfies CheckIn<Term, TextFieldSingleValidation>,
     },
     {
@@ -84,7 +89,7 @@ export const Terms: CollectionConfig = {
   indexes: [{ fields: ['list', 'name'], unique: true }],
   trash: true,
   versions: keepAllVersions,
-}
+};
 
 /** A field that takes one term from one list, offering only that list's terms. */
 export const termField = (name: string, list: TermList, description: string) =>
@@ -96,13 +101,13 @@ export const termField = (name: string, list: TermList, description: string) =>
     hasMany: false,
     relationTo: 'terms',
     validate: async (value, { req }) => {
-      if (value == null) return true
-      const id = relationId(value)
-      if (id === undefined) return 'No such term.'
+      if (value == null) return true;
+      const id = relationId(value);
+      if (id === undefined) return 'No such term.';
       const term = await req.payload
         .findByID({ collection: 'terms', id, depth: 0, req })
-        .catch(() => undefined)
-      if (!term) return 'No such term.'
-      return term.list === list || `Must be a term from the ${list} list.`
+        .catch(() => undefined);
+      if (!term) return 'No such term.';
+      return term.list === list || `Must be a term from the ${list} list.`;
     },
-  }) satisfies RelationshipField
+  }) satisfies RelationshipField;

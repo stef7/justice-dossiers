@@ -1,11 +1,11 @@
-import type { AdminViewServerProps } from 'payload'
+import type { AdminViewServerProps } from 'payload';
 
-import { Fragment } from 'react'
+import { Fragment } from 'react';
 
-import { PeekLink } from '../peek/PeekLink'
+import { PeekLink } from '../peek/PeekLink';
 
-import { describeDue, formatDate, formatDay, formatWhen, melbourneDay } from './dates'
-import { sideHeading, sideOf } from './deadlineGroups'
+import { describeDue, formatDate, formatDay, formatWhen, melbourneDay } from './dates';
+import { sideHeading, sideOf } from './deadlineGroups';
 import {
   caseMatters,
   hasEnded,
@@ -13,22 +13,22 @@ import {
   matterName,
   statusLabel,
   visibleCases,
-} from './records'
-import type { MatterRef, Viewer } from './records'
-import { buildLanes } from './lanes'
-import type { Lanes, Step } from './lanes'
-import { LanesGrid } from './LanesGrid'
-import { caseTimeline } from './timeline'
-import type { TimelineEntry } from './timeline'
-import { channels, directions } from '../collections/sourceOptions'
-import { matterPeek, partyPeek } from './peekRefs'
-import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
+} from './records';
+import type { MatterRef, Viewer } from './records';
+import { buildLanes } from './lanes';
+import type { Lanes, Step } from './lanes';
+import { LanesGrid } from './LanesGrid';
+import { caseTimeline } from './timeline';
+import type { TimelineEntry } from './timeline';
+import { channels, directions } from '../collections/sourceOptions';
+import { matterPeek, partyPeek } from './peekRefs';
+import { adminPath, ViewFrame, viewerOf } from './ViewFrame';
 
 /** A positive whole number from the query string, if it is one. */
 const idParam = (value: string | string[] | undefined) => {
-  const id = Number(Array.isArray(value) ? value[0] : value)
-  return Number.isInteger(id) && id > 0 ? id : undefined
-}
+  const id = Number(Array.isArray(value) ? value[0] : value);
+  return Number.isInteger(id) && id > 0 ? id : undefined;
+};
 
 /** The entry's matter, unless one matter is picked. */
 const MatterCell = ({ entry, show }: { entry: TimelineEntry; show: boolean }) =>
@@ -38,16 +38,16 @@ const MatterCell = ({ entry, show }: { entry: TimelineEntry; show: boolean }) =>
         <PeekLink to={matterPeek(entry.matter)}>{matterLabel(entry.matter)}</PeekLink>
       ) : null}
     </td>
-  ) : null
+  ) : null;
 
 const EntryRow = ({
   entry,
   showMatter,
   today,
 }: {
-  entry: TimelineEntry
-  showMatter: boolean
-  today: string
+  entry: TimelineEntry;
+  showMatter: boolean;
+  today: string;
 }) =>
   entry.kind === 'source' ? (
     <tr id={`source-${entry.id}`}>
@@ -85,7 +85,7 @@ const EntryRow = ({
         </div>
       </td>
     </tr>
-  )
+  );
 
 /** Pick the case, and optionally one matter, to show. */
 const TimelineFilters = ({
@@ -96,12 +96,12 @@ const TimelineFilters = ({
   step,
   viewer,
 }: {
-  cases: Awaited<ReturnType<typeof visibleCases>>
-  current: number
-  matter: number | undefined
-  matters: Awaited<ReturnType<typeof caseMatters>>
-  step: Step
-  viewer: Viewer
+  cases: Awaited<ReturnType<typeof visibleCases>>;
+  current: number;
+  matter: number | undefined;
+  matters: Awaited<ReturnType<typeof caseMatters>>;
+  step: Step;
+  viewer: Viewer;
 }) => (
   <form action={adminPath(viewer, '/timeline')} className="dossier-view__filters" method="get">
     <label>
@@ -134,7 +134,7 @@ const TimelineFilters = ({
     </label>
     <button type="submit">Show</button>
   </form>
-)
+);
 
 /** The entries in date order, with a row marking today. */
 const TimelineTable = ({
@@ -142,12 +142,12 @@ const TimelineTable = ({
   showMatter,
   today,
 }: {
-  entries: TimelineEntry[]
-  showMatter: boolean
-  today: string
+  entries: TimelineEntry[];
+  showMatter: boolean;
+  today: string;
 }) => {
   // Where today falls: before the first entry dated after it. Undated entries come last.
-  const todayAt = entries.findIndex((entry) => !entry.at || melbourneDay(entry.at) > today)
+  const todayAt = entries.findIndex((entry) => !entry.at || melbourneDay(entry.at) > today);
   return (
     <div className="dossier-view__scroll">
       <table className="dossier-view__timeline">
@@ -169,39 +169,39 @@ const TimelineTable = ({
         </tbody>
       </table>
     </div>
-  )
-}
+  );
+};
 
 /** One case's sources and deadlines in date order, optionally for one matter only. */
 export const TimelineView = async (props: AdminViewServerProps) => {
-  const viewer = viewerOf(props)
-  const today = melbourneDay(new Date())
-  const query = props.searchParams ?? {}
-  const cases = await visibleCases(viewer)
+  const viewer = viewerOf(props);
+  const today = melbourneDay(new Date());
+  const query = props.searchParams ?? {};
+  const cases = await visibleCases(viewer);
   // The case asked for, else the one picked in the admin screen's case selector, else the first.
   const wanted = [
     idParam(query['case']),
     idParam(props.initPageResult.cookies.get('payload-tenant')),
-  ]
+  ];
   const current =
-    wanted.map((id) => cases.find((c) => c.id === id)).find(Boolean) ?? cases[0] ?? undefined
+    wanted.map((id) => cases.find((c) => c.id === id)).find(Boolean) ?? cases[0] ?? undefined;
 
   if (!current) {
     return (
       <ViewFrame props={props} title="Timeline">
         <p>There are no cases you can see yet.</p>
       </ViewFrame>
-    )
+    );
   }
 
-  const matters = await caseMatters(viewer, current.id)
-  const matter = matters.find((m) => m.id === idParam(query['matter']))
-  const entries = await caseTimeline(viewer, { caseId: current.id, matterId: matter?.id, today })
-  const step: Step = query['by'] === 'month' ? 'month' : 'week'
+  const matters = await caseMatters(viewer, current.id);
+  const matter = matters.find((m) => m.id === idParam(query['matter']));
+  const entries = await caseTimeline(viewer, { caseId: current.id, matterId: matter?.id, today });
+  const step: Step = query['by'] === 'month' ? 'month' : 'week';
   const lanes = buildLanes(entries, matter ? matters.filter((m) => m.id === matter.id) : matters, {
     step,
     today,
-  })
+  });
 
   return (
     <ViewFrame props={props} title="Timeline">
@@ -219,8 +219,8 @@ export const TimelineView = async (props: AdminViewServerProps) => {
       </p>
       <TimelineBody entries={entries} lanes={lanes} matter={matter} step={step} today={today} />
     </ViewFrame>
-  )
-}
+  );
+};
 
 /** The lanes at a glance, then every entry in date order. */
 const TimelineBody = ({
@@ -230,11 +230,11 @@ const TimelineBody = ({
   step,
   today,
 }: {
-  entries: TimelineEntry[]
-  lanes: Lanes
-  matter: MatterRef | undefined
-  step: Step
-  today: string
+  entries: TimelineEntry[];
+  lanes: Lanes;
+  matter: MatterRef | undefined;
+  step: Step;
+  today: string;
 }) =>
   entries.length === 0 ? (
     <p>Nothing recorded {matter ? 'in this matter' : 'in this case'} yet.</p>
@@ -245,10 +245,10 @@ const TimelineBody = ({
       <h2>In date order</h2>
       <TimelineTable entries={entries} showMatter={!matter} today={today} />
     </>
-  )
+  );
 
 const TodayRow = ({ columns, today }: { columns: number; today: string }) => (
   <tr className="dossier-view__today" id="today">
     <td colSpan={columns}>Today, {formatDay(today)}</td>
   </tr>
-)
+);

@@ -11,12 +11,12 @@ export const directions = {
   internal: 'Internal note',
   'between-others': 'Between others',
   published: 'Published',
-} as const
+} as const;
 
-export type Direction = keyof typeof directions
+export type Direction = keyof typeof directions;
 
 /** Directions that need a channel: anything sent or received. */
-export const directionsWithChannel: readonly Direction[] = ['sent', 'received']
+export const directionsWithChannel: readonly Direction[] = ['sent', 'received'];
 
 /** How a source was sent or received: its name, and how it reads in a sentence. */
 export const channels = {
@@ -29,16 +29,16 @@ export const channels = {
   post: { label: 'Post', phrase: 'by post' },
   'in-person': { label: 'In person', phrase: 'in person' },
   publication: { label: 'Publication', phrase: 'in a publication' },
-} as const
+} as const;
 
-export type Channel = keyof typeof channels
+export type Channel = keyof typeof channels;
 
 /** Calls and meetings: there is often nothing to upload unless one was recorded. */
-export const channelsWithoutOriginals: readonly Channel[] = ['phone', 'in-person']
+export const channelsWithoutOriginals: readonly Channel[] = ['phone', 'in-person'];
 
 /** Select options for a field, in the order listed above. */
 export const optionsOf = (labels: Record<string, string | { label: string }>) =>
   Object.entries(labels).map(([value, label]) => ({
     label: typeof label === 'string' ? label : label.label,
     value,
-  }))
+  }));

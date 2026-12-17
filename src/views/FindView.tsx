@@ -1,16 +1,16 @@
-import type { AdminViewServerProps } from 'payload'
+import type { AdminViewServerProps } from 'payload';
 
-import Link from 'next/link'
+import Link from 'next/link';
 
-import { PeekLink } from '../peek/PeekLink'
-import { isPeekType } from '../peek/shape'
-import { findEverywhere, shortestSearch } from './find'
-import type { FindResult, FindTotal } from './find'
-import type { ExcerptPart } from './findRank'
-import type { Viewer } from './records'
-import { adminPath, ViewFrame, viewerOf } from './ViewFrame'
+import { PeekLink } from '../peek/PeekLink';
+import { isPeekType } from '../peek/shape';
+import { findEverywhere, shortestSearch } from './find';
+import type { FindResult, FindTotal } from './find';
+import type { ExcerptPart } from './findRank';
+import type { Viewer } from './records';
+import { adminPath, ViewFrame, viewerOf } from './ViewFrame';
 
-const textParam = (value: unknown) => (typeof value === 'string' ? value : '')
+const textParam = (value: unknown) => (typeof value === 'string' ? value : '');
 
 /** The record, as a peek link where the type has peeks. */
 const RecordLink = ({ result, viewer }: { result: FindResult; viewer: Viewer }) =>
@@ -18,7 +18,7 @@ const RecordLink = ({ result, viewer }: { result: FindResult; viewer: Viewer }) 
     <PeekLink to={{ id: result.id, label: result.title, type: result.slug }} />
   ) : (
     <Link href={adminPath(viewer, `/collections/${result.slug}/${result.id}`)}>{result.title}</Link>
-  )
+  );
 
 /** A stretch of the record's text with the searched-for words highlighted. */
 const Excerpt = ({ parts }: { parts: ExcerptPart[] }) => (
@@ -27,7 +27,7 @@ const Excerpt = ({ parts }: { parts: ExcerptPart[] }) => (
       part.marked ? <mark key={index}>{part.text}</mark> : <span key={index}>{part.text}</span>,
     )}
   </>
-)
+);
 
 /** How many of each type matched, each a link to all of them in that type's own list. */
 const Totals = ({
@@ -35,9 +35,9 @@ const Totals = ({
   totals,
   viewer,
 }: {
-  text: string
-  totals: FindTotal[]
-  viewer: Viewer
+  text: string;
+  totals: FindTotal[];
+  viewer: Viewer;
 }) => (
   <p className="dossier-view__muted">
     Matches:{' '}
@@ -52,7 +52,7 @@ const Totals = ({
       </span>
     ))}
   </p>
-)
+);
 
 const Results = ({ results, viewer }: { results: FindResult[]; viewer: Viewer }) => (
   <table className="dossier-view__find">
@@ -79,13 +79,13 @@ const Results = ({ results, viewer }: { results: FindResult[]; viewer: Viewer })
       ))}
     </tbody>
   </table>
-)
+);
 
 /** One search box for every record type, searched with the person's own access, best first. */
 export const FindView = async (props: AdminViewServerProps) => {
-  const viewer = viewerOf(props)
-  const text = textParam(props.searchParams?.['q']).trim()
-  const { results, totals } = await findEverywhere(viewer, text)
+  const viewer = viewerOf(props);
+  const text = textParam(props.searchParams?.['q']).trim();
+  const { results, totals } = await findEverywhere(viewer, text);
   return (
     <ViewFrame props={props} title="Find">
       <form className="dossier-view__filters" method="get" role="search">
@@ -109,5 +109,5 @@ export const FindView = async (props: AdminViewServerProps) => {
         </>
       )}
     </ViewFrame>
-  )
-}
+  );
+};

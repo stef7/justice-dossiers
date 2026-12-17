@@ -2,25 +2,25 @@ import type {
   CollectionConfig,
   SelectFieldSingleValidation,
   TextFieldSingleValidation,
-} from 'payload'
-import { select, text } from 'payload/shared'
+} from 'payload';
+import { select, text } from 'payload/shared';
 
-import type { Source } from '../payload-types'
+import type { Source } from '../payload-types';
 
-import { audienceField } from '../access/audience'
-import { signedInOnly } from '../access/signedIn'
-import { isBlank } from './checkIn'
-import type { CheckIn } from './checkIn'
-import { citations } from './citations'
-import { keepAllVersions } from './history'
-import { hashFromFile } from './sourceHash'
-import { matterField } from './matterField'
-import { partOfFields } from './partOf'
-import { termField } from './Terms'
-import { partyField } from './parties'
-import { channels, directions, directionsWithChannel, optionsOf } from './sourceOptions'
-import { dayFormat } from './dateDisplay'
-import { navGroups } from '../nav/groups'
+import { audienceField } from '../access/audience';
+import { signedInOnly } from '../access/signedIn';
+import { isBlank } from './checkIn';
+import type { CheckIn } from './checkIn';
+import { citations } from './citations';
+import { keepAllVersions } from './history';
+import { hashFromFile } from './sourceHash';
+import { matterField } from './matterField';
+import { partOfFields } from './partOf';
+import { termField } from './Terms';
+import { partyField } from './parties';
+import { channels, directions, directionsWithChannel, optionsOf } from './sourceOptions';
+import { dayFormat } from './dateDisplay';
+import { navGroups } from '../nav/groups';
 
 /** One document or communication in a matter: an email, a letter, a decision, a call. */
 export const Sources: CollectionConfig = {
@@ -84,15 +84,15 @@ export const Sources: CollectionConfig = {
         description: 'For a range only: the latest it could be.',
       },
       validate: (value: unknown, { siblingData }: { siblingData: Partial<Source> }) => {
-        const isRange = siblingData.datePrecision === 'range'
-        if (!isRange) return isBlank(value) || 'Only for a range.'
-        if (isBlank(value)) return 'Required for a range.'
-        const from = siblingData.occurredAt
+        const isRange = siblingData.datePrecision === 'range';
+        if (!isRange) return isBlank(value) || 'Only for a range.';
+        if (isBlank(value)) return 'Required for a range.';
+        const from = siblingData.occurredAt;
         return (
           !from ||
           (typeof value === 'string' && Date.parse(value) > Date.parse(from)) ||
           'Must be after the earliest date.'
-        )
+        );
       },
     },
     termField(
@@ -124,15 +124,15 @@ export const Sources: CollectionConfig = {
       admin: { description: 'How it was sent or received. Needed for anything sent or received.' },
       options: optionsOf(channels),
       validate: (async (value, options) => {
-        const direction = options.siblingData.direction
+        const direction = options.siblingData.direction;
         if (!value) {
           return (
             !direction ||
             !directionsWithChannel.includes(direction) ||
             'Required for anything sent or received.'
-          )
+          );
         }
-        return select(value, options)
+        return select(value, options);
       }) satisfies CheckIn<Source, SelectFieldSingleValidation>,
     },
     partyField('from', 'Who sent or made it.'),
@@ -196,4 +196,4 @@ export const Sources: CollectionConfig = {
   hooks: { beforeValidate: [hashFromFile] },
   trash: true,
   versions: keepAllVersions,
-}
+};

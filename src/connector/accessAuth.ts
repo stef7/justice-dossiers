@@ -1,22 +1,22 @@
-import type { MCPAccessSettings } from '@payloadcms/plugin-mcp'
-import { APIError, UnauthorizedError } from 'payload'
-import type { PayloadRequest } from 'payload'
+import type { MCPAccessSettings } from '@payloadcms/plugin-mcp';
+import { APIError, UnauthorizedError } from 'payload';
+import type { PayloadRequest } from 'payload';
 
-import { accessEmail, accessFromEnv, verifyAccess } from '../auth/access'
-import type { AccessOptions } from '../auth/access'
+import { accessEmail, accessFromEnv, verifyAccess } from '../auth/access';
+import type { AccessOptions } from '../auth/access';
 
-export type { AccessOptions }
+export type { AccessOptions };
 
-type GetDefault = (overrideApiKey?: null | string) => Promise<MCPAccessSettings>
+type GetDefault = (overrideApiKey?: null | string) => Promise<MCPAccessSettings>;
 
 /** The header a connector carries its key in. claude.ai's connector settings offer it by name. */
-export const keyHeader = 'x-api-key'
+export const keyHeader = 'x-api-key';
 
 /**
  * Signed in, but not allowed. A 403 rather than a 401, because a 401 tells an OAuth client such as
  * claude.ai to sign in again, which cannot help and would loop.
  */
-const refuse = (message: string) => new APIError(message, 403, null, true)
+const refuse = (message: string) => new APIError(message, 403, null, true);
 
 /**
  * Decides who a connector acts as, and what it may do.
@@ -33,21 +33,21 @@ const refuse = (message: string) => new APIError(message, 403, null, true)
 export const accessAuth =
   (options: () => AccessOptions | undefined = accessFromEnv) =>
   async (req: PayloadRequest, getDefault: GetDefault) => {
-    const key = req.headers.get(keyHeader)?.trim() || null
-    const claims = await verifyAccess(req.headers, options())
-    if (claims === undefined) return getDefault(key)
-    if (claims === null) throw new UnauthorizedError()
+    const key = req.headers.get(keyHeader)?.trim() || null;
+    const claims = await verifyAccess(req.headers, options());
+    if (claims === undefined) return getDefault(key);
+    if (claims === null) throw new UnauthorizedError();
 
-    if (!key) throw refuse(`Add the connector's key in an "${keyHeader}" header.`)
+    if (!key) throw refuse(`Add the connector's key in an "${keyHeader}" header.`);
     const settings = await getDefault(key).catch(() => {
-      throw refuse(`The key in "${keyHeader}" is not a current connector key.`)
-    })
+      throw refuse(`The key in "${keyHeader}" is not a current connector key.`);
+    });
 
-    const email = accessEmail(claims)
-    const owner = settings.user
-    const ownerEmail = owner.collection === 'users' ? owner.email : undefined
+    const email = accessEmail(claims);
+    const owner = settings.user;
+    const ownerEmail = owner.collection === 'users' ? owner.email : undefined;
     if (email && ownerEmail?.toLowerCase() !== email) {
-      throw refuse(`The key in "${keyHeader}" belongs to another account.`)
+      throw refuse(`The key in "${keyHeader}" belongs to another account.`);
     }
-    return settings
-  }
+    return settings;
+  };

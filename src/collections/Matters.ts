@@ -1,17 +1,17 @@
-import type { CollectionConfig, DateFieldValidation } from 'payload'
+import type { CollectionConfig, DateFieldValidation } from 'payload';
 
-import type { Matter } from '../payload-types'
+import type { Matter } from '../payload-types';
 
-import { audienceField } from '../access/audience'
-import { signedInOnly } from '../access/signedIn'
-import { isBlank } from './checkIn'
-import type { CheckIn } from './checkIn'
-import { citations } from './citations'
-import { keepAllVersions } from './history'
-import { termField } from './Terms'
-import { peekCell } from '../peek/cell'
-import { dayFormat } from './dateDisplay'
-import { navGroups } from '../nav/groups'
+import { audienceField } from '../access/audience';
+import { signedInOnly } from '../access/signedIn';
+import { isBlank } from './checkIn';
+import type { CheckIn } from './checkIn';
+import { citations } from './citations';
+import { keepAllVersions } from './history';
+import { termField } from './Terms';
+import { peekCell } from '../peek/cell';
+import { dayFormat } from './dateDisplay';
+import { navGroups } from '../nav/groups';
 
 /** One proceeding with one body: a request, a review, a complaint, a submission. */
 export const Matters: CollectionConfig = {
@@ -122,4 +122,4 @@ export const Matters: CollectionConfig = {
   ],
   trash: true,
   versions: keepAllVersions,
-}
+};

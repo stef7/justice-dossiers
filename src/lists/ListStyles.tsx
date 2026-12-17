@@ -1,7 +1,7 @@
-'use client'
-import type { ReactNode } from 'react'
+'use client';
+import type { ReactNode } from 'react';
 
-import './lists.scss'
+import './lists.scss';
 
 /**
  * Loads the column widths for Payload's list screens. Payload's docs offer a provider as a
@@ -9,6 +9,6 @@ import './lists.scss'
  * because that folder is generated.
  */
 /** What a provider wraps: the rest of the admin, never a promise. */
-type Children = Exclude<ReactNode, PromiseLike<unknown>>
+type Children = Exclude<ReactNode, PromiseLike<unknown>>;
 
-export const ListStyles = ({ children }: { children: Children }) => children
+export const ListStyles = ({ children }: { children: Children }) => children;

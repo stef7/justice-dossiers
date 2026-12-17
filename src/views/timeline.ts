@@ -1,32 +1,32 @@
-import type { Where } from 'payload'
+import type { Where } from 'payload';
 
-import type { Source } from '../payload-types'
-import { asViewer, deadlineStatus, matterRef, owedByPopulate, partyRef } from './records'
-import type { DeadlineStatus, MatterRef, PartyRef, Viewer } from './records'
+import type { Source } from '../payload-types';
+import { asViewer, deadlineStatus, matterRef, owedByPopulate, partyRef } from './records';
+import type { DeadlineStatus, MatterRef, PartyRef, Viewer } from './records';
 
 export type TimelineEntry =
   | {
-      at: null | string
-      by: null | string
-      channel: Source['channel']
-      direction: Source['direction']
-      id: number
-      kind: 'source'
-      precision: Source['datePrecision']
-      matter?: MatterRef | undefined
-      title: string
+      at: null | string;
+      by: null | string;
+      channel: Source['channel'];
+      direction: Source['direction'];
+      id: number;
+      kind: 'source';
+      precision: Source['datePrecision'];
+      matter?: MatterRef | undefined;
+      title: string;
     }
   | {
-      at: string
-      id: number
-      kind: 'deadline'
-      matter?: MatterRef | undefined
-      owedBy?: PartyRef | undefined
-      status: DeadlineStatus
-      summary: string
-    }
+      at: string;
+      id: number;
+      kind: 'deadline';
+      matter?: MatterRef | undefined;
+      owedBy?: PartyRef | undefined;
+      status: DeadlineStatus;
+      summary: string;
+    };
 
-const matterPopulate = { matters: { reference: true, shortName: true, title: true } } as const
+const matterPopulate = { matters: { reference: true, shortName: true, title: true } } as const;
 
 /** A case's sources, as timeline entries. */
 const sourceEntries = async (viewer: Viewer, where: Where, matterId?: number) => {
@@ -45,7 +45,7 @@ const sourceEntries = async (viewer: Viewer, where: Where, matterId?: number) =>
       title: true,
     },
     where,
-  })
+  });
   return sources.docs.map(
     (doc) =>
       ({
@@ -59,8 +59,8 @@ const sourceEntries = async (viewer: Viewer, where: Where, matterId?: number) =>
         matter: matterRef(doc.matter, matterId),
         title: doc.title,
       }) satisfies TimelineEntry,
-  )
-}
+  );
+};
 
 /** A case's deadlines, as timeline entries on the day they fall due. */
 const deadlineEntries = async (viewer: Viewer, where: Where, today: string, matterId?: number) => {
@@ -79,7 +79,7 @@ const deadlineEntries = async (viewer: Viewer, where: Where, today: string, matt
       summary: true,
     },
     where,
-  })
+  });
   return deadlines.docs.map(
     (doc) =>
       ({
@@ -91,8 +91,8 @@ const deadlineEntries = async (viewer: Viewer, where: Where, today: string, matt
         status: deadlineStatus(doc, today),
         summary: doc.summary,
       }) satisfies TimelineEntry,
-  )
-}
+  );
+};
 
 /**
  * Oldest first, with unknown dates last. On the same moment, what happened comes before
@@ -100,7 +100,7 @@ const deadlineEntries = async (viewer: Viewer, where: Where, today: string, matt
  */
 const byTime = (a: TimelineEntry, b: TimelineEntry) =>
   (time(a.at) === time(b.at) ? 0 : time(a.at) - time(b.at)) ||
-  Number(a.kind === 'deadline') - Number(b.kind === 'deadline')
+  Number(a.kind === 'deadline') - Number(b.kind === 'deadline');
 
 /**
  * One case's sources, and its deadlines on the day they fall due, in date order. With a matter,
@@ -115,13 +115,13 @@ export const caseTimeline = async (
       { case: { equals: caseId } },
       ...(matterId === undefined ? [] : ([{ matter: { equals: matterId } }] as Where[])),
     ],
-  }
+  };
   const [sources, deadlines] = await Promise.all([
     sourceEntries(viewer, where, matterId),
     deadlineEntries(viewer, where, today, matterId),
-  ])
-  return [...sources, ...deadlines].toSorted(byTime)
-}
+  ]);
+  return [...sources, ...deadlines].toSorted(byTime);
+};
 
 /** A moment to sort by: an unknown one sorts after every known one. */
-const time = (at: null | string) => (at ? Date.parse(at) : Number.POSITIVE_INFINITY)
+const time = (at: null | string) => (at ? Date.parse(at) : Number.POSITIVE_INFINITY);

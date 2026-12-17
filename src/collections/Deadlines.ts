@@ -1,45 +1,45 @@
-import type { CollectionConfig, DateFieldValidation, FilterOptions, Validate } from 'payload'
+import type { CollectionConfig, DateFieldValidation, FilterOptions, Validate } from 'payload';
 
-import type { Deadline } from '../payload-types'
+import type { Deadline } from '../payload-types';
 
-import { audienceField } from '../access/audience'
-import { signedInOnly } from '../access/signedIn'
-import { isBlank } from './checkIn'
-import type { CheckIn } from './checkIn'
-import { citations } from './citations'
-import { keepAllVersions } from './history'
-import { matterField } from './matterField'
-import { partyField } from './parties'
-import { relationId } from '../db/relationId'
-import { peekCell } from '../peek/cell'
-import { dayFormat } from './dateDisplay'
-import { navGroups } from '../nav/groups'
+import { audienceField } from '../access/audience';
+import { signedInOnly } from '../access/signedIn';
+import { isBlank } from './checkIn';
+import type { CheckIn } from './checkIn';
+import { citations } from './citations';
+import { keepAllVersions } from './history';
+import { matterField } from './matterField';
+import { partyField } from './parties';
+import { relationId } from '../db/relationId';
+import { peekCell } from '../peek/cell';
+import { dayFormat } from './dateDisplay';
+import { navGroups } from '../nav/groups';
 
 const hasCitations = (sibling: Partial<Deadline>) =>
-  Array.isArray(sibling.citations) && sibling.citations.length > 0
+  Array.isArray(sibling.citations) && sibling.citations.length > 0;
 
 /** A deadline is set by a source, or by a rule it cites, such as a section of an Act. */
 const setBySourceOrRule: CheckIn<Deadline, Validate> = (value, { siblingData }) =>
   !isBlank(value) || hasCitations(siblingData)
     ? true
-    : 'Give the source that set this deadline, or cite the rule that sets it.'
+    : 'Give the source that set this deadline, or cite the rule that sets it.';
 
 /** Another deadline in the same case: the one that replaced this. */
 const otherInSameCase: FilterOptions<Deadline> = ({ data, id }) => {
-  const caseId = relationId(data.case)
+  const caseId = relationId(data.case);
   return {
     and: [
       ...(caseId === undefined ? [] : [{ case: { equals: caseId } }]),
       ...(id === undefined ? [] : [{ id: { not_equals: id } }]),
     ],
-  }
-}
+  };
+};
 
 /** Ways a deadline can end without being met. */
 export const closedWithoutMeeting = [
   { label: 'We let it pass', value: 'letPass' },
   { label: 'No longer applies', value: 'noLongerApplies' },
-] as const satisfies { label: string; value: string }[]
+] as const satisfies { label: string; value: string }[];
 
 /**
  * Something owed by a date, set by a source or a rule. It ends when a source meets it, a later
@@ -98,12 +98,12 @@ export const Deadlines: CollectionConfig = {
       admin: { date: { displayFormat: dayFormat }, description: 'The last day to do it.' },
       required: true,
       validate: ((value, { siblingData }) => {
-        if (!value) return 'A due date is required.'
-        const setOn = siblingData.setOn
+        if (!value) return 'A due date is required.';
+        const setOn = siblingData.setOn;
         if (setOn && new Date(value) < new Date(setOn)) {
-          return 'The due date cannot be before the date it was set.'
+          return 'The due date cannot be before the date it was set.';
         }
-        return true
+        return true;
       }) satisfies CheckIn<Deadline, DateFieldValidation>,
     },
     {
@@ -148,4 +148,4 @@ export const Deadlines: CollectionConfig = {
   ],
   trash: true,
   versions: keepAllVersions,
-}
+};

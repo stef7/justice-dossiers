@@ -1,9 +1,9 @@
-import { RuleTester } from 'oxlint/plugins-dev'
-import { expect, it } from 'vitest'
+import { RuleTester } from 'oxlint/plugins-dev';
+import { expect, it } from 'vitest';
 
-import plugin from '../lint/plugin'
+import plugin from '../lint/plugin';
 
-const tester = new RuleTester({ languageOptions: { parserOptions: { lang: 'ts' } } })
+const tester = new RuleTester({ languageOptions: { parserOptions: { lang: 'ts' } } });
 
 // Without a global describe, the tester runs every case at once and throws at the first that fails.
 it('flags return types TypeScript could infer, and bare disable comments', () => {
@@ -41,6 +41,6 @@ it('flags return types TypeScript could infer, and bare disable comments', () =>
           errors: [{ messageId: 'noReason' }],
         },
       ],
-    })
-  }).not.toThrow()
-})
+    });
+  }).not.toThrow();
+});

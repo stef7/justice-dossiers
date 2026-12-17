@@ -1,8 +1,8 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig } from 'payload';
 
-import { signedInOnly } from '../access/signedIn'
-import { keepAllVersions } from './history'
-import { navGroups } from '../nav/groups'
+import { signedInOnly } from '../access/signedIn';
+import { keepAllVersions } from './history';
+import { navGroups } from '../nav/groups';
 
 /**
  * An organisation a matter is with: an agency, a regulator, a tribunal, a publisher, a charity.
@@ -50,4 +50,4 @@ export const Bodies: CollectionConfig = {
   ],
   trash: true,
   versions: keepAllVersions,
-}
+};

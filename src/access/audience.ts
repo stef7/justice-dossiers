@@ -1,21 +1,21 @@
-import type { Access, Field, PayloadRequest, SelectFieldSingleValidation, Where } from 'payload'
+import type { Access, Field, PayloadRequest, SelectFieldSingleValidation, Where } from 'payload';
 
-import { select } from 'payload/shared'
+import { select } from 'payload/shared';
 
-import type { Deadline, Matter, Media, Person, Source } from '../payload-types'
-import type { CheckIn } from '../collections/checkIn'
+import type { Deadline, Matter, Media, Person, Source } from '../payload-types';
+import type { CheckIn } from '../collections/checkIn';
 
-import { isOwner } from './owner'
-import { relationId } from '../db/relationId'
+import { isOwner } from './owner';
+import { relationId } from '../db/relationId';
 
 /** The cases in which this user is in the core group. */
 export const coreCases = (user: PayloadRequest['user']) => {
-  if (!user || user.collection !== 'users') return []
+  if (!user || user.collection !== 'users') return [];
   return (user.cases ?? [])
     .filter((row) => row.core)
     .map((row) => relationId(row.case))
-    .filter((id): id is number | string => id != null)
-}
+    .filter((id): id is number | string => id != null);
+};
 
 /**
  * Who may see a record within its case: everyone on the case can see records for
@@ -28,7 +28,7 @@ const audienceWhere = (user: PayloadRequest['user'], prefix = '') =>
       { [`${prefix}audience`]: { exists: false } },
       { [`${prefix}case`]: { in: coreCases(user) } },
     ],
-  }) satisfies Where
+  }) satisfies Where;
 
 /**
  * Narrows an access rule by audience. `readVersions` rules are given `version: true`, so the
@@ -37,26 +37,26 @@ const audienceWhere = (user: PayloadRequest['user'], prefix = '') =>
  */
 export const withAudience = (base: Access, { version = false } = {}) =>
   (async (args) => {
-    const result = await base(args)
-    if (result === false || isOwner(args.req.user)) return result
+    const result = await base(args);
+    if (result === false || isOwner(args.req.user)) return result;
     // A version is hidden if it was core when saved, or if its record is core now.
     const where = version
       ? { and: [audienceWhere(args.req.user, 'version.'), audienceWhere(args.req.user, 'parent.')] }
-      : audienceWhere(args.req.user)
-    return result === true ? where : { and: [result, where] }
-  }) satisfies Access
+      : audienceWhere(args.req.user);
+    return result === true ? where : { and: [result, where] };
+  }) satisfies Access;
 
 /** Only an owner, or the core group of the record's case, may mark a record core. */
 const coreOnlyByCore = (async (value, options) => {
-  const { req, siblingData } = options
+  const { req, siblingData } = options;
   // No user means the app itself is writing, such as a migration or a test.
-  if (value !== 'core' || !req.user || isOwner(req.user)) return select(value, options)
-  const mine = new Set(coreCases(req.user).map(String))
-  const cases = [siblingData.case].flat().map((item) => relationId(item))
+  if (value !== 'core' || !req.user || isOwner(req.user)) return select(value, options);
+  const mine = new Set(coreCases(req.user).map(String));
+  const cases = [siblingData.case].flat().map((item) => relationId(item));
   return cases.length > 0 && cases.every((id) => mine.has(String(id)))
     ? select(value, options)
-    : "Only the case's core group can mark a record core."
-}) satisfies CheckIn<Deadline | Matter | Media | Person | Source, SelectFieldSingleValidation>
+    : "Only the case's core group can mark a record core.";
+}) satisfies CheckIn<Deadline | Matter | Media | Person | Source, SelectFieldSingleValidation>;
 
 /** Who on the case may see this record. */
 export const audienceField: Field = {
@@ -72,4 +72,4 @@ export const audienceField: Field = {
     { label: 'Core group only', value: 'core' },
   ],
   validate: coreOnlyByCore,
-}
+};

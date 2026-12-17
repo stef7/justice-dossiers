@@ -1,4 +1,4 @@
-import type { Config } from 'payload'
+import type { Config } from 'payload';
 
 /**
  * Puts our case selector (src/nav/CaseSelector) where the multi-tenant plugin put its own, so a
@@ -18,4 +18,4 @@ export const clearableCaseSelector = (config: Config) => ({
       ),
     },
   },
-})
+});

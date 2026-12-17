@@ -1,4 +1,4 @@
-import type { CollectionConfig, SingleRelationshipField } from 'payload'
+import type { CollectionConfig, SingleRelationshipField } from 'payload';
 
 /**
  * Lets the case field be a list column. The case plugin turns that off; on a list that shows
@@ -7,10 +7,10 @@ import type { CollectionConfig, SingleRelationshipField } from 'payload'
 export const caseListColumn = {
   description: 'The case or cases it belongs to.',
   disableListColumn: false,
-} as const satisfies SingleRelationshipField['admin']
+} as const satisfies SingleRelationshipField['admin'];
 
 /** Above the table of a list that shows the case column: hides it while a case is picked. */
-const hideWhenPicked = '/lists/HideCaseColumn#HideCaseColumn'
+const hideWhenPicked = '/lists/HideCaseColumn#HideCaseColumn';
 
 /**
  * Adds the case column's helper to a collection whose list shows the case column. That column
@@ -25,4 +25,4 @@ export const withCaseColumn = (admin: CollectionConfig['admin']) =>
           beforeListTable: [...(admin.components?.beforeListTable ?? []), hideWhenPicked],
         },
       }
-    : admin
+    : admin;

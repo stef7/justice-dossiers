@@ -1,10 +1,10 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig } from 'payload';
 
-import { audienceField } from '../access/audience'
-import { signedInOnly } from '../access/signedIn'
-import { keepAllVersions } from './history'
-import { peekCell } from '../peek/cell'
-import { navGroups } from '../nav/groups'
+import { audienceField } from '../access/audience';
+import { signedInOnly } from '../access/signedIn';
+import { keepAllVersions } from './history';
+import { peekCell } from '../peek/cell';
+import { navGroups } from '../nav/groups';
 
 /**
  * A named person who sends, receives or is copied into sources. People belong to
@@ -57,4 +57,4 @@ export const People: CollectionConfig = {
   ],
   trash: true,
   versions: keepAllVersions,
-}
+};

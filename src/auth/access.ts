@@ -1,21 +1,21 @@
-import { createRemoteJWKSet, jwtVerify } from 'jose'
-import type { JWTPayload, JWTVerifyGetKey } from 'jose'
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+import type { JWTPayload, JWTVerifyGetKey } from 'jose';
 
-export type AccessOptions = { audience: string; issuer: string; keys: JWTVerifyGetKey }
+export type AccessOptions = { audience: string; issuer: string; keys: JWTVerifyGetKey };
 
-let remoteKeys: { issuer: string; keys: JWTVerifyGetKey } | undefined
+let remoteKeys: { issuer: string; keys: JWTVerifyGetKey } | undefined;
 
 /** Cloudflare Access settings from the environment, or nothing when they are not set. */
 export const accessFromEnv = () => {
-  const team = process.env['ACCESS_TEAM_DOMAIN']
-  const audience = process.env['ACCESS_AUD']
-  if (!team || !audience) return
-  const issuer = `https://${team}`
+  const team = process.env['ACCESS_TEAM_DOMAIN'];
+  const audience = process.env['ACCESS_AUD'];
+  if (!team || !audience) return;
+  const issuer = `https://${team}`;
   if (remoteKeys?.issuer !== issuer) {
-    remoteKeys = { issuer, keys: createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`)) }
+    remoteKeys = { issuer, keys: createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`)) };
   }
-  return { audience, issuer, keys: remoteKeys.keys }
-}
+  return { audience, issuer, keys: remoteKeys.keys };
+};
 
 /**
  * Checks the token Cloudflare Access adds to every request it lets through.
@@ -28,15 +28,15 @@ export const verifyAccess = async (
   headers: Headers,
   access: AccessOptions | undefined = accessFromEnv(),
 ) => {
-  const assertion = headers.get('cf-access-jwt-assertion')
-  if (!assertion || !access) return
+  const assertion = headers.get('cf-access-jwt-assertion');
+  if (!assertion || !access) return;
   return jwtVerify(assertion, access.keys, { audience: access.audience, issuer: access.issuer })
     .then(({ payload }) => payload)
-    .catch(() => null)
-}
+    .catch(() => null);
+};
 
 /** The person a verified token names, lower-cased as Payload stores emails. Service tokens name none. */
 export const accessEmail = (claims: JWTPayload | null | undefined) =>
   typeof claims?.['email'] === 'string' && claims['email']
     ? claims['email'].toLowerCase()
-    : undefined
+    : undefined;

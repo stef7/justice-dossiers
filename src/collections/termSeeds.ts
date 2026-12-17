@@ -1,4 +1,4 @@
-import type { TermList } from './Terms'
+import type { TermList } from './Terms';
 
 /** The terms every list starts with. More are added as cases need them. */
 export const termSeeds: Record<TermList, string[]> = {
@@ -66,4 +66,4 @@ export const termSeeds: Record<TermList, string[]> = {
     'not upheld',
     'no reply',
   ],
-}
+};

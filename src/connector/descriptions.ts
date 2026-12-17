@@ -1,7 +1,7 @@
-import type { CollectionSlug } from 'payload'
+import type { CollectionSlug } from 'payload';
 
-import app from '../../package.json'
-import { recordTypes } from './recordTypes'
+import app from '../../package.json';
+import { recordTypes } from './recordTypes';
 
 /*
  * What the connector tells an assistant about each kind of record. The plugin gives one
@@ -31,7 +31,7 @@ const records = {
     'A source: one email, letter, decision, release, note or other document, with when it happened, who sent it to whom, its matters and its file or text.',
   terms:
     'A term: one value in a short list that grows as needed, such as a kind of source or how far a copy can be trusted. Use an existing term where one fits.',
-} as const satisfies Partial<Record<CollectionSlug, string>>
+} as const satisfies Partial<Record<CollectionSlug, string>>;
 
 /** Read by an assistant when it connects: how the records fit together and how to work with them. */
 const instructions = [
@@ -41,10 +41,10 @@ const instructions = [
   'Fix a wrong record by updating it. Every save is kept as a version (see findHistory), and nothing can be deleted through this connector.',
   'Overview tools (viewUpcoming, viewTimeline, viewMissingOriginals, viewMissingLinks) answer the same questions as the app screens.',
   'To load a whole case, follow the load-case skill: it checks the case first and writes nothing without the owner agreeing to each batch.',
-].join('\n')
+].join('\n');
 
 /** Read by an assistant's app when it connects, with the name and version shown to the person. */
-export const serverOptions = { instructions, serverInfo: { name: app.name, version: app.version } }
+export const serverOptions = { instructions, serverInfo: { name: app.name, version: app.version } };
 
 /** The record types the connector offers, each with its description. It can never delete. */
 export const connectorCollections = {
@@ -63,4 +63,4 @@ export const connectorCollections = {
     description: records.media,
     enabled: { create: false, delete: false, find: true, update: true },
   },
-}
+};
