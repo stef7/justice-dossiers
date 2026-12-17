@@ -3,7 +3,7 @@
   "singleQuote": true,
   "trailingComma": "all",
   "printWidth": 100,
-  "semi": false,
+  "semi": true,
   "ignorePatterns": [
     "pnpm-lock.yaml",
     "cloudflare-env.d.ts",
