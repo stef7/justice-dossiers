@@ -1,5 +1,5 @@
-'use client'
-import { useTenantSelection } from '@payloadcms/plugin-multi-tenant/client'
+'use client';
+import { useTenantSelection } from '@payloadcms/plugin-multi-tenant/client';
 
 /**
  * Hides the case column while a case is picked in the sidebar: every row is then in that case.
@@ -7,8 +7,8 @@ import { useTenantSelection } from '@payloadcms/plugin-multi-tenant/client'
  * hidden here, by its heading id and cell class, rather than left out.
  */
 export const HideCaseColumn = () => {
-  const { selectedTenantID } = useTenantSelection()
+  const { selectedTenantID } = useTenantSelection();
   return selectedTenantID === undefined ? undefined : (
     <style>{'#heading-case, td.cell-case { display: none; }'}</style>
-  )
-}
+  );
+};

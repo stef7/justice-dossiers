@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -17,4 +17,4 @@ export default defineConfig({
     // on its own, so hooks get more than the default 10 seconds.
     hookTimeout: 30_000,
   },
-})
+});

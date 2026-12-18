@@ -1,29 +1,29 @@
-'use client'
+'use client';
 
-import { useRef, useState } from 'react'
-import type { ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
-import { PeekLink } from '../peek/PeekLink'
-import type { PeekRef } from '../peek/shape'
-import '../peek/peek.css'
+import { PeekLink } from '../peek/PeekLink';
+import type { PeekRef } from '../peek/shape';
+import '../peek/peek.css';
 
 /** One thing in a cell: when, what, and for a deadline, how it stands. */
-export type LaneItem = { note?: string | undefined; to: PeekRef; when: string }
+export type LaneItem = { note?: string | undefined; to: PeekRef; when: string };
 
-const openDelay = 150
-const closeDelay = 250
+const openDelay = 150;
+const closeDelay = 250;
 
 /** Beside the cell if there is room, else on its left, and always inside the window. */
 const placeBeside = (cell: HTMLElement) => {
-  const rect = cell.getBoundingClientRect()
-  const width = Math.min(352, window.innerWidth - 16)
-  const right = rect.right + 4 + width < window.innerWidth
+  const rect = cell.getBoundingClientRect();
+  const width = Math.min(352, window.innerWidth - 16);
+  const right = rect.right + 4 + width < window.innerWidth;
   return {
     left: right ? rect.right + 4 : Math.max(8, rect.left - width - 4),
     top: Math.max(8, Math.min(rect.top, window.innerHeight - 200)),
-  }
-}
+  };
+};
 
 /** The card listing a cell's items, kept open while the pointer is on it. */
 const LaneCard = ({
@@ -32,10 +32,10 @@ const LaneCard = ({
   onLeave,
   place,
 }: {
-  items: LaneItem[]
-  onEnter: () => void
-  onLeave: () => void
-  place: { left: number; top: number }
+  items: LaneItem[];
+  onEnter: () => void;
+  onLeave: () => void;
+  place: { left: number; top: number };
 }) =>
   createPortal(
     <div
@@ -57,7 +57,7 @@ const LaneCard = ({
       </ul>
     </div>,
     document.body,
-  )
+  );
 
 /**
  * A cell of the lanes: its marks, and on pointing at it or focusing it, a card listing what is in
@@ -69,23 +69,23 @@ export const LaneCell = ({
   href,
   items,
 }: {
-  children: ReactNode
-  className?: string | undefined
-  href: string
-  items: LaneItem[]
+  children: ReactNode;
+  className?: string | undefined;
+  href: string;
+  items: LaneItem[];
 }) => {
-  const cell = useRef<HTMLTableCellElement>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const [place, setPlace] = useState<{ left: number; top: number }>()
+  const cell = useRef<HTMLTableCellElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [place, setPlace] = useState<{ left: number; top: number }>();
   const later = (action: () => void, delay: number) => {
-    clearTimeout(timer.current)
-    timer.current = setTimeout(action, delay)
-  }
+    clearTimeout(timer.current);
+    timer.current = setTimeout(action, delay);
+  };
   const open = () =>
     later(() => {
-      if (cell.current) setPlace(placeBeside(cell.current))
-    }, openDelay)
-  const close = () => later(() => setPlace(undefined), closeDelay)
+      if (cell.current) setPlace(placeBeside(cell.current));
+    }, openDelay);
+  const close = () => later(() => setPlace(undefined), closeDelay);
   return (
     <td
       className={className}
@@ -105,5 +105,5 @@ export const LaneCell = ({
         />
       ) : null}
     </td>
-  )
-}
+  );
+};

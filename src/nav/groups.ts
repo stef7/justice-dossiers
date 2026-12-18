@@ -10,4 +10,4 @@ export const navGroups = {
   parties: 'Parties',
   /** The law cited: authorities, their compilations and their provisions. */
   law: 'Law',
-} as const
+} as const;

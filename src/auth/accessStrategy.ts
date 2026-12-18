@@ -1,7 +1,7 @@
-import type { AuthStrategy } from 'payload'
+import type { AuthStrategy } from 'payload';
 
-import { accessEmail, accessFromEnv, verifyAccess } from './access'
-import type { AccessOptions } from './access'
+import { accessEmail, accessFromEnv, verifyAccess } from './access';
+import type { AccessOptions } from './access';
 
 /**
  * Signs people in with Cloudflare Access instead of a password.
@@ -14,8 +14,8 @@ export const accessStrategy = (options: () => AccessOptions | undefined = access
   ({
     name: 'cloudflare-access',
     authenticate: async ({ headers, payload }) => {
-      const email = accessEmail(await verifyAccess(headers, options()))
-      if (!email) return { user: null }
+      const email = accessEmail(await verifyAccess(headers, options()));
+      if (!email) return { user: null };
       const { docs } = await payload.find({
         collection: 'users',
         depth: 0,
@@ -23,10 +23,10 @@ export const accessStrategy = (options: () => AccessOptions | undefined = access
         overrideAccess: true,
         pagination: false,
         where: { email: { equals: email } },
-      })
-      const user = docs[0]
+      });
+      const user = docs[0];
       return {
         user: user ? { ...user, _strategy: 'cloudflare-access', collection: 'users' } : null,
-      }
+      };
     },
-  }) satisfies AuthStrategy
+  }) satisfies AuthStrategy;

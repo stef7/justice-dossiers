@@ -3,14 +3,14 @@ import type {
   TransformCollectionWithSelect,
   SelectType,
   TypedCollectionSelect,
-} from 'payload'
+} from 'payload';
 
-import { deadlineStatus, statusLabel } from '../views/records'
-import { formatDay, formatWhen, melbourneDay } from '../views/dates'
-import { sourceMentions } from './dictionary'
-import { labelFields, partyRefs, refsOf, selfRef } from './labels'
-import type { PeekViewer } from './peek'
-import type { Peek, PeekFact, PeekRef, PeekType } from './shape'
+import { deadlineStatus, statusLabel } from '../views/records';
+import { formatDay, formatWhen, melbourneDay } from '../views/dates';
+import { sourceMentions } from './dictionary';
+import { labelFields, partyRefs, refsOf, selfRef } from './labels';
+import type { PeekViewer } from './peek';
+import type { Peek, PeekFact, PeekRef, PeekType } from './shape';
 
 /** Facts with nothing in them are left out. */
 const facts = (...all: (PeekFact | false | null | undefined | '')[]) =>
@@ -19,41 +19,41 @@ const facts = (...all: (PeekFact | false | null | undefined | '')[]) =>
       typeof fact === 'object' &&
       fact !== null &&
       ('refs' in fact ? fact.refs.length > 0 : Boolean(fact.text)),
-  )
+  );
 
 const text = (label: string, value: string | null | undefined) =>
-  value ? { label, text: value } : undefined
-const refs = (label: string, list: PeekRef[]) => ({ label, refs: list })
+  value ? { label, text: value } : undefined;
+const refs = (label: string, list: PeekRef[]) => ({ label, refs: list });
 
 /** The words a select field shows for a stored value, taken from the field itself. */
 const optionLabel = (payload: Payload, type: PeekType, field: string, value: unknown) => {
-  if (typeof value !== 'string') return
-  const config = payload.collections[type]?.config.flattenedFields.find((f) => f.name === field)
-  const options = config && 'options' in config ? config.options : []
-  const option = options.find((o) => (typeof o === 'string' ? o : o.value) === value)
-  const label = typeof option === 'object' && typeof option.label === 'string' ? option.label : ''
+  if (typeof value !== 'string') return;
+  const config = payload.collections[type]?.config.flattenedFields.find((f) => f.name === field);
+  const options = config && 'options' in config ? config.options : [];
+  const option = options.find((o) => (typeof o === 'string' ? o : o.value) === value);
+  const label = typeof option === 'object' && typeof option.label === 'string' ? option.label : '';
   // A field listed as bare values shows them as stored, so they are made readable here.
-  return label && label !== value ? label : readable(value)
-}
+  return label && label !== value ? label : readable(value);
+};
 
 /** "waiting-on-them" as "Waiting on them". */
 const readable = (value: string) => {
-  const words = value.replaceAll('-', ' ')
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
+  const words = value.replaceAll('-', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 /** A short passage: the first 300 characters, cut at a word. */
 const excerptOf = (value: unknown) => {
-  if (typeof value !== 'string' || !value.trim()) return
-  const trimmed = value.trim()
-  if (trimmed.length <= 300) return trimmed
-  return `${trimmed.slice(0, 300).replace(/\s+\S*$/u, '')}…`
-}
+  if (typeof value !== 'string' || !value.trim()) return;
+  const trimmed = value.trim();
+  if (trimmed.length <= 300) return trimmed;
+  return `${trimmed.slice(0, 300).replace(/\s+\S*$/u, '')}…`;
+};
 
 /** How to peek at one record type. */
 export type PeekRecord = {
-  find: (viewer: PeekViewer, id: number) => Promise<Peek | undefined>
-}
+  find: (viewer: PeekViewer, id: number) => Promise<Peek | undefined>;
+};
 
 /** How one record type is peeked at: the fields read, and how they are shown. */
 const record = <K extends PeekType, S extends TypedCollectionSelect[K] & SelectType>(
@@ -78,10 +78,10 @@ const record = <K extends PeekType, S extends TypedCollectionSelect[K] & SelectT
         select,
         user: viewer.user,
       })
-      .catch(() => null)
-    return doc ? { ref: selfRef(collection, doc), ...(await build(doc, viewer)) } : undefined
+      .catch(() => null);
+    return doc ? { ref: selfRef(collection, doc), ...(await build(doc, viewer)) } : undefined;
   },
-})
+});
 
 /**
  * For each record type: the fields a peek reads, and how they are shown. A field that is not
@@ -209,9 +209,9 @@ export const peekRecords: Record<PeekType, PeekRecord> = {
       to: true,
     },
     async (doc, viewer) => {
-      const excerpt = excerptOf(doc.summary)
+      const excerpt = excerptOf(doc.summary);
       // Mentions in a source's summary are peek links too, found as this viewer may see them.
-      const { parts } = excerpt ? await sourceMentions(viewer, doc, excerpt) : { parts: [] }
+      const { parts } = excerpt ? await sourceMentions(viewer, doc, excerpt) : { parts: [] };
       return {
         kind: 'Source',
         facts: facts(
@@ -229,7 +229,7 @@ export const peekRecords: Record<PeekType, PeekRecord> = {
         ),
         excerpt,
         ...(parts.some((part) => typeof part !== 'string') ? { excerptParts: parts } : {}),
-      }
+      };
     },
   ),
   terms: record('terms', { list: true, meaning: true, name: true }, (doc, { payload }) => ({
@@ -238,4 +238,4 @@ export const peekRecords: Record<PeekType, PeekRecord> = {
     facts: [],
     excerpt: excerptOf(doc.meaning),
   })),
-}
+};

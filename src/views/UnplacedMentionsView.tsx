@@ -1,20 +1,20 @@
-import type { AdminViewServerProps } from 'payload'
+import type { AdminViewServerProps } from 'payload';
 
-import { unplacedMentions } from '../peek/dictionary'
-import { unplacedReasons } from '../peek/mentions'
-import { PeekLink } from '../peek/PeekLink'
-import { formatWhen } from './dates'
-import { casePeek } from './peekRefs'
-import { CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame'
+import { unplacedMentions } from '../peek/dictionary';
+import { unplacedReasons } from '../peek/mentions';
+import { PeekLink } from '../peek/PeekLink';
+import { formatWhen } from './dates';
+import { casePeek } from './peekRefs';
+import { CaseScope, pickedCase, ViewFrame, viewerOf } from './ViewFrame';
 
 /**
  * Mentions in source text and summaries that could not be linked to one record, so they can be
  * sorted out by hand. The text itself is never changed.
  */
 export const UnplacedMentionsView = async (props: AdminViewServerProps) => {
-  const viewer = viewerOf(props)
-  const picked = await pickedCase(props, viewer)
-  const mentions = await unplacedMentions(viewer, picked?.id)
+  const viewer = viewerOf(props);
+  const picked = await pickedCase(props, viewer);
+  const mentions = await unplacedMentions(viewer, picked?.id);
   return (
     <ViewFrame props={props} title="Missing links">
       <CaseScope picked={picked} />
@@ -58,5 +58,5 @@ export const UnplacedMentionsView = async (props: AdminViewServerProps) => {
         </div>
       )}
     </ViewFrame>
-  )
-}
+  );
+};

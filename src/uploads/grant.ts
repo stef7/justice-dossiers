@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from 'zod';
 
 /**
  * An upload grant: permission to upload one exact file, to given cases, as one person, until it
@@ -8,20 +8,20 @@ import { z } from 'zod'
  */
 export type UploadGrant = {
   /** Description of the file. */
-  alt: string
+  alt: string;
   /** The cases the file belongs to. */
-  cases: number[]
+  cases: number[];
   /** When the grant stops working, in seconds since 1970. */
-  expires: number
-  filename: string
-  mimeType: string
+  expires: number;
+  filename: string;
+  mimeType: string;
   /** SHA-256 of the file, as 64 lowercase hex characters. */
-  sha256: string
+  sha256: string;
   /** The file's size in bytes. */
-  size: number
+  size: number;
   /** The person the file is stored as. */
-  user: number
-}
+  user: number;
+};
 
 /** The grant's shape, checked again when a link comes back. */
 const grantSchema = z.object({
@@ -33,29 +33,29 @@ const grantSchema = z.object({
   sha256: z.string(),
   size: z.number(),
   user: z.number(),
-}) satisfies z.ZodType<UploadGrant>
+}) satisfies z.ZodType<UploadGrant>;
 
 /** How long an upload link works. */
-export const grantLifetimeSeconds = 15 * 60
+export const grantLifetimeSeconds = 15 * 60;
 
-const encoder = new TextEncoder()
+const encoder = new TextEncoder();
 
 const toBase64Url = (bytes: Uint8Array) =>
   btoa(String.fromCodePoint(...bytes))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
-    .replace(/=+$/u, '')
+    .replace(/=+$/u, '');
 
 const fromBase64Url = (text: string) => {
-  if (!/^[A-Za-z0-9_-]*$/u.test(text)) return
-  let binary: string
+  if (!/^[A-Za-z0-9_-]*$/u.test(text)) return;
+  let binary: string;
   try {
-    binary = atob(text.replaceAll('-', '+').replaceAll('_', '/'))
+    binary = atob(text.replaceAll('-', '+').replaceAll('_', '/'));
   } catch {
-    return
+    return;
   }
-  return Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0)
-}
+  return Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0);
+};
 
 /** A signing key for upload grants only, so a grant can never pass for anything else signed with the secret. */
 const signingKey = async (secret: string) =>
@@ -65,32 +65,36 @@ const signingKey = async (secret: string) =>
     { hash: 'SHA-256', name: 'HMAC' },
     false,
     ['sign', 'verify'],
-  )
+  );
 
 export const signGrant = async (grant: UploadGrant, secret: string) => {
-  const body = toBase64Url(encoder.encode(JSON.stringify(grant)))
-  const signature = await crypto.subtle.sign('HMAC', await signingKey(secret), encoder.encode(body))
-  return `${body}.${toBase64Url(new Uint8Array(signature))}`
-}
+  const body = toBase64Url(encoder.encode(JSON.stringify(grant)));
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    await signingKey(secret),
+    encoder.encode(body),
+  );
+  return `${body}.${toBase64Url(new Uint8Array(signature))}`;
+};
 
 /** The grant a token carries, or undefined if it is forged, altered, malformed or expired. */
 export const verifyGrant = async (token: string, secret: string, now = Date.now()) => {
-  const [body, signature, ...rest] = token.split('.')
-  if (!body || !signature || rest.length > 0) return
-  const signatureBytes = fromBase64Url(signature)
-  if (!signatureBytes) return
+  const [body, signature, ...rest] = token.split('.');
+  if (!body || !signature || rest.length > 0) return;
+  const signatureBytes = fromBase64Url(signature);
+  if (!signatureBytes) return;
   // crypto.subtle.verify compares in constant time.
   const valid = await crypto.subtle.verify(
     'HMAC',
     await signingKey(secret),
     signatureBytes,
     encoder.encode(body),
-  )
-  if (!valid) return
-  const bodyBytes = fromBase64Url(body)
-  if (!bodyBytes) return
-  const parsed = grantSchema.safeParse(JSON.parse(new TextDecoder().decode(bodyBytes)))
-  if (!parsed.success) return
-  const grant = parsed.data
-  return grant.expires * 1000 > now ? grant : undefined
-}
+  );
+  if (!valid) return;
+  const bodyBytes = fromBase64Url(body);
+  if (!bodyBytes) return;
+  const parsed = grantSchema.safeParse(JSON.parse(new TextDecoder().decode(bodyBytes)));
+  if (!parsed.success) return;
+  const grant = parsed.data;
+  return grant.expires * 1000 > now ? grant : undefined;
+};

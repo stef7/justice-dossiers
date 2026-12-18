@@ -1,45 +1,45 @@
-import fs from 'node:fs'
-import path from 'node:path'
-import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import { buildConfig } from 'payload'
-import type { CollectionConfig, PayloadLogger } from 'payload'
-import { fileURLToPath } from 'node:url'
-import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
-import type { GetPlatformProxyOptions } from 'wrangler'
-import { mcpPlugin } from '@payloadcms/plugin-mcp'
-import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
-import { r2Storage } from '@payloadcms/storage-r2'
+import fs from 'node:fs';
+import path from 'node:path';
+import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite';
+import { lexicalEditor } from '@payloadcms/richtext-lexical';
+import { buildConfig } from 'payload';
+import type { CollectionConfig, PayloadLogger } from 'payload';
+import { fileURLToPath } from 'node:url';
+import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare';
+import type { GetPlatformProxyOptions } from 'wrangler';
+import { mcpPlugin } from '@payloadcms/plugin-mcp';
+import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant';
+import { r2Storage } from '@payloadcms/storage-r2';
 
-import { isOwner } from './access/owner'
-import { signedIn } from './access/signedIn'
-import { Authorities } from './collections/Authorities'
-import { Bodies } from './collections/Bodies'
-import { Compilations } from './collections/Compilations'
-import { Cases } from './collections/Cases'
-import { Deadlines } from './collections/Deadlines'
-import { Matters } from './collections/Matters'
-import { Media } from './collections/Media'
-import { People } from './collections/People'
-import { Provisions } from './collections/Provisions'
-import { Sources } from './collections/Sources'
-import { Terms } from './collections/Terms'
-import { Users } from './collections/Users'
-import { accessAuth } from './connector/accessAuth'
-import { attachFileTool } from './connector/attachFile'
-import { connectorCollections, serverOptions } from './connector/descriptions'
-import { historyTool } from './connector/history'
-import { viewTools } from './connector/views'
-import { requestUploadTool } from './connector/requestUpload'
-import { serveSkills } from './connector/skills'
-import type { Config } from './payload-types'
-import { peekEndpoint } from './peek/endpoint'
-import { uploadEndpoint } from './uploads/endpoint'
-import { clearableCaseSelector } from './nav/clearableCaseSelector'
-import { dateAndTimeFormat } from './collections/dateDisplay'
-import { ADMIN_META } from './brand/meta'
-import { ADMIN_VIEWS } from './views/adminViews'
-import { caseListColumn, withCaseColumn } from './lists/caseColumn'
+import { isOwner } from './access/owner';
+import { signedIn } from './access/signedIn';
+import { Authorities } from './collections/Authorities';
+import { Bodies } from './collections/Bodies';
+import { Compilations } from './collections/Compilations';
+import { Cases } from './collections/Cases';
+import { Deadlines } from './collections/Deadlines';
+import { Matters } from './collections/Matters';
+import { Media } from './collections/Media';
+import { People } from './collections/People';
+import { Provisions } from './collections/Provisions';
+import { Sources } from './collections/Sources';
+import { Terms } from './collections/Terms';
+import { Users } from './collections/Users';
+import { accessAuth } from './connector/accessAuth';
+import { attachFileTool } from './connector/attachFile';
+import { connectorCollections, serverOptions } from './connector/descriptions';
+import { historyTool } from './connector/history';
+import { viewTools } from './connector/views';
+import { requestUploadTool } from './connector/requestUpload';
+import { serveSkills } from './connector/skills';
+import type { Config } from './payload-types';
+import { peekEndpoint } from './peek/endpoint';
+import { uploadEndpoint } from './uploads/endpoint';
+import { clearableCaseSelector } from './nav/clearableCaseSelector';
+import { dateAndTimeFormat } from './collections/dateDisplay';
+import { ADMIN_META } from './brand/meta';
+import { ADMIN_VIEWS } from './views/adminViews';
+import { caseListColumn, withCaseColumn } from './lists/caseColumn';
 
 /**
  * Every list can be grouped by any of its columns (Payload's beta Group by control) and saved as a
@@ -49,49 +49,49 @@ const listDefaults = (collection: CollectionConfig) => ({
   enableQueryPresets: true,
   ...collection,
   admin: { groupBy: true, ...withCaseColumn(collection.admin) },
-})
+});
 
 /** Only an owner may set this field, or use the folders. */
-const ownerField = ({ req }: { req: { user: Parameters<typeof isOwner>[0] } }) => isOwner(req.user)
+const ownerField = ({ req }: { req: { user: Parameters<typeof isOwner>[0] } }) => isOwner(req.user);
 
 // Next bundles this file for Workers too. import.meta.url is known to survive that bundling;
 // import.meta.dirname and import.meta.filename have not been checked, so this keeps the long form.
 // oxlint-disable-next-line unicorn/prefer-import-meta-properties
-const filename = fileURLToPath(import.meta.url)
+const filename = fileURLToPath(import.meta.url);
 // oxlint-disable-next-line unicorn/prefer-import-meta-properties
-const dirname = path.dirname(filename)
+const dirname = path.dirname(filename);
 const realpath = (value: string) => {
-  let real: string | undefined
+  let real: string | undefined;
   try {
-    if (fs.existsSync(value)) real = fs.realpathSync(value)
+    if (fs.existsSync(value)) real = fs.realpathSync(value);
   } catch {
     // A path that cannot be read counts as missing.
   }
-  return real
-}
+  return real;
+};
 
 const isCLI = process.argv.some((value) => {
-  const resolved = realpath(value)
-  if (!resolved) return false
+  const resolved = realpath(value);
+  if (!resolved) return false;
   return (
     resolved.endsWith(path.join('payload', 'bin.js')) ||
     resolved.endsWith(path.join('next', 'dist', 'bin', 'next'))
-  )
-})
-const isProduction = process.env.NODE_ENV === 'production'
+  );
+});
+const isProduction = process.env.NODE_ENV === 'production';
 
 // Payload signs logins and keys with this secret. An empty one would make them forgeable.
-const secret = process.env['PAYLOAD_SECRET']
-if (!secret) throw new Error('PAYLOAD_SECRET is not set. See .env.example.')
+const secret = process.env['PAYLOAD_SECRET'];
+if (!secret) throw new Error('PAYLOAD_SECRET is not set. See .env.example.');
 
 const createLog =
   (level: string, fn: typeof console.log) => (objOrMsg: object | string, msg?: string) => {
     if (typeof objOrMsg === 'string') {
-      fn(JSON.stringify({ level, msg: objOrMsg }))
+      fn(JSON.stringify({ level, msg: objOrMsg }));
     } else {
-      fn(JSON.stringify({ level, ...objOrMsg, msg: msg ?? (objOrMsg as { msg?: string }).msg }))
+      fn(JSON.stringify({ level, ...objOrMsg, msg: msg ?? (objOrMsg as { msg?: string }).msg }));
     }
-  }
+  };
 
 // Payload wants a whole pino Logger; on Workers this console-backed subset stands in for it,
 // as in Payload's Cloudflare template.
@@ -107,13 +107,13 @@ const cloudflareLogger = {
   error: createLog('error', console.error),
   fatal: createLog('fatal', console.error),
   silent: () => undefined,
-} as unknown as PayloadLogger
+} as unknown as PayloadLogger;
 /* oxlint-enable no-console */
 
 const cloudflare =
   isCLI || !isProduction
     ? await getCloudflareContextFromWrangler()
-    : await getCloudflareContext({ async: true })
+    : await getCloudflareContext({ async: true });
 
 export default buildConfig({
   // Workers hash passwords with at most 100,000 PBKDF2 rounds. Payload's default
@@ -266,7 +266,7 @@ export default buildConfig({
       collections: { media: true },
     }),
   ],
-})
+});
 
 // Adapted from https://github.com/opennextjs/opennextjs-cloudflare/blob/d00b3a13e42e65aad76fba41774815726422cc39/packages/cloudflare/src/api/cloudflare-context.ts#L328C36-L328C46
 async function getCloudflareContextFromWrangler() {
@@ -283,5 +283,5 @@ async function getCloudflareContextFromWrangler() {
         ...(process.env['VITEST'] ? { persist: { path: '.wrangler/test-state' } } : {}),
         remoteBindings: isProduction,
       } satisfies GetPlatformProxyOptions),
-  )
+  );
 }

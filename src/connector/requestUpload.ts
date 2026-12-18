@@ -1,11 +1,11 @@
-import type { PayloadRequest } from 'payload'
+import type { PayloadRequest } from 'payload';
 
-import { z } from 'zod'
+import { z } from 'zod';
 
-import { isOwner } from '../access/owner'
-import { grantLifetimeSeconds, signGrant } from '../uploads/grant'
-import { relationId } from '../db/relationId'
-import { maxUploadBytes } from '../uploads/endpoint'
+import { isOwner } from '../access/owner';
+import { grantLifetimeSeconds, signGrant } from '../uploads/grant';
+import { relationId } from '../db/relationId';
+import { maxUploadBytes } from '../uploads/endpoint';
 
 const parameters = z.object({
   alt: z.string().min(1).describe('A short description of the file.'),
@@ -17,33 +17,33 @@ const parameters = z.object({
     .regex(/^[0-9a-fA-F]{64}$/u)
     .describe('SHA-256 of the file, as 64 hex characters.'),
   size: z.number().int().describe('The file size in bytes.'),
-})
+});
 
-type Args = z.infer<typeof parameters>
+type Args = z.infer<typeof parameters>;
 
 const reply = (body: object, isError = false) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(body) }],
   ...(isError ? { isError: true } : {}),
-})
+});
 
 /** Quote a value for a POSIX shell. */
-const shellQuote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
+const shellQuote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
-type User = NonNullable<PayloadRequest['user']>
+type User = NonNullable<PayloadRequest['user']>;
 
 /** Why the upload would be refused before any bytes are sent: its size, or a case not the user's. */
 const refusal = (args: Args, user: User) => {
   // A byte count, not a collection's size, so a negative one is refused too.
-  const bytes = args.size
+  const bytes = args.size;
   if (bytes < 1 || bytes > maxUploadBytes) {
-    return `Files of 1 to ${maxUploadBytes} bytes can be uploaded; this one is ${bytes}.`
+    return `Files of 1 to ${maxUploadBytes} bytes can be uploaded; this one is ${bytes}.`;
   }
-  if (isOwner(user)) return
+  if (isOwner(user)) return;
   const mine =
-    user.collection === 'users' ? (user.cases ?? []).map((row) => relationId(row.case)) : []
-  const notMine = args.cases.filter((id) => !mine.some((own) => String(own) === String(id)))
-  return notMine.length > 0 ? `You can't add files to case ${notMine.join(', ')}.` : undefined
-}
+    user.collection === 'users' ? (user.cases ?? []).map((row) => relationId(row.case)) : [];
+  const notMine = args.cases.filter((id) => !mine.some((own) => String(own) === String(id)));
+  return notMine.length > 0 ? `You can't add files to case ${notMine.join(', ')}.` : undefined;
+};
 
 /** The answer when this exact file is already stored: its id, or why it can't be used. */
 const storedCopy = async (sha256: string, req: PayloadRequest, user: User) => {
@@ -55,33 +55,33 @@ const storedCopy = async (sha256: string, req: PayloadRequest, user: User) => {
     req,
     user,
     where: { sha256: { equals: sha256 } },
-  })
-  const [doc] = docs
+  });
+  const [doc] = docs;
   if (doc) {
     return reply({
       alreadyStored: { filename: doc.filename, id: doc.id, sha256 },
       note: 'This file is already stored. Link it to the source by this id instead of uploading it.',
-    })
+    });
   }
   const { totalDocs } = await req.payload.count({
     collection: 'media',
     req,
     trash: true,
     where: { sha256: { equals: sha256 } },
-  })
-  if (totalDocs === 0) return
+  });
+  if (totalDocs === 0) return;
   return reply(
     {
       error:
         'This file is already stored, but in the trash or in a case you cannot see. Ask an owner to restore it or add it to your case.',
     },
     true,
-  )
-}
+  );
+};
 
 /** A signed link that uploads this one file, with a curl command that sends it. */
 const uploadLink = async (args: Args, sha256: string, req: PayloadRequest, user: User) => {
-  const expires = Math.floor(Date.now() / 1000) + grantLifetimeSeconds
+  const expires = Math.floor(Date.now() / 1000) + grantLifetimeSeconds;
   const token = await signGrant(
     {
       alt: args.alt,
@@ -94,8 +94,8 @@ const uploadLink = async (args: Args, sha256: string, req: PayloadRequest, user:
       user: user.id,
     },
     req.payload.secret,
-  )
-  const uploadUrl = `${req.origin}/api/uploads/${token}`
+  );
+  const uploadUrl = `${req.origin}/api/uploads/${token}`;
   return reply({
     curl: [
       'curl --fail-with-body -sS -X PUT',
@@ -109,21 +109,21 @@ const uploadLink = async (args: Args, sha256: string, req: PayloadRequest, user:
     ifRefused:
       'The app sits behind Cloudflare Access. If the PUT gets a sign-in page, a redirect or a Cloudflare error instead of JSON from the app, this environment is not allowed past Access: stop, and tell the person which environment you are in, rather than retrying.',
     uploadUrl,
-  })
-}
+  });
+};
 
 /**
  * Hand out a link that uploads one exact file. Checks up front what the upload would be refused
  * for, so a large file isn't sent only to be turned away.
  */
 export const requestUpload = async (args: Args, req: PayloadRequest) => {
-  const user = req.user
-  if (!user) return reply({ error: 'Not signed in.' }, true)
-  const refused = refusal(args, user)
-  if (refused !== undefined) return reply({ error: refused }, true)
-  const sha256 = args.sha256.toLowerCase()
-  return (await storedCopy(sha256, req, user)) ?? (await uploadLink(args, sha256, req, user))
-}
+  const user = req.user;
+  if (!user) return reply({ error: 'Not signed in.' }, true);
+  const refused = refusal(args, user);
+  if (refused !== undefined) return reply({ error: refused }, true);
+  const sha256 = args.sha256.toLowerCase();
+  return (await storedCopy(sha256, req, user)) ?? (await uploadLink(args, sha256, req, user));
+};
 
 export const requestUploadTool = {
   name: 'requestUpload',
@@ -137,4 +137,4 @@ export const requestUploadTool = {
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
     requestUpload(parameters.parse(args), req),
   parameters: parameters.shape,
-}
+};

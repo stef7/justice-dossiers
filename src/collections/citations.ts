@@ -1,12 +1,12 @@
-import type { ArrayField, RelationshipFieldSingleValidation, Where } from 'payload'
+import type { ArrayField, RelationshipFieldSingleValidation, Where } from 'payload';
 
-import type { Source } from '../payload-types'
-import type { CheckIn } from './checkIn'
+import type { Source } from '../payload-types';
+import type { CheckIn } from './checkIn';
 
-import { relationId } from '../db/relationId'
+import { relationId } from '../db/relationId';
 
 /** One row of a record's citations. */
-type Citation = NonNullable<Source['citations']>[number]
+type Citation = NonNullable<Source['citations']>[number];
 
 /** Offers only records that belong to the authority this row cites. */
 const ofCitedAuthority = ({ siblingData }: { siblingData: unknown }) => {
@@ -14,21 +14,21 @@ const ofCitedAuthority = ({ siblingData }: { siblingData: unknown }) => {
     typeof siblingData === 'object' && siblingData !== null && 'authority' in siblingData
       ? siblingData.authority
       : undefined,
-  )
-  return authority === undefined ? true : ({ authority: { equals: authority } } satisfies Where)
-}
+  );
+  return authority === undefined ? true : ({ authority: { equals: authority } } satisfies Where);
+};
 
 /** Refuses a section or compilation that belongs to a different authority from the one cited. */
 const partOfCitedAuthority = (collection: 'compilations' | 'provisions', message: string) =>
   (async (value, { req, siblingData }) => {
-    const id = relationId(value)
-    if (id === undefined) return true
+    const id = relationId(value);
+    if (id === undefined) return true;
     const found = await req.payload
       .findByID({ collection, depth: 0, id, req })
-      .catch(() => undefined)
-    if (!found) return `No such ${collection === 'provisions' ? 'provision' : 'compilation'}.`
-    return relationId(found.authority) === relationId(siblingData.authority) || message
-  }) satisfies CheckIn<Citation, RelationshipFieldSingleValidation>
+      .catch(() => undefined);
+    if (!found) return `No such ${collection === 'provisions' ? 'provision' : 'compilation'}.`;
+    return relationId(found.authority) === relationId(siblingData.authority) || message;
+  }) satisfies CheckIn<Citation, RelationshipFieldSingleValidation>;
 
 /**
  * The laws, decisions and guidelines a record cites, each with an optional pinpoint, the
@@ -87,4 +87,4 @@ export const citations: ArrayField = {
       ),
     },
   ],
-}
+};

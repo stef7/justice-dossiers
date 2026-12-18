@@ -1,8 +1,8 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig } from 'payload';
 
-import { signedInOnly } from '../access/signedIn'
-import { keepAllVersions } from './history'
-import { navGroups } from '../nav/groups'
+import { signedInOnly } from '../access/signedIn';
+import { keepAllVersions } from './history';
+import { navGroups } from '../nav/groups';
 
 /** A law, decision or guideline that can be cited. Recorded once, cited from anywhere. */
 export const Authorities: CollectionConfig = {
@@ -91,4 +91,4 @@ export const Authorities: CollectionConfig = {
   ],
   trash: true,
   versions: keepAllVersions,
-}
+};

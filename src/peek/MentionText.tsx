@@ -1,5 +1,5 @@
-import type { TextPart } from './mentions'
-import { PeekLink } from './PeekLink'
+import type { TextPart } from './mentions';
+import { PeekLink } from './PeekLink';
 
 /** Text with the records it mentions shown as peek links. Every word stays as written. */
 export const MentionText = ({ parts }: { parts: TextPart[] }) => (
@@ -14,4 +14,4 @@ export const MentionText = ({ parts }: { parts: TextPart[] }) => (
       ),
     )}
   </>
-)
+);

@@ -1,10 +1,10 @@
-import type { CollectionConfig, FieldAccess } from 'payload'
+import type { CollectionConfig, FieldAccess } from 'payload';
 
-import { isOwner } from '../access/owner'
-import { ownerOnly } from '../access/signedIn'
-import { accessStrategy } from '../auth/accessStrategy'
+import { isOwner } from '../access/owner';
+import { ownerOnly } from '../access/signedIn';
+import { accessStrategy } from '../auth/accessStrategy';
 
-const seesAllCases: FieldAccess = ({ req }) => isOwner(req.user)
+const seesAllCases: FieldAccess = ({ req }) => isOwner(req.user);
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -39,10 +39,10 @@ export const Users: CollectionConfig = {
     beforeChange: [
       // The very first account is the owner. Everyone after starts with no cases.
       async ({ data, operation, req }) => {
-        if (operation !== 'create') return data
-        const { totalDocs } = await req.payload.count({ collection: 'users', req })
-        return totalDocs === 0 ? { ...data, allCases: true } : data
+        if (operation !== 'create') return data;
+        const { totalDocs } = await req.payload.count({ collection: 'users', req });
+        return totalDocs === 0 ? { ...data, allCases: true } : data;
       },
     ],
   },
-}
+};

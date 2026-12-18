@@ -1,10 +1,10 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig } from 'payload';
 
-import { signedInOnly } from '../access/signedIn'
-import { navGroups } from '../nav/groups'
-import { peekCell } from '../peek/cell'
-import { dayFormat } from './dateDisplay'
-import { keepAllVersions } from './history'
+import { signedInOnly } from '../access/signedIn';
+import { navGroups } from '../nav/groups';
+import { peekCell } from '../peek/cell';
+import { dayFormat } from './dateDisplay';
+import { keepAllVersions } from './history';
 
 /**
  * One compilation of an Act or other authority: the text as it stood from a given date, with a
@@ -80,4 +80,4 @@ export const Compilations: CollectionConfig = {
   ],
   trash: true,
   versions: keepAllVersions,
-}
+};

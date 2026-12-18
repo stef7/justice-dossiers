@@ -1,4 +1,4 @@
-import type { Config } from 'payload'
+import type { Config } from 'payload';
 
 /** The screens made for reading a case, each with the title its tab shows. */
 export const ADMIN_VIEWS = {
@@ -27,4 +27,4 @@ export const ADMIN_VIEWS = {
     Component: '/views/OldMissingLinksPath#OldMissingLinksPath',
     path: '/mentions-not-linked',
   },
-} as const satisfies NonNullable<NonNullable<Config['admin']>['components']>['views']
+} as const satisfies NonNullable<NonNullable<Config['admin']>['components']>['views'];

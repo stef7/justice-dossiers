@@ -1,15 +1,15 @@
-import type { CollectionConfig, TextFieldSingleValidation } from 'payload'
+import type { CollectionConfig, TextFieldSingleValidation } from 'payload';
 
-import { text } from 'payload/shared'
+import { text } from 'payload/shared';
 
-import type { Provision } from '../payload-types'
-import type { CheckIn } from './checkIn'
+import type { Provision } from '../payload-types';
+import type { CheckIn } from './checkIn';
 
-import { signedInOnly } from '../access/signedIn'
-import { relationId } from '../db/relationId'
-import { keepAllVersions } from './history'
-import { peekCell } from '../peek/cell'
-import { navGroups } from '../nav/groups'
+import { signedInOnly } from '../access/signedIn';
+import { relationId } from '../db/relationId';
+import { keepAllVersions } from './history';
+import { peekCell } from '../peek/cell';
+import { navGroups } from '../nav/groups';
 
 /**
  * One section, rule or schedule of an Act or other authority, with a reminder of a few words and
@@ -47,12 +47,12 @@ export const Provisions: CollectionConfig = {
       required: true,
       // The database refuses a repeat too, but with an unreadable message.
       validate: (async (value, options) => {
-        const { id, req, siblingData } = options
-        if (!value) return 'Required.'
-        const basic = text(value, options)
-        if (basic !== true) return basic
-        const authority = relationId(siblingData.authority)
-        if (authority === undefined) return true
+        const { id, req, siblingData } = options;
+        if (!value) return 'Required.';
+        const basic = text(value, options);
+        if (basic !== true) return basic;
+        const authority = relationId(siblingData.authority);
+        if (authority === undefined) return true;
         const found = await req.payload.find({
           collection: 'provisions',
           depth: 0,
@@ -66,11 +66,11 @@ export const Provisions: CollectionConfig = {
               ...(id == null ? [] : [{ id: { not_equals: id } }]),
             ],
           },
-        })
+        });
         return (
           found.totalDocs === 0 ||
           `Section "${value}" of this authority is already recorded, or in the trash.`
-        )
+        );
       }) satisfies CheckIn<Provision, TextFieldSingleValidation>,
     },
     {
@@ -143,4 +143,4 @@ export const Provisions: CollectionConfig = {
   indexes: [{ fields: ['authority', 'section'], unique: true }],
   trash: true,
   versions: keepAllVersions,
-}
+};

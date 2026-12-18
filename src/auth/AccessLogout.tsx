@@ -1,10 +1,10 @@
-import { LogOutIcon, Logout } from '@payloadcms/ui'
+import { LogOutIcon, Logout } from '@payloadcms/ui';
 
 /**
  * Cloudflare's address that ends the person's Access session. Access keeps one session for every
  * application behind it, so this signs them out of all of those, not only this one.
  */
-const ACCESS_LOGOUT = '/cdn-cgi/access/logout'
+const ACCESS_LOGOUT = '/cdn-cgi/access/logout';
 
 /**
  * The Log out button. In production Cloudflare Access signs every request in, so Payload's own
@@ -19,4 +19,4 @@ export const AccessLogout = () =>
     </a>
   ) : (
     <Logout />
-  )
+  );

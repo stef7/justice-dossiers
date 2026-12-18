@@ -1,16 +1,16 @@
-import type { PayloadRequest } from 'payload'
+import type { PayloadRequest } from 'payload';
 
-import { z } from 'zod'
+import { z } from 'zod';
 
-import { recordTypes } from './recordTypes'
+import { recordTypes } from './recordTypes';
 
 const parameters = z.object({
   id: z.number().int().describe('The id of the record.'),
   limit: z.number().int().min(1).max(100).optional().describe('How many versions to return.'),
   type: z.enum(recordTypes).describe('Which kind of record.'),
-})
+});
 
-type Args = z.infer<typeof parameters>
+type Args = z.infer<typeof parameters>;
 
 /** Every saved version of one record, newest first, as the signed-in user may see it. */
 export const findHistory = async ({ id, limit = 20, type }: Args, req: PayloadRequest) => {
@@ -22,12 +22,12 @@ export const findHistory = async ({ id, limit = 20, type }: Args, req: PayloadRe
     sort: '-updatedAt',
     user: req.user,
     where: { parent: { equals: id } },
-  })
+  });
   return {
     total: versions.totalDocs,
     versions: versions.docs.map(({ updatedAt, version }) => ({ savedAt: updatedAt, version })),
-  }
-}
+  };
+};
 
 export const historyTool = {
   name: 'findHistory',
@@ -48,4 +48,4 @@ export const historyTool = {
     ],
   }),
   parameters: parameters.shape,
-}
+};

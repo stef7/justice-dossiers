@@ -1,4 +1,4 @@
-import { TenantSelector } from '@payloadcms/plugin-multi-tenant/rsc'
+import { TenantSelector } from '@payloadcms/plugin-multi-tenant/rsc';
 
 /**
  * The multi-tenant plugin's case selector, clearable on every screen but a record's own.
@@ -13,4 +13,4 @@ export const CaseSelector = (props: Parameters<typeof TenantSelector>[0]) =>
     ...props,
     viewType:
       props.viewType === 'document' || props.viewType === 'version' ? props.viewType : 'list',
-  })
+  });

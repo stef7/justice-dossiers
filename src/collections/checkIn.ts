@@ -1,8 +1,8 @@
-import type { Validate } from 'payload'
+import type { Validate } from 'payload';
 
 /** A field left empty: Payload stores that as null, undefined or an empty string. */
 export const isBlank = (value: unknown): value is '' | null | undefined =>
-  value === null || value === undefined || value === ''
+  value === null || value === undefined || value === '';
 
 /**
  * One of Payload's field checks, such as `TextFieldSingleValidation`, told which record the
@@ -13,4 +13,4 @@ export const isBlank = (value: unknown): value is '' | null | undefined =>
 export type CheckIn<TRecord, TCheck> =
   TCheck extends Validate<infer TValue, infer TData, unknown, infer TField extends object>
     ? Validate<TValue, TData, Partial<TRecord>, TField>
-    : never
+    : never;
